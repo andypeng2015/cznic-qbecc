@@ -241,7 +241,7 @@ func (t *Task) linkGoABI0() {
 		delete(undefined, k)
 	}
 	for k := range undefined {
-		undefined[k] = "modernc.org/libc" //TODO
+		undefined[k] = "modernc.org/libc" //TODO support linking above libc
 	}
 	f, err := os.Create(fn)
 	if err != nil {
