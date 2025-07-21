@@ -10,11 +10,26 @@ import (
 	"io"
 	"os"
 	"strings"
+	"sync"
 	"time"
 
+	"modernc.org/gc/v3"
 	"modernc.org/libqbe"
 	"modernc.org/qbecc/lib/internal/parser"
 )
+
+var (
+	gcCache       *gc.Cache
+	libcCache     *linkerObject // 18.611s
+	libcCacheErr  error
+	onceLibcCache sync.Once
+)
+
+func init() {
+	if c, err := gc.NewCache(1 << 24); err == nil {
+		gcCache = c
+	}
+}
 
 type symbolType int
 
@@ -26,11 +41,20 @@ const (
 	symbolExportedData
 )
 
+type refType int
+
+const (
+	refInvalid refType = iota
+	refFunc
+	refMem
+	refData
+)
+
 // Linker input.
 type linkerObject struct {
 	compilerFile *compilerFile
 	defines      map[string]symbolType // export function $foo() { ... }, export data $bar = { ... }
-	references   map[string]struct{}   // call $printf, store $foo, load $bar
+	signatures   map[string][]string   // "$myfunc": []{"tls *libc.TLS", "x int32"}
 	task         *Task
 }
 
@@ -38,12 +62,40 @@ func (t *Task) newLinkerObject(f *compilerFile) (r *linkerObject) {
 	return &linkerObject{
 		compilerFile: f,
 		defines:      map[string]symbolType{},
-		references:   map[string]struct{}{},
 		task:         t,
 	}
 }
 
+func (l *linkerObject) ssaTyp(s string) string {
+	switch s {
+	case "w":
+		return "int32"
+	case "l":
+		return "int64"
+	case "s":
+		return "float32"
+	case "d":
+		return "float64"
+	case "sb":
+		return "int8"
+	case "ub":
+		return "byte"
+	case "sh":
+		return "int16"
+	case "uh":
+		return "uint16"
+	default:
+		panic(todo("", s))
+	}
+}
+
+func isQBEExported(nm string) bool {
+	return strings.HasPrefix(nm, "$") && !strings.HasPrefix(nm, "$.")
+}
+
 func (l *linkerObject) inspectSSA(ssa []byte, nm string) (ok bool) {
+	defer func() {}()
+	l.signatures = map[string][]string{}
 	ast, err := parser.Parse(ssa, nm, false)
 	if err != nil {
 		l.task.err(fileNode(nm), "%v", err)
@@ -57,44 +109,57 @@ func (l *linkerObject) inspectSSA(ssa []byte, nm string) (ok bool) {
 			if x.Export.IsValid() {
 				st = symbolExportedFunction
 			}
-			l.defines[string(x.Global.Src())] = st
-			for _, v := range x.Blocks {
-				for _, w := range v.Insts {
-					var ref parser.Node
-					switch x := w.(type) {
-					case *parser.CallNode:
-						ref = x.Val
-					case *parser.LoadNode:
-						ref = x.Val
-					case *parser.StoreNode:
-						ref = x.Dst
-					default:
-						continue
-					}
-
-					switch x := ref.(type) {
-					case *parser.Tok:
-						l.references[string(x.Src())] = struct{}{}
-					default:
-						panic(todo("%T", x))
-					}
+			fn := string(x.Global.Src())
+			if isQBEExported(fn) {
+				l.defines[fn[1:]] = st
+			}
+			a := []string{"tls *libc.TLS"}
+			for _, v := range x.Params {
+				switch x := v.(type) {
+				case *parser.RegularParamNode:
+					a = append(a, fmt.Sprintf("%s %s", x.Local.Src()[1:], l.ssaTyp(string(x.Type.Src()))))
+				case *parser.VariadicMarkerNode:
+					a = append(a, "__qbe_va_arg uintptr")
+				default:
+					panic(todo("%T", x))
 				}
 			}
+			switch {
+			case fn == "$main":
+				if len(a) < 2 {
+					a = append(a, "argc int32")
+				}
+				if len(a) < 3 {
+					a = append(a, "argv uintptr")
+				}
+				if b := strings.Split(a[2], " "); b[1] != "uintptr" {
+					a[2] = b[0] + " uintptr"
+				}
+				a = append(a, "int32")
+			default:
+				switch {
+				case x.ABIType.IsValid():
+					a = append(a, l.ssaTyp(string(x.ABIType.Src())))
+				default:
+					a = append(a, "")
+				}
+			}
+			l.signatures[fn[1:]] = a
 		case *parser.DataDefNode:
 			st := symbolData
 			if x.Linkage.IsValid() {
-				switch ln := string(x.Linkage.Src()); {
+				switch ln := string(x.Linkage.Src()); ln {
+				case "export":
+					st = symbolExportedData
 				default:
 					panic(todo("%q", ln))
 				}
 			}
-			l.defines[string(x.Global.Src())] = st
-			for _, v := range x.Items {
-				switch y := v.(type) {
-				case *parser.Global:
-					l.references[string(y.Name.Src())] = struct{}{}
-				}
+			if nm := string(x.Global.Src()); isQBEExported(nm) {
+				l.defines[nm[1:]] = st
 			}
+		case *parser.TypeDefNode:
+			// nop
 		default:
 			panic(todo("%T", x))
 		}
@@ -102,7 +167,7 @@ func (l *linkerObject) inspectSSA(ssa []byte, nm string) (ok bool) {
 	return true
 }
 
-func (l *linkerObject) goabi0(w io.Writer, ssa []byte, nm string, externs map[string]string) (ok bool) {
+func (l *linkerObject) goabi0(w io.Writer, ssa []byte, nm string, externs map[string]*linkerObject) (ok bool) {
 	ast, err := parser.Parse(ssa, nm, false)
 	if err != nil {
 		l.task.err(fileNode(nm), "%v", err)
@@ -110,20 +175,63 @@ func (l *linkerObject) goabi0(w io.Writer, ssa []byte, nm string, externs map[st
 	}
 
 	rewritten := parser.RewriteSource(func(nm string) (r string) {
-		if !strings.HasPrefix(nm, "$") {
+		switch nm { // Rename Go conflicts
+		case "%g":
+			return "%__qbe_g" // assembler reserved
+		case "%map":
+			return "%__qbe_map" // Go reserved
+		case "%type":
+			return "%__qbe_type" // Go reserved
+		case "%var":
+			return "%__qbe_var" // Go reserved
+		}
+		cname := nm[1:]
+		// defer func() { trc("(nm=%s cname=%s)->%s", nm, cname, r) }()
+		if !isQBEExported(nm) {
 			return nm
 		}
 
-		if _, ok := l.defines[nm]; ok {
+		if k, ok := l.defines[cname]; ok {
+			switch k {
+			case symbolExportedData, symbolExportedFunction:
+				if cname == "main" {
+					return nm
+				}
+
+				return "$Y" + cname
+			default:
+				return nm
+			}
+		}
+
+		resolvedIn := externs[cname]
+		if resolvedIn == nil {
 			return nm
 		}
 
-		new := fmt.Sprintf("$\"%s.Y%s\"", externs[nm], nm[1:])
-		new = strings.ReplaceAll(new, ".", "·")
-		return strings.ReplaceAll(new, "/", "\u2215")
+		switch resolvedIn.compilerFile.outType {
+		case fileLib: // -lc, -lm, -lfoo, ...
+			importPath := fmt.Sprintf("modernc.org/lib%s", resolvedIn.compilerFile.name)
+			switch resolvedIn.defines[cname] {
+			case symbolExportedFunction:
+				nm = fmt.Sprintf("$\"%s.Y%s\"", importPath, cname)
+			case symbolExportedData:
+				nm = fmt.Sprintf("$\"%s.X%s\"", importPath, cname)
+			default:
+				panic(todo("230: %v %v", cname, resolvedIn.defines[cname]))
+			}
+		default:
+			panic(todo("228: %v %v %v", cname, resolvedIn.compilerFile.name, resolvedIn.compilerFile.outType))
+		}
+
+		nm = strings.ReplaceAll(nm, ".", "·")
+		return strings.ReplaceAll(nm, "/", "\u2215")
 	}, ast.Defs...)
-	trc("\n%s", rewritten)
-	if err := libqbe.Main("amd64_goabi0", nm, strings.NewReader(rewritten), w, nil); err != nil {
+	var o libqbe.Options
+	if l.task.dumpSSA {
+		o.DumpGoABI0SSA = true
+	}
+	if err := libqbe.Main("amd64_goabi0", nm, strings.NewReader(rewritten), w, &o); err != nil {
 		l.task.err(fileNode(nm), "producing Go ABI0 assember: %v", err)
 		return false
 	}
@@ -151,7 +259,7 @@ func (t *Task) link() {
 			for _, lo := range t.linkerObjects {
 				cf := lo.compilerFile
 				switch cf.outType {
-				case fileHostAsm:
+				case fileHostAsm, fileLib:
 					// ok
 				default:
 					panic(todo("", cf.outType))
@@ -184,8 +292,11 @@ func (t *Task) link() {
 				fn := cf.out.(string)
 				args = append(args, fn)
 				asm = append(asm, fn)
+			case fileLib:
+				args = append(args, "-l", cf.name)
 			default:
-				panic(todo("", cf.outType))
+				// COMPILE FAIL: ~/src/modernc.org/ccorpus2/assets/gcc-9.1.0/gcc/testsuite/gcc.c-torture/execute/20000519-1.c
+				panic(todo("", cf.outType, cf.name))
 			}
 		}
 
@@ -211,8 +322,7 @@ func (t *Task) linkGoABI0() {
 	if fn == "" {
 		fn = "a.s"
 	}
-	exported := map[string]*linkerObject{} // $what: where
-	undefined := map[string]string{}       // $what: "example.com/foo", ie. rewrite $what to "$example.com/foo.Ywhat"
+	externs := map[string]*linkerObject{} // cname: defined in
 	for _, lo := range t.linkerObjects {
 		cf := lo.compilerFile
 		switch cf.outType {
@@ -224,25 +334,26 @@ func (t *Task) linkGoABI0() {
 			for k, v := range lo.defines {
 				switch v {
 				case symbolExportedData, symbolExportedFunction:
-					if _, ok := exported[k]; !ok {
-						exported[k] = lo
+					if _, ok := externs[k]; !ok {
+						externs[k] = lo
 					}
 				}
 			}
-			for k := range lo.references {
-				undefined[k] = ""
+		case fileLib:
+			if err := lo.loadLib(); err != nil {
+				t.err(fileNode(fmt.Sprintf("-l%s", lo.compilerFile.name)), "%v", err)
+				return
 			}
 		default:
 			panic(todo("", cf.outType))
 		}
+		for k := range lo.defines {
+			if _, ok := externs[k]; !ok {
+				externs[k] = lo
+			}
+		}
 	}
 
-	for k := range exported {
-		delete(undefined, k)
-	}
-	for k := range undefined {
-		undefined[k] = "modernc.org/libc" //TODO support linking above libc
-	}
 	f, err := os.Create(fn)
 	if err != nil {
 		t.err(fileNode(fn), "%v", err)
@@ -267,11 +378,85 @@ func (t *Task) linkGoABI0() {
 		cf := lo.compilerFile
 		switch cf.outType {
 		case fileQbeSSA:
-			if !lo.goabi0(w, cf.out.([]byte), cf.name, undefined) {
+			if !lo.goabi0(w, cf.out.([]byte), cf.name, externs) {
 				return
 			}
+		case fileLib:
+			//TODO
 		default:
 			panic(todo("", cf.outType))
 		}
 	}
+}
+
+func (l *linkerObject) loadLib0(importPath string) (err error) {
+	pkg, err := loadPackage(importPath)
+	if err != nil {
+		return err
+	}
+
+	pkg.Scope.Iterate(func(nm string, n gc.Node) (stop bool) {
+		switch x := n.(type) {
+		case *gc.FunctionDeclNode:
+			if !strings.HasPrefix(nm, "Y") {
+				break
+			}
+
+			p0 := x.Signature.Parameters.ParameterDeclList
+			if p0 == nil {
+				break
+			}
+
+			if strings.Contains(p0.Source(false), "*TLS") {
+				l.defines[nm[1:]] = symbolExportedFunction
+			}
+		case *gc.VarSpecNode:
+			if !strings.HasPrefix(nm, "X") {
+				break
+			}
+
+			l.defines[nm[1:]] = symbolExportedData
+		case
+			*gc.AliasDeclNode,
+			*gc.ConstSpecNode,
+			*gc.TypeDefNode:
+
+			// ok
+		default:
+			panic(todo("%T %s", x, nm))
+		}
+		return false
+	})
+	return nil
+}
+
+func (l *linkerObject) loadLib() (err error) {
+	importPath := fmt.Sprintf("modernc.org/lib%s", l.compilerFile.name)
+	if importPath == "modernc.org/libc" {
+		onceLibcCache.Do(func() {
+			if libcCacheErr = l.loadLib0(importPath); libcCacheErr == nil {
+				libcCache = l
+			}
+		})
+		if libcCacheErr != nil {
+			return libcCacheErr
+		}
+
+		l.defines = libcCache.defines
+		return nil
+	}
+
+	return l.loadLib0(importPath)
+}
+
+func loadPackage(importPath string) (pkg *gc.Package, err error) {
+	var opts []gc.ConfigOption
+	if gcCache != nil {
+		opts = append(opts, gc.ConfigCache(gcCache))
+	}
+	cfg, err := gc.NewConfig(opts...)
+	if err != nil {
+		return nil, err
+	}
+	return cfg.NewPackage("", importPath, "", nil, false, gc.TypeCheckNone)
 }

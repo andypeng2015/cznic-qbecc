@@ -13,6 +13,7 @@ import (
 	"path/filepath"
 	"sort"
 	"strconv"
+	"strings"
 	"sync/atomic"
 
 	"modernc.org/ace/lib"
@@ -29,57 +30,207 @@ type compilerFile struct {
 	outType fileType
 }
 
-type local struct {
-	renamed string
-
-	isValue bool
-}
-
-// Function compile context
-type fnCtx struct {
-	locals  map[*cc.Declarator]*local
-	returns cc.Type
-	static  []*cc.InitDeclarator
-}
-
-func (f *fnCtx) registerLocal(d *cc.Declarator) (r *local) {
-	if f.locals == nil {
-		f.locals = map[*cc.Declarator]*local{}
-	}
-	if r = f.locals[d]; r == nil {
-		r = &local{
-			isValue: !d.AddressTaken(),
-			renamed: fmt.Sprintf("%%%s.%d", d.Name(), len(f.locals)),
-		}
-		f.locals[d] = r
-	}
-	return r
-}
-
 // Translation unit compile context
 type ctx struct {
-	ast     *cc.AST
-	buf     // QBE SSA
-	file    *compilerFile
-	fn      *fnCtx
-	nextID  int
-	strings map[string]string // value: name
-	t       *Task
+	ast              *cc.AST
+	buf              // QBE SSA
+	file             *compilerFile
+	fn               *fnCtx
+	nextID           int
+	strings          map[string]string // value: name
+	t                *Task
+	typeID2Name      map[string]string // id: name
+	typesByID        map[string]*qtype // id: qtype
+	typesByName      map[string]*qtype // name: qtype
+	typesInDeclOrder []string          // name: qtype
+	unsupportedTypes map[cc.Type]bool
+	variables        variables
+	wordTag          string
 
 	failed bool
 }
 
-func (t *Task) newCtx(ast *cc.AST, file *compilerFile) *ctx {
-	return &ctx{
-		ast:  ast,
-		file: file,
-		t:    t,
+func (t *Task) newCtx(ast *cc.AST, file *compilerFile) (r *ctx) {
+	r = &ctx{
+		ast:         ast,
+		file:        file,
+		t:           t,
+		typesByID:   map[string]*qtype{},
+		typesByName: map[string]*qtype{},
+		typeID2Name: map[string]string{},
+		wordTag:     t.wordTag,
 	}
+	for _, v := range ast.Scope.Nodes {
+		for _, w := range v {
+			switch x := w.(type) {
+			case *cc.Declarator:
+				if x.IsTypename() { // typedef int i;
+					break
+				}
+
+				if r.isUnsupportedType(x.Type()) {
+					r.err(x, "unsupported type")
+				}
+				r.variables.register(x, nil, r)
+			}
+		}
+	}
+	for n := ast.TranslationUnit; n != nil; n = n.TranslationUnit {
+		switch ed := n.ExternalDeclaration; ed.Case {
+		case cc.ExternalDeclarationDecl: // Declaration
+			switch decl := ed.Declaration; decl.Case {
+			case cc.DeclarationDecl: // DeclarationSpecifiers InitDeclaratorList AttributeSpecifierList ';'
+				switch {
+				case decl.InitDeclaratorList == nil:
+					if decl.DeclarationSpecifiers != nil {
+						r.registerQType(decl, "", decl.DeclarationSpecifiers.Type())
+					}
+				default:
+					nm := ""
+					d := decl.InitDeclaratorList.InitDeclarator.Declarator
+					if d.IsTypename() {
+						nm = d.Name()
+					}
+					r.registerQType(decl, nm, decl.DeclarationSpecifiers.Type())
+				}
+			case cc.DeclarationAuto: // "__auto_type" Declarator '=' Initializer ';'
+				r.registerQType(decl, "", decl.Declarator.Type())
+			}
+		}
+	}
+	return r
+}
+
+func (c *ctx) registerQType(n cc.Node, nm string, t cc.Type) {
+	if nm == "" {
+		nm = fmt.Sprintf("__qbe_type%v", c.id())
+	}
+	for {
+		switch x := t.Undecay().(type) {
+		case *cc.ArrayType:
+			t = x.Elem()
+			continue
+		case *cc.PointerType:
+			t = x.Elem()
+			continue
+		case *cc.StructType:
+			qt := c.newQtype(n, t)
+			id := qt.id()
+			if c.typesByID[id] == nil {
+				c.typesByID[id] = &qt
+				c.typesByName[nm] = &qt
+				c.typesInDeclOrder = append(c.typesInDeclOrder, nm)
+				c.typeID2Name[id] = nm
+			}
+		case *cc.UnionType:
+			qt := c.newQtype(n, t)
+			id := qt.id()
+			if c.typesByID[id] == nil {
+				c.typesByID[id] = &qt
+				c.typesByName[nm] = &qt
+				c.typesInDeclOrder = append(c.typesInDeclOrder, nm)
+				c.typeID2Name[id] = nm
+			}
+		}
+		return
+	}
+}
+
+func (c *ctx) isVLA(t cc.Type) (r bool) {
+	switch x := t.Undecay().(type) {
+	case *cc.ArrayType:
+		if x.SizeExpression() != nil && x.SizeExpression().Value() == nil {
+			return true
+		}
+	}
+	return false
+}
+
+func (c *ctx) isUnsupportedType(t cc.Type) (r bool) {
+	r, ok := c.unsupportedTypes[t]
+	if ok {
+		return r
+	}
+
+	switch x := t.(type) {
+	case *cc.ArrayType:
+		r = x.Len() < 0 || c.isUnsupportedType(x.Elem()) || c.isVLA(x)
+	case *cc.StructType:
+		for i := 0; i < x.NumFields(); i++ {
+			if c.isUnsupportedType(x.FieldByIndex(i).Type()) {
+				r = true
+				break
+			}
+		}
+	case *cc.UnionType:
+		for i := 0; i < x.NumFields(); i++ {
+			if c.isUnsupportedType(x.FieldByIndex(i).Type()) {
+				r = true
+				break
+			}
+		}
+	}
+	if c.unsupportedTypes == nil {
+		c.unsupportedTypes = map[cc.Type]bool{}
+	}
+	if t.Align() < 0 || t.Align() > 8 {
+		r = true
+	}
+	c.unsupportedTypes[t] = r
+	return r
+}
+
+func (c *ctx) sizeof(n cc.Node, t cc.Type) int64 {
+	if c.isUnsupportedType(t) {
+		if n != nil {
+			c.err(n, "unsupported type")
+			return 1
+		}
+	}
+
+	return t.Size()
 }
 
 func (c *ctx) err(n cc.Node, s string, args ...any) {
 	c.failed = true
 	c.t.err(n, s, args...)
+}
+
+// define a new temp var, return its name
+func (c *ctx) temp(s string, args ...any) (r string) {
+	var id int
+	switch {
+	case c.fn != nil:
+		id = c.fn.id()
+	default:
+		id = c.id()
+	}
+	r = fmt.Sprintf("%%.%v", id)
+	c.w("\t%s =", r)
+	c.w(s, args...)
+	return r
+}
+
+func (c *ctx) variable(n cc.Node) (d *cc.Declarator, v variable) {
+	// defer func() {
+	// 	trc("%v: %s %T -> %p %v (fn=%p)", n.Position(), cc.NodeSource(n), n, d, v, c.fn)
+	// }()
+	switch x := n.(type) {
+	case *cc.Declarator:
+		d = x
+	case cc.ExpressionNode:
+		if d = c.declaratorOf(x); d != nil {
+			n = d
+		}
+	default:
+		panic(todo("%T", x))
+	}
+	switch {
+	case c.fn != nil:
+		return d, c.fn.variables[n]
+	default:
+		return d, c.variables[n]
+	}
 }
 
 func (c *ctx) translationUnit(n *cc.TranslationUnit) (ok bool) {
@@ -97,9 +248,17 @@ func (c *ctx) translationUnit(n *cc.TranslationUnit) (ok bool) {
 	sort.Strings(a)
 	c.w("\n")
 	for _, k := range a {
-		c.w("data %s = { b %s }\n", c.strings[k], strconv.QuoteToASCII(k))
+		c.w("data %s = align 1 { %s }\n", c.strings[k], c.safeString(k))
 	}
 	return true
+}
+
+func (c *ctx) safeString(s string) (r string) {
+	var parts []string
+	for i := 0; i < len(s); i++ {
+		parts = append(parts, fmt.Sprintf("b %v", s[i]))
+	}
+	return strings.Join(parts, ", ")
 }
 
 func (c *ctx) pos(n cc.Node) {
@@ -138,12 +297,20 @@ func (t *Task) sourcesFor(file *compilerFile) (r []cc.Source, err error) {
 		{Name: "<predefined>", Value: t.cfg.Predefined + predefined},
 		{Name: "<builtin>", Value: builtin},
 	}
+	if len(t.optD)+len(t.optU) != 0 {
+		r = append(r, cc.Source{Name: "<command-line>", Value: buildDefs(t.optD, t.optU)})
+	}
 	var v any
 	if file.in != nil {
 		v = file.in
 	}
 	return append(r, cc.Source{Name: file.name, Value: v}), nil
 }
+
+var (
+	__builtin_ = []byte("$__builtin_")
+	dlr        = []byte{'$'}
+)
 
 func (t *Task) asmFile(in string, c *ctx) (err error) {
 	ssa := bytes.TrimSpace(c.b.Bytes())
@@ -176,7 +343,9 @@ func (t *Task) asmFile(in string, c *ctx) (err error) {
 	}
 	asm.w("%s_end:\n", ssaSection)
 	asm.w("\n.set %s_size, %[1]s_end - %[1]s_start\n\n", ssaSection)
-	if err := libqbe.Main(t.target, fn, &c.b, &asm.b, nil); err != nil {
+	cb := c.b.Bytes()
+	cb = bytes.ReplaceAll(cb, __builtin_, dlr)
+	if err := libqbe.Main(t.target, fn, bytes.NewReader(cb), &asm.b, nil); err != nil {
 		return err
 	}
 
@@ -191,31 +360,66 @@ func (t *Task) asmFile(in string, c *ctx) (err error) {
 }
 
 // inputTypeC, inputTypeH
-func (t *Task) compileOne(in *compilerFile) (r *ctx) {
+func (t *Task) compileOne(in *compilerFile) bool {
 	srcs, err := t.sourcesFor(in)
 	if err != nil {
 		t.err(fileNode(in.name), "%v", err)
-		return
+		return false
+	}
+
+	if t.optE {
+		if err := cc.Preprocess(t.cfg, srcs, t.options.Stderr); err != nil {
+			t.err(fileNode(in.name), "%v", err)
+		}
+		return false
 	}
 
 	ast, err := cc.Translate(t.cfg, srcs)
 	if err != nil {
 		t.err(fileNode(in.name), "%v", err)
-		return
+		return false
 	}
 
-	r = t.newCtx(ast, in)
+	r := t.newCtx(ast, in)
 	r.w(t.ssaHeader)
+	r.emitTypes()
 	if !r.translationUnit(ast.TranslationUnit) {
-		return
+		return false
 	}
 
+	if t.dumpSSA {
+		fmt.Fprintf(os.Stderr, "==== SSA\n%s", r.buf.b.Bytes())
+	}
 	if err = t.asmFile(in.name, r); err != nil {
 		t.err(fileNode(in.name), "%v", err)
+		return false
+	}
+
+	return !r.failed
+}
+
+func (c *ctx) emitTypes() {
+	for _, v := range c.typesInDeclOrder {
+		c.emitType(v)
+	}
+}
+
+func (c *ctx) emitType(nm string) {
+	t := *c.typesByName[nm]
+	if len(t) == 0 {
 		return
 	}
 
-	return r
+	c.w("type :%s = {\n", nm)
+	for _, f := range t {
+		switch {
+		case f.count != 1:
+			c.w("\t%s %v,\n", f.tag, f.count)
+		default:
+			c.w("\t%s,\n", f.tag)
+		}
+	}
+	c.w("}\n\n")
 }
 
 func (t *Task) compile() (ok bool) {
@@ -233,11 +437,15 @@ func (t *Task) compile() (ok bool) {
 		case fileC, fileH:
 			t.parallel.exec(func() {
 				defer t.recover(&fail)
-				if t.compileOne(v).failed {
+				if !t.compileOne(v) {
 					fail.Store(true)
 				}
 			})
 		case fileELF:
+			if t.optE {
+				break
+			}
+
 			t.parallel.exec(func() {
 				ssa, err := t.ssaFromELF(v.name)
 				if err != nil {
@@ -253,6 +461,8 @@ func (t *Task) compile() (ok bool) {
 				v.out = a
 				v.outType = fileQbeSSA
 			})
+		case fileLib:
+			// pass through
 		default:
 			t.err(fileNode(v.name), "unexpected file type")
 			fail.Store(true)

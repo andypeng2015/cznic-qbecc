@@ -2,7 +2,7 @@
 # Use of this source code is governed by a BSD-style
 # license that can be found in the LICENSE file.
 
-.PHONY:	all clean edit editor work shorttest test
+.PHONY:	all clean edit editor work shorttest test todo review
 
 all: editor
 	golint
@@ -17,9 +17,10 @@ edit:
 	@if [ -f "Session.vim" ]; then gvim -S & else gvim -p Makefile ../go.mod builder.json *.h *.go & fi
 
 editor:
-	stringer -type=fileType,symbolType
+	stringer -type=fileType,symbolType,mode,refType
 	gofmt -l -s -w .
 	go test -c -o /dev/null ./...
+	go build -o /dev/null logextractor.go
 	go install -v  ..
 	staticcheck 2>&1
 
@@ -33,3 +34,32 @@ work:
 
 test:
 	go test -v -timeout 24h
+
+todo:
+	go test -v -timeout 24h 2>&1 | tee log || true
+	grep -a \
+		' FAIL: ~' log | \
+		sed 's/.* FAIL: \(.*\)/\1/p' | \
+		sed 's/\.c signal.*/.c/' | \
+		sed 's/\.c exit status.*/.c/' | \
+		LC_ALL=C sort -u 2>&1 > \
+		log-todo
+	grep -a -o 'instruction.*' log | sort -u 2>&1 >> log-todo
+	grep -a -o 'PANIC:.*\.go:[0-9]\+:' log | sort -u 2>&1 >> log-todo
+	grep -a 'VET' log | tee -a log-todo
+	grep -a 'EXEC' log | tee -a log-todo
+	grep -a 'EQUA' log | tee -a log-todo
+	grep -a -o 'passed=.*' log | tee -a log-todo
+
+review:
+	echo -n > log-review
+	for f in $(shell ls *.h *.go | sort) ; \
+		do echo "File:" $$f >> log-review ; \
+		echo >> log-review; \
+		echo '```' >> log-review; \
+		cat $$f >> log-review; \
+		echo '```' >> log-review; \
+		echo >> log-review; \
+		done
+	ls -l log-review
+

@@ -1001,6 +1001,8 @@ func (p *parser) op(pre InstPreambleNode) Node {
 		return &LoadNode{pre, p.val()}
 	case MUL:
 		return &MulNode{pre, p.binary()}
+	case NEG:
+		return &NegNode{pre, p.val()}
 	case OR:
 		return &OrNode{pre, p.binary()}
 	case PHI:
@@ -1042,6 +1044,12 @@ func (p *parser) op(pre InstPreambleNode) Node {
 		p.consume()
 		return nil
 	}
+}
+
+// NegNode is a CST node for the neg instruction.
+type NegNode struct {
+	InstPreambleNode
+	Val Node
 }
 
 // CallNode is a CST node for the call instruction.
@@ -1110,7 +1118,7 @@ func (p *parser) args() (r []Node) {
 	for {
 		comma := false
 		switch p.ch() {
-		case W, L, P, C, S, D, TYPENAME:
+		case W, L, P, C, S, D, SB, UB, SH, UH, TYPENAME:
 			r = append(r, &RegularArgNode{p.consume(), p.val(), p.commaOpt(&comma)})
 		case ENV:
 			r = append(r, &EnvArgNode{p.consume(), p.val(), p.commaOpt(&comma)})
@@ -1181,7 +1189,7 @@ func (p *parser) params() (r []Node) {
 	for {
 		comma := false
 		switch p.ch() {
-		case W, L, P, C, S, D, TYPENAME:
+		case W, L, P, C, S, D, SB, UB, SH, UH, TYPENAME:
 			r = append(r, &RegularParamNode{p.consume(), p.must(LOCAL), p.commaOpt(&comma)})
 		case ENV:
 			r = append(r, &EnvParamNode{p.consume(), p.must(LOCAL), p.commaOpt(&comma)})
@@ -1295,39 +1303,26 @@ func (p *parser) dst() Tok {
 	return p.consume()
 }
 
-// ABITY := BASETY | :IDENT
+// ABITY  := BASETY | SUBWTY | :IDENT
+// SUBWTY := 'sb' | 'ub' | 'sh' | 'uh'  # Sub-word types
 func (p *parser) abiType() Tok {
 	switch p.ch() {
-	case W, L, P, C, S, D, TYPENAME:
+	case W, L, P, C, S, D, SB, UB, SH, UH, TYPENAME:
 	default:
 		p.err(p.tok.off, 0, "expected ABI type")
 	}
 	return p.consume()
 }
 
-// ABITY := BASETY | :IDENT
+// ABITY  := BASETY | SUBWTY | :IDENT
+// SUBWTY := 'sb' | 'ub' | 'sh' | 'uh'  # Sub-word types
 func (p *parser) abiTypeOpt() Tok {
 	switch p.ch() {
-	case W, L, P, C, S, D, TYPENAME:
+	case W, L, P, C, S, D, SB, UB, SH, UH, TYPENAME:
 		return p.consume()
 	}
 
 	return Tok{}
-}
-
-// RweriteSource returns the source form of nodes using a rewriter.
-func RewriteSource(rewriter func(s string) string, nodes ...Node) string {
-	var a []tokener
-	for _, n := range nodes {
-		nodeSource(n, &a)
-	}
-	sort.Slice(a, func(i, j int) bool { return a[i].Off() < a[j].Off() })
-	var b strings.Builder
-	for _, t := range a {
-		b.Write(t.Sep())
-		b.WriteString(rewriter(string(t.Src())))
-	}
-	return b.String()
 }
 
 // NodeSource returns the source form of nodes.
@@ -1391,6 +1386,7 @@ func nodeSource(n any, a *[]tokener) {
 			nodeSource(v.Index(i).Interface(), a)
 		}
 	default:
+		// ~/src/modernc.org/ccorpus2/assets/gcc-9.1.0/gcc/testsuite/gcc.c-torture/execute/20030216-1.c
 		panic(todo("", t.Kind()))
 	}
 }
