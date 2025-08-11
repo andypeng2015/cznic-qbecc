@@ -10,7 +10,6 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"path/filepath"
 	"sort"
 	"strconv"
 	"strings"
@@ -345,16 +344,16 @@ func (c *ctx) safeString(s string) (r string) {
 }
 
 func (c *ctx) pos(n cc.Node) {
-	if n != nil {
-		switch c.t.positions {
-		case posBase:
-			p := n.Position()
-			p.Filename = filepath.Base(p.Filename)
-			c.w("# %v:\n", p)
-		case posFull:
-			c.w("# %v:\n", n.Position())
-		}
-	}
+	// if n != nil {
+	// 	switch c.t.positions {
+	// 	case posBase:
+	// 		p := n.Position()
+	// 		p.Filename = filepath.Base(p.Filename)
+	// 		c.w("# %v:\n", p)
+	// 	case posFull:
+	// 		c.w("# %v:\n", n.Position())
+	// 	}
+	// }
 }
 
 func (c *ctx) id() (r int) {

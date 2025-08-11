@@ -4,24 +4,49 @@
 #include <stdint.h>
 
 #define load(N, T) static void __atomic_load ## N (T *ptr, T *ret, int memorder) { \
-	__atomic_load(ptr, ret,memorder); \
+	__atomic_load(ptr, ret, memorder); \
 }
 
+load(Int16,  int16_t)
+load(Int32,  int32_t)
+load(Int64,  int64_t)
+load(Int8,   int8_t)
 load(Uint16, uint16_t)
 load(Uint32, uint32_t)
 load(Uint64, uint64_t)
-load(Uint8, uint8_t)
+load(Uint8,  uint8_t)
 
-#define store(N, T) static void __atomic_store ## N (T *ptr, T *ret, int memorder) { \
-	__atomic_store(ptr, ret,memorder); \
+#define load_n(N, T) static T __atomic_load_n ## N (T *ptr, int memorder) { \
+	return __atomic_load_n(ptr, memorder); \
 }
 
+load_n(Int16,  int16_t)
+load_n(Int32,  int32_t)
+load_n(Int64,  int64_t)
+load_n(Int8,   int8_t)
+load_n(Uint16, uint16_t)
+load_n(Uint32, uint32_t)
+load_n(Uint64, uint64_t)
+load_n(Uint8,  uint8_t)
+
+static void* __atomic_load_nPtr(void** ptr, int memorder) {
+	return __atomic_load_n(ptr, memorder);
+}
+
+#define store(N, T) static void __atomic_store ## N (T *ptr, T *ret, int memorder) { \
+	__atomic_store(ptr, ret, memorder); \
+}
+
+store(Int16,  int16_t)
+store(Int32,  int32_t)
+store(Int64,  int64_t)
+store(Int8,   int8_t)
 store(Uint16, uint16_t)
 store(Uint32, uint32_t)
 store(Uint64, uint64_t)
-store(Uint8, uint8_t)
+store(Uint8,  uint8_t)
 
-#define fetch_op(op, N, T) static T __atomic_fetch_ ## op ## N (T *ptr, T val, int memorder)	{ \
+#define fetch_op(op, N, T) static T __atomic_fetch_ ## op ## N (T *ptr, T val, int memorder) { \
 	return __atomic_fetch_ ## op(ptr, val, memorder); \
 }
 
@@ -29,7 +54,7 @@ store(Uint8, uint8_t)
 fetch_op(op, Uint16, uint16_t) \
 fetch_op(op, Uint32, uint32_t) \
 fetch_op(op, Uint64, uint64_t) \
-fetch_op(op, Uint8, uint8_t)
+fetch_op(op, Uint8,  uint8_t)
 
 fetch(add)
 fetch(and)
@@ -44,7 +69,7 @@ fetch(xor)
 exchange(Uint16, uint16_t)
 exchange(Uint32, uint32_t)
 exchange(Uint64, uint64_t)
-exchange(Uint8, uint8_t)
+exchange(Uint8,  uint8_t)
 
 #define compare_exchange(N, T) static bool __atomic_compare_exchange ## N \
 	(T *ptr, T *expected, T *desired, bool weak, int success_memorder, int failure_memorder) { \
@@ -54,4 +79,8 @@ exchange(Uint8, uint8_t)
 compare_exchange(Uint16, uint16_t)
 compare_exchange(Uint32, uint32_t)
 compare_exchange(Uint64, uint64_t)
-compare_exchange(Uint8, uint8_t)
+compare_exchange(Uint8,  uint8_t)
+
+void __qbe_sync_synchronize() {
+	__sync_synchronize();
+}

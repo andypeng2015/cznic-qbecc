@@ -275,7 +275,7 @@ func (c *ctx) convert(n cc.Node, dstType, srcType cc.Type, v any) (r any) {
 			}
 			switch srcSize {
 			case 1, 2:
-				w := c.temp("w ext%s %s", c.abiType(n, srcType), v)
+				w := c.temp("w ext%s %s\n", c.abiType(n, srcType), v)
 				return c.temp("d %swtof %s\n", sign, w)
 			case 4:
 				return c.temp("d %swtof %s\n", sign, v)
@@ -446,7 +446,7 @@ func (c *ctx) primaryExpressionIdent(n *cc.PrimaryExpression, mode mode, t cc.Ty
 
 func (c *ctx) primaryExpressionString(n *cc.PrimaryExpression, mode mode, t cc.Type) (r any) {
 	switch mode {
-	case rvalue:
+	case rvalue, constRvalue:
 		defer func() { r = c.convert(n, t, n.Type(), r) }()
 
 		switch t.Kind() {
@@ -1179,6 +1179,8 @@ func (c *ctx) postfixExpressionCall(n *cc.PostfixExpression, mode mode, t cc.Typ
 				return c.ctzl(n.ArgumentExpressionList.AssignmentExpression, mode, t)
 			case "__builtin_ctzll":
 				return c.ctzll(n.ArgumentExpressionList.AssignmentExpression, mode, t)
+			case "__sync_synchronize", "__qbe_sync_synchronize":
+				c.needAtomics = true
 			}
 
 		case cc.PrimaryExpressionGeneric:

@@ -78,11 +78,11 @@ func init() {
 	}
 }
 
-const (
-	_ = iota
-	posBase
-	posFull
-)
+// const (
+// 	_ = iota
+// 	posBase
+// 	posFull
+// )
 
 // Options amend NewTask.
 type Options struct {
@@ -119,31 +119,32 @@ type Task struct {
 	wordSize      int64  // 32b: 4, 64b: 8
 	wordTag       string // 32b: "w", 64b: "l"
 
-	ansi          bool   // -ansi
-	c             bool   // -c, compile or assemble the source files, but do not link.
-	cc            string // --cc=<string>, C compiler to use for linking.
-	cfgArgs       []string
-	dumpSSA       bool     // --dump-ssa
-	fnoAsm        bool     // -fno-asm
-	goabi0        bool     // --goabi0, produce Go asm file.
-	goarch        string   // --goarch=<string>, target GOARCH
-	goos          string   // --goos=<string>, target GOOS
-	idirafter     []string // -idirafter
-	iquote        []string // -iquote, #include "foo.h" search path
-	isystem       []string // -isystem, #include <foo.h> search path
-	keepSSA       bool     // --keep-ssa
-	o             string   // -o=<file>, Place the primary output in file <file>.
-	optD          []string // -D
-	optE          bool     // -E, stop after the preprocessing stage; do not run the compiler proper.
-	optI          []string // -I, include files search path
-	optO          string   // -O
-	optS          bool     // -S, stop after the stage of compilation proper; do not assemble.
-	optU          []string // -U
-	positions     int      // --positions={base,full}, annotate SSA with source position info
-	ssaHeader     string   // --ssa-header=<string>, injected into SSA
-	std           string   // -std
-	target        string   // --target=<string>, QBE target string, like amd64_sysv.
-	unsignedEnums bool     // --unsigned-enums
+	ansi      bool   // -ansi
+	c         bool   // -c, compile or assemble the source files, but do not link.
+	cc        string // --cc=<string>, C compiler to use for linking.
+	cfgArgs   []string
+	dumpSSA   bool     // --dump-ssa
+	fnoAsm    bool     // -fno-asm
+	goabi0    bool     // --goabi0, produce Go asm file.
+	goarch    string   // --goarch=<string>, target GOARCH
+	goos      string   // --goos=<string>, target GOOS
+	idirafter []string // -idirafter
+	iquote    []string // -iquote, #include "foo.h" search path
+	isystem   []string // -isystem, #include <foo.h> search path
+	keepSSA   bool     // --keep-ssa
+	o         string   // -o=<file>, Place the primary output in file <file>.
+	optD      []string // -D
+	optE      bool     // -E, stop after the preprocessing stage; do not run the compiler proper.
+	optI      []string // -I, include files search path
+	optO      string   // -O
+	optS      bool     // -S, stop after the stage of compilation proper; do not assemble.
+	optU      []string // -U
+	// positions     int      // --positions={base,full}, annotate SSA with source position info
+	ssaHeader     string // --ssa-header=<string>, injected into SSA
+	std           string // -std
+	target        string // --target=<string>, QBE target string, like amd64_sysv.
+	unsignedEnums bool   // --unsigned-enums
+	w             bool   // --w
 }
 
 // NewTask returns a newly created Task. args[0] is the command name. For example
@@ -195,15 +196,15 @@ func (t *Task) Main() (err error) {
 	set.Arg("std", true, func(arg, val string) error { t.std = fmt.Sprintf("%s=%s", arg, val); return nil })
 	set.Arg("-goarch", false, func(opt, arg string) error { t.goarch = arg; return nil })
 	set.Arg("-goos", false, func(opt, arg string) error { t.goos = arg; return nil })
-	set.Arg("-positions", false, func(opt, arg string) error {
-		switch arg {
-		case "base":
-			t.positions = posBase
-		case "full":
-			t.positions = posFull
-		}
-		return nil
-	})
+	// set.Arg("-positions", false, func(opt, arg string) error {
+	// 	switch arg {
+	// 	case "base":
+	// 		t.positions = posBase
+	// 	case "full":
+	// 		t.positions = posFull
+	// 	}
+	// 	return nil
+	// })
 	set.Arg("-ssa-header", false, func(opt, arg string) error { t.ssaHeader = arg; return nil })
 	set.Arg("-target", false, func(opt, arg string) error { t.target = arg; return nil })
 
@@ -218,6 +219,7 @@ func (t *Task) Main() (err error) {
 	set.Opt("ansi", func(arg string) error { t.ansi = true; return nil })
 	set.Opt("c", func(string) error { t.c = true; return nil })
 	set.Opt("fno-asm", func(arg string) error { t.fnoAsm = true; return nil })
+	set.Opt("w", func(arg string) error { t.w = true; return nil })
 
 	// Ignored
 	set.Arg("MF", false, func(arg, val string) error { return nil })

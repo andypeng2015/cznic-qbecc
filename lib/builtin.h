@@ -235,9 +235,9 @@ int __isfinite(double x);
 int __isfinitef(float x);
 int __isfinitel(long double x);
 #define __builtin_isfinite(x) _Generic((x), \
-    float:       __isfinitef, \
-    double:      __isfinite, \
-    long double: __isfinitel \
+	float:       __isfinitef, \
+	double:      __isfinite, \
+	long double: __isfinitel \
 )(x)
 #endif
 
@@ -246,9 +246,9 @@ int __signbit(double x);
 int __signbitf(float x);
 int __signbitl(long double x);
 #define __builtin_signbit(x) _Generic((x), \
-    float:       __signbitf, \
-    double:      __signbit, \
-    long double: __signbitl \
+	float:       __signbitf, \
+	double:      __signbit, \
+	long double: __signbitl \
 )(x)
 #endif
 
@@ -257,9 +257,9 @@ int __isnan(double x);
 int __isnanf(float x);
 int __isnanl(long double x);
 #define __builtin_isnan(x) _Generic((x), \
-    float:       __isnanf, \
-    double:      __isnan, \
-    long double: __isnanl \
+	float:       __isnanf, \
+	double:      __isnan, \
+	long double: __isnanl \
 )(x)
 #endif
 
@@ -269,10 +269,10 @@ unsigned short __atomic_fetch_addUint16(unsigned short*, unsigned short, int);
 unsigned int   __atomic_fetch_addUint32(unsigned int*, unsigned int, int);
 unsigned long  __atomic_fetch_addUint64(unsigned long*, unsigned long long, int);
 #define __atomic_fetch_add(p, v, m) _Generic((p), \
-    unsigned char*:  __atomic_fetch_addUint8, \
-    unsigned short*: __atomic_fetch_addUint16, \
-    unsigned int*:   __atomic_fetch_addUint32, \
-    unsigned long*:  __atomic_fetch_addUint64 \
+	unsigned char*:  __atomic_fetch_addUint8, \
+	unsigned short*: __atomic_fetch_addUint16, \
+	unsigned int*:   __atomic_fetch_addUint32, \
+	unsigned long*:  __atomic_fetch_addUint64 \
 )(p, v, m)
 #endif
 
@@ -282,10 +282,10 @@ unsigned short __atomic_fetch_andUint16(unsigned short*, unsigned short, int);
 unsigned int   __atomic_fetch_andUint32(unsigned int*, unsigned int, int);
 unsigned long  __atomic_fetch_andUint64(unsigned long*, unsigned long long, int);
 #define __atomic_fetch_and(p, v, m) _Generic((p), \
-    unsigned char*:  __atomic_fetch_andUint8, \
-    unsigned short*: __atomic_fetch_andUint16, \
-    unsigned int*:   __atomic_fetch_andUint32, \
-    unsigned long*:  __atomic_fetch_andUint64 \
+	unsigned char*:  __atomic_fetch_andUint8, \
+	unsigned short*: __atomic_fetch_andUint16, \
+	unsigned int*:   __atomic_fetch_andUint32, \
+	unsigned long*:  __atomic_fetch_andUint64 \
 )(p, v, m)
 #endif
 
@@ -295,10 +295,10 @@ unsigned short __atomic_fetch_orUint16(unsigned short*, unsigned short, int);
 unsigned int   __atomic_fetch_orUint32(unsigned int*, unsigned int, int);
 unsigned long  __atomic_fetch_orUint64(unsigned long*, unsigned long long, int);
 #define __atomic_fetch_or(p, v, m) _Generic((p), \
-    unsigned char*:  __atomic_fetch_orUint8, \
-    unsigned short*: __atomic_fetch_orUint16, \
-    unsigned int*:   __atomic_fetch_orUint32, \
-    unsigned long*:  __atomic_fetch_orUint64 \
+	unsigned char*:  __atomic_fetch_orUint8, \
+	unsigned short*: __atomic_fetch_orUint16, \
+	unsigned int*:   __atomic_fetch_orUint32, \
+	unsigned long*:  __atomic_fetch_orUint64 \
 )(p, v, m)
 #endif
 
@@ -308,10 +308,10 @@ unsigned short __atomic_fetch_subUint16(unsigned short*, unsigned short, int);
 unsigned int   __atomic_fetch_subUint32(unsigned int*, unsigned int, int);
 unsigned long  __atomic_fetch_subUint64(unsigned long*, unsigned long long, int);
 #define __atomic_fetch_sub(p, v, m) _Generic((p), \
-    unsigned char*:  __atomic_fetch_subUint8, \
-    unsigned short*: __atomic_fetch_subUint16, \
-    unsigned int*:   __atomic_fetch_subUint32, \
-    unsigned long*:  __atomic_fetch_subUint64 \
+	unsigned char*:  __atomic_fetch_subUint8, \
+	unsigned short*: __atomic_fetch_subUint16, \
+	unsigned int*:   __atomic_fetch_subUint32, \
+	unsigned long*:  __atomic_fetch_subUint64 \
 )(p, v, m)
 #endif
 
@@ -321,10 +321,10 @@ unsigned short __atomic_fetch_xorUint16(unsigned short*, unsigned short, int);
 unsigned int   __atomic_fetch_xorUint32(unsigned int*, unsigned int, int);
 unsigned long  __atomic_fetch_xorUint64(unsigned long*, unsigned long long, int);
 #define __atomic_fetch_xor(p, v, m) _Generic((p), \
-    unsigned char*:  __atomic_fetch_xorUint8, \
-    unsigned short*: __atomic_fetch_xorUint16, \
-    unsigned int*:   __atomic_fetch_xorUint32, \
-    unsigned long*:  __atomic_fetch_xorUint64 \
+	unsigned char*:  __atomic_fetch_xorUint8, \
+	unsigned short*: __atomic_fetch_xorUint16, \
+	unsigned int*:   __atomic_fetch_xorUint32, \
+	unsigned long*:  __atomic_fetch_xorUint64 \
 )(p, v, m)
 #endif
 
@@ -335,37 +335,105 @@ void __atomic_exchangeUint16(unsigned short*, unsigned short*, unsigned short*, 
 void __atomic_exchangeUint32(unsigned int*, unsigned int*, unsigned int*, int);
 void __atomic_exchangeUint64(unsigned long*, unsigned long*, unsigned long*, int);
 #define __atomic_exchange(p, v, e, m) _Generic((p), \
-    unsigned char*:  __atomic_exchangeUint8, \
-    unsigned short*: __atomic_exchangeUint16, \
-    unsigned int*:   __atomic_exchangeUint32, \
-    unsigned long*:  __atomic_exchangeUint64 \
+	unsigned char*:  __atomic_exchangeUint8, \
+	unsigned short*: __atomic_exchangeUint16, \
+	unsigned int*:   __atomic_exchangeUint32, \
+	unsigned long*:  __atomic_exchangeUint64 \
 )(p, v, e, m)
 #endif
 
 #ifndef __atomic_load
+void __atomic_loadInt8(signed char*, signed char*, int);
+void __atomic_loadInt16(signed short*, signed short*, int);
+void __atomic_loadInt32(signed int*, signed int*, int);
+void __atomic_loadInt64(signed long*, signed long*, int);
 void __atomic_loadUint8(unsigned char*, unsigned char*, int);
 void __atomic_loadUint16(unsigned short*, unsigned short*, int);
 void __atomic_loadUint32(unsigned int*, unsigned int*, int);
 void __atomic_loadUint64(unsigned long*, unsigned long*, int);
 #define __atomic_load(p, v, m) _Generic((p), \
-    unsigned char*:  __atomic_loadUint8, \
-    unsigned short*: __atomic_loadUint16, \
-    unsigned int*:   __atomic_loadUint32, \
-    unsigned long*:  __atomic_loadUint64 \
+	signed char*:    __atomic_loadInt8, \
+	signed short*:   __atomic_loadInt16, \
+	signed int*:     __atomic_loadInt32, \
+	signed long*:    __atomic_loadInt64, \
+	unsigned char*:  __atomic_loadUint8, \
+	unsigned short*: __atomic_loadUint16, \
+	unsigned int*:   __atomic_loadUint32, \
+	unsigned long*:  __atomic_loadUint64, \
+	void**:          __atomic_loadUint64 \
 )(p, v, m)
 #endif
 
+#ifndef __atomic_load_n
+signed char    __atomic_load_nInt8(signed char*, int);
+signed short   __atomic_load_nInt16(signed short*, int);
+signed int     __atomic_load_nInt32(signed int*, int);
+signed long    __atomic_load_nInt64(signed long*, int);
+unsigned char  __atomic_load_nUint8(unsigned char*, int);
+unsigned short __atomic_load_nUint16(unsigned short*, int);
+unsigned int   __atomic_load_nUint32(unsigned int*, int);
+unsigned long  __atomic_load_nUint64(unsigned long*, int);
+void*          __atomic_load_nPtr(void**, int);
+#define __atomic_load_n(p, m) _Generic((p), \
+		signed char*:    __atomic_load_nInt8, \
+		signed short*:   __atomic_load_nInt16, \
+		signed int*:     __atomic_load_nInt32, \
+		signed long*:    __atomic_load_nInt64, \
+		unsigned char*:  __atomic_load_nUint8, \
+		unsigned short*: __atomic_load_nUint16, \
+		unsigned int*:   __atomic_load_nUint32, \
+		unsigned long*:  __atomic_load_nUint64, \
+		void**:          __atomic_load_nPtr \
+)(p, m)
+#endif
+
 #ifndef __atomic_store
+void __atomic_storeInt8(signed char*, signed char*, int);
+void __atomic_storeInt16(signed short*, signed short*, int);
+void __atomic_storeInt32(signed int*, signed int*, int);
+void __atomic_storeInt64(signed long*, signed long*, int);
 void __atomic_storeUint8(unsigned char*, unsigned char*, int);
 void __atomic_storeUint16(unsigned short*, unsigned short*, int);
 void __atomic_storeUint32(unsigned int*, unsigned int*, int);
 void __atomic_storeUint64(unsigned long*, unsigned long*, int);
 #define __atomic_store(p, v, m) _Generic((p), \
-    unsigned char*:  __atomic_storeUint8, \
-    unsigned short*: __atomic_storeUint16, \
-    unsigned int*:   __atomic_storeUint32, \
-    unsigned long*:  __atomic_storeUint64 \
+	signed char*:    __atomic_storeInt8, \
+	signed short*:   __atomic_storeInt16, \
+	signed int*:     __atomic_storeInt32, \
+	signed long*:    __atomic_storeInt64, \
+	unsigned char*:  __atomic_storeUint8, \
+	unsigned short*: __atomic_storeUint16, \
+	unsigned int*:   __atomic_storeUint32, \
+	unsigned long*:  __atomic_storeUint64, \
+	void**:          __atomic_storeUint64 \
 )(p, v, m)
+#endif
+
+#ifndef __atomic_store_n
+void __atomic_storeInt8(signed char*, signed char*, int);
+void __atomic_storeInt16(signed short*, signed short*, int);
+void __atomic_storeInt32(signed int*, signed int*, int);
+void __atomic_storeInt64(signed long*, signed long*, int);
+void __atomic_storeUint8(unsigned char*, unsigned char*, int);
+void __atomic_storeUint16(unsigned short*, unsigned short*, int);
+void __atomic_storeUint32(unsigned int*, unsigned int*, int);
+void __atomic_storeUint64(unsigned long*, unsigned long*, int);
+#define __atomic_store_n(p, v, m) \
+	{ \
+	auto w = v; \
+	auto pv = &w; \
+	_Generic((p), \
+		signed char*:    __atomic_storeInt8, \
+		signed short*:   __atomic_storeInt16, \
+		signed int*:     __atomic_storeInt32, \
+		signed long*:    __atomic_storeInt64, \
+		unsigned char*:  __atomic_storeUint8, \
+		unsigned short*: __atomic_storeUint16, \
+		unsigned int*:   __atomic_storeUint32, \
+		unsigned long*:  __atomic_storeUint64, \
+		void**:          __atomic_storeUint64 \
+	)(p, pv, m); \
+	}
 #endif
 
 #ifndef __atomic_compare_exchange
@@ -374,10 +442,10 @@ void __atomic_compare_exchangeUint16(unsigned short*, unsigned short*, unsigned 
 void __atomic_compare_exchangeUint32(unsigned int*, unsigned int*, unsigned int*, int, int, int);
 void __atomic_compare_exchangeUint64(unsigned long*, unsigned long*, unsigned long*, int, int, int);
 #define __atomic_compare_exchange(p, v, d, x, y, z) _Generic((p), \
-    unsigned char*:  __atomic_compare_exchangeUint8, \
-    unsigned short*: __atomic_compare_exchangeUint16, \
-    unsigned int*:   __atomic_compare_exchangeUint32, \
-    unsigned long*:  __atomic_compare_exchangeUint64 \
+	unsigned char*:  __atomic_compare_exchangeUint8, \
+	unsigned short*: __atomic_compare_exchangeUint16, \
+	unsigned int*:   __atomic_compare_exchangeUint32, \
+	unsigned long*:  __atomic_compare_exchangeUint64 \
 )(p, v, d, x, y, z)
 #endif
 
@@ -403,3 +471,8 @@ static inline __UINT64_TYPE__ __builtin_bswap64 (__UINT64_TYPE__ x) {
 		(x&0xff000000000000)>>40 |
 		x>>56;
 }
+
+#ifndef __sync_synchronize
+void __qbe_sync_synchronize();
+#define __sync_synchronize(...) __qbe_sync_synchronize()
+#endif

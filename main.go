@@ -127,6 +127,10 @@
 //
 // Select the C standard to use, for example -std=c99.
 //
+// # -w: Disable warnings
+//
+// Inhibit all warning messages.
+//
 // # Compiler flags: QBECC specific
 //
 // These flags are used only by QBECC.
@@ -159,10 +163,6 @@
 //
 // Preserve the IR in the object/executable files so they can be later used
 // with --goabi0.
-//
-// # --positions {base,full}: Line number info
-//
-// Annotate SSA with source positions.
 //
 // # --ssa-header <string>: Set SSA header
 //

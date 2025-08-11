@@ -263,7 +263,11 @@ func (t *Task) link() {
 				if fn == "" {
 					fn = stripExtS(asm) + ".o"
 				}
-				out, err := shell(time.Minute, t.cc, "-o", fn, "-c", asm)
+				args := []string{"-o", fn, "-c", asm}
+				if t.w {
+					args = append(args, "-w")
+				}
+				out, err := shell(time.Minute, t.cc, args...)
 				if err != nil {
 					t.err(nil, "%v %s", err, out)
 					return
@@ -277,6 +281,9 @@ func (t *Task) link() {
 			fn = "a.out"
 		}
 		args := []string{"-o", fn}
+		if t.w {
+			args = append(args, "-w")
+		}
 		var asm []string
 		for _, lo := range t.linkerObjects {
 			cf := lo.compilerFile
