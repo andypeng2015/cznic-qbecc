@@ -228,6 +228,9 @@ var gccEnums = map[string]struct{}{
 }
 
 func testExec2(t *testing.T, p *parallelTest, suite, testNm, fn, sid, fsName string) (err error) {
+	if dbg {
+		trc("", testNm, fn, fsName)
+	}
 	gccBin := binPath(fmt.Sprintf("%s.cc.out", fn))
 	args := []string{gcc, fn, "-o", gccBin, "-lm"}
 
