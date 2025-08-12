@@ -1322,7 +1322,6 @@ __atomic_compare_exchangeUint8:
 	.cfi_endproc
 .LFE52:
 	.size	__atomic_compare_exchangeUint8, .-__atomic_compare_exchangeUint8
-	.globl	__qbe_sync_synchronize
 	.type	__qbe_sync_synchronize, @function
 __qbe_sync_synchronize:
 .LFB53:

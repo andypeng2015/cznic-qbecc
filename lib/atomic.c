@@ -81,6 +81,6 @@ compare_exchange(Uint32, uint32_t)
 compare_exchange(Uint64, uint64_t)
 compare_exchange(Uint8,  uint8_t)
 
-void __qbe_sync_synchronize() {
+static void __qbe_sync_synchronize() {
 	__sync_synchronize();
 }

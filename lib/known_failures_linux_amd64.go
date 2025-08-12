@@ -495,4 +495,7 @@ var blacklist = map[string]struct{}{
 
 	"conversion.c": {}, //TODO dtoui fails
 	"pr34456.c":    {}, //TODO rework func ptrs
+
+	// ccgo
+	"struct2.c": {}, //TODO
 }

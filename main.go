@@ -123,6 +123,13 @@
 //
 // Pass the flag -export-dynamic to the ELF linker, on targets that support it. Ignored.
 //
+// # -shared: Produce a shared object
+//
+// Note: Shared objects created by qbecc are not proper objects that a host C
+// compiler can link against. They are good only for producing Go ABI0
+// assembler later. For that all the inputs going into the shared objects need
+// to be compiled with --goabi0.
+//
 // # -std=cxx: Select C standard
 //
 // Select the C standard to use, for example -std=c99.

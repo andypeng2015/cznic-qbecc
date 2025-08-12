@@ -1634,6 +1634,12 @@ func (c *ctx) postfixExpressionIndex(n *cc.PostfixExpression, mode mode, t cc.Ty
 
 // '(' TypeName ')' '{' InitializerList ',' '}'
 func (c *ctx) postfixExpressionComplit(n *cc.PostfixExpression, mode mode, t cc.Type) (r any) {
+	if dbgInit {
+		trc("(complit tn=%s IN) in={%s}", n.TypeName.Type(), cc.NodeSource(n.InitializerList))
+		defer func() {
+			trc("(complit tn=%s OUT) in={%s}", n.TypeName.Type(), cc.NodeSource(n.InitializerList))
+		}()
+	}
 	_, info := c.variable(n)
 	switch mode {
 	case lvalue:
@@ -1655,8 +1661,10 @@ func (c *ctx) postfixExpressionComplit(n *cc.PostfixExpression, mode mode, t cc.
 	case rvalue:
 		defer func() { r = c.convert(n, t, n.Type(), r) }()
 
+		fallthrough
+	case void:
 		switch tn := n.TypeName.Type().Undecay(); tn.Kind() {
-		case cc.Array:
+		case cc.Array, cc.Struct:
 			switch x := info.(type) {
 			case *complitVar:
 				c.initializerList(n.InitializerList, x, n.TypeName.Type())
@@ -1665,7 +1673,7 @@ func (c *ctx) postfixExpressionComplit(n *cc.PostfixExpression, mode mode, t cc.
 				panic(todo("%v: %T %s", n.Position(), x, cc.NodeSource(n)))
 			}
 		default:
-			panic(todo("%v: %v %s %s->%s %T(%v)", n.Position(), mode, cc.NodeSource(n), n.TypeName.Type(), t, info, info))
+			panic(todo("%v: %v %s tn=%s %s->t=%s %T(%v)", n.Position(), mode, cc.NodeSource(n), tn, tn.Kind(), t, info, info))
 		}
 	case constLvalue:
 		switch tn := n.TypeName.Type().Undecay(); tn.Kind() {

@@ -54,12 +54,6 @@ func TestMain(m *testing.M) {
 		panic(todo("host C compiler not found"))
 	}
 
-	switch target {
-	case "linux/riscv64":
-		// Attempt to mitigate builder crashes.
-		runtime.GOMAXPROCS(1)
-	}
-
 	oRE := flag.String("re", "", "")
 	flag.BoolVar(&dbg, "dbg", false, "")
 	flag.BoolVar(&dbgInit, "dbginit", false, "")
@@ -148,6 +142,7 @@ func TestExec(t *testing.T) {
 	id := 0
 	for _, v := range []string{
 		"CompCert-3.6/test/c",
+		"ccgo/bug",
 		"gcc-9.1.0/gcc/testsuite/gcc.c-torture/execute",
 		"tcc-0.9.27/tests/tests2",
 	} {
@@ -519,10 +514,7 @@ func TestCSmith(t *testing.T) {
 	}
 
 	switch target {
-	case
-		"linux/amd64",
-		"linux/riscv64":
-
+	case "linux/amd64":
 		// ok
 	default:
 		t.Skipf("skipped: -not supported on %s", target)

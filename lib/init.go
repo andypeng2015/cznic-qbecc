@@ -57,13 +57,14 @@ func (lr *initListReader) consumeDesignator() {
 	}
 }
 
-type initMapItem struct {
-	f *cc.Field
-	n cc.ExpressionNode
-	t cc.Type
+type initItem struct {
+	off int64
+	f   *cc.Field
+	n   cc.ExpressionNode
+	t   cc.Type
 }
 
-func (it *initMapItem) bf() (r *cc.Field) {
+func (it *initItem) bf() (r *cc.Field) {
 	if it.f != nil && it.f.IsBitfield() {
 		return it.f
 	}
@@ -71,7 +72,7 @@ func (it *initMapItem) bf() (r *cc.Field) {
 	return nil
 }
 
-func (it *initMapItem) bo() int {
+func (it *initItem) bo() int {
 	if bf := it.bf(); bf != nil {
 		return bf.OffsetBits()
 	}
@@ -79,7 +80,7 @@ func (it *initMapItem) bo() int {
 	return -1
 }
 
-func (it *initMapItem) nm() string {
+func (it *initItem) nm() string {
 	if bf := it.bf(); bf != nil {
 		return bf.Name()
 	}
@@ -87,12 +88,9 @@ func (it *initMapItem) nm() string {
 	return ""
 }
 
-func (n *initMapItem) String() string {
+func (n *initItem) String() string {
 	return fmt.Sprintf("%v: %s %s", n.n.Position(), cc.NodeSource(n.n), n.t)
 }
-
-// initializer renderer
-type initMap map[int64][]*initMapItem // offset: item
 
 func isConstExpr(n cc.ExpressionNode) bool {
 	switch x := n.Value().(type) {
@@ -117,8 +115,25 @@ func isConstExpr(n cc.ExpressionNode) bool {
 	}
 }
 
-func (m initMap) isConst() bool {
-	for _, v := range m {
+// initializer renderer
+type initItems struct {
+	m map[int64][]*initItem // offset: item
+	s []*initItem
+}
+
+func (m *initItems) add(off int64, f *cc.Field, n cc.ExpressionNode, t cc.Type) {
+	it := &initItem{
+		off: off,
+		f:   f,
+		n:   n,
+		t:   t,
+	}
+	m.m[off] = append(m.m[off], it)
+	m.s = append(m.s, it)
+}
+
+func (m *initItems) isConst() bool {
+	for _, v := range m.m {
 		for _, w := range v {
 			if !isConstExpr(w.n) {
 				return false
@@ -128,14 +143,10 @@ func (m initMap) isConst() bool {
 	return true
 }
 
-func (c *ctx) initLocalVar(n cc.Node, v *localVar, t cc.Type, m initMap, offs []int64) {
-	switch t.Kind() {
-	case cc.Struct, cc.Union, cc.Array:
-		c.w("\t%s =%s copy 0\n", v.name, c.baseType(n, v.d.Type()))
-	}
-	switch len(m) {
+func (c *ctx) initLocalVar(n cc.Node, v *localVar, t cc.Type, m *initItems, offs []int64) {
+	switch len(m.s) {
 	case 1:
-		item := m[offs[0]][0]
+		item := m.s[0]
 		if bf := item.bf(); bf != nil {
 			panic(todo("%v: %s f=%s t=%s", item.n.Position(), cc.NodeSource(item.n), bf.Name(), item.t))
 		}
@@ -158,7 +169,7 @@ func (c *ctx) littleEndianUTF32string(s cc.UTF32StringValue) (r string) {
 	return b.String()
 }
 
-func (c *ctx) initEscapedVarConst(n cc.Node, v *escapedVar, t cc.Type, m initMap, offs []int64) {
+func (c *ctx) initEscapedVarConst(n cc.Node, v *escapedVar, t cc.Type, m *initItems, offs []int64) {
 	nm := fmt.Sprintf("$.ci%v", c.id())
 	p := c.temp("%s add %%.bp., %v\n", c.wordTag, v.offset)
 	c.w("\tcall $memcpy(%s %s, %[1]s %[3]s, %[1]s %[4]v)\n", c.wordTag, p, nm, c.sizeof(n, t))
@@ -169,16 +180,16 @@ func (c *ctx) initEscapedVarConst(n cc.Node, v *escapedVar, t cc.Type, m initMap
 	})
 }
 
-func (c *ctx) initEscapedVar(n cc.Node, v *escapedVar, t cc.Type, m initMap, offs []int64) {
+func (c *ctx) initEscapedVar(n cc.Node, v *escapedVar, t cc.Type, m *initItems, offs []int64) {
 	if len(offs) != 0 && m.isConst() {
-		switch item := m[offs[0]][0]; {
-		case len(m) == 1 && c.isScalarType(t):
+		switch item := m.m[offs[0]][0]; {
+		case len(m.m) == 1 && c.isScalarType(t):
 			// ok
 		case c.isAggType(t) && c.sizeof(n, t) <= 16:
 			//
-		case len(m) == 1 && item.t.Kind() == cc.Array && isConstExpr(item.n):
+		case len(m.m) == 1 && item.t.Kind() == cc.Array && isConstExpr(item.n):
 			// ok
-		case len(m) == 1 && (c.isIntegerType(item.t) || c.isFloatingPointType(item.t)):
+		case len(m.m) == 1 && (c.isIntegerType(item.t) || c.isFloatingPointType(item.t)):
 			// ok
 		default:
 			c.initEscapedVarConst(n, v, t, m, offs)
@@ -189,7 +200,7 @@ func (c *ctx) initEscapedVar(n cc.Node, v *escapedVar, t cc.Type, m initMap, off
 	if dbgInit {
 		trc("==== t=%s(%v)", t, t.Size())
 		for _, off := range offs {
-			for _, item := range m[off] {
+			for _, item := range m.m[off] {
 				sz := c.sizeof(item.n, item.t)
 				trc("%v: off=%v(%v) t=%v sz=%v e=%v", item.n.Position(), off, item.bo(), item.t, sz, cc.NodeSource(item.n))
 			}
@@ -202,94 +213,93 @@ func (c *ctx) initEscapedVar(n cc.Node, v *escapedVar, t cc.Type, m initMap, off
 		c.w("\tcall $memset(%s %s, w 0, %[1]s %[3]v)\n", c.wordTag, p, c.sizeof(n, t))
 		zeroed = true
 	}
-	for _, off := range offs {
-		for _, item := range m[off] {
-			if zeroed {
-				switch x := item.n.Value().(type) {
-				case cc.Int64Value:
-					if x == 0 {
-						continue
-					}
-				case cc.UInt64Value:
-					if x == 0 {
-						continue
-					}
-				case cc.Float64Value:
-					if x == 0 {
-						continue
-					}
+	for _, item := range m.s {
+		off := item.off
+		if zeroed {
+			switch x := item.n.Value().(type) {
+			case cc.Int64Value:
+				if x == 0 {
+					continue
+				}
+			case cc.UInt64Value:
+				if x == 0 {
+					continue
+				}
+			case cc.Float64Value:
+				if x == 0 {
+					continue
 				}
 			}
-			p := c.temp("%s add %%.bp., %v\n", c.wordTag, v.offset+off)
-			if bf := item.bf(); bf != nil {
-				v := c.expr(item.n, rvalue, item.t)
-				c.store(item.n, item.t, v, &bitfieldPtr{bf, p})
-				continue
-			}
+		}
+		p := c.temp("%s add %%.bp., %v\n", c.wordTag, v.offset+off)
+		if bf := item.bf(); bf != nil {
+			v := c.expr(item.n, rvalue, item.t)
+			c.store(item.n, item.t, v, &bitfieldPtr{bf, p})
+			continue
+		}
 
-			switch item.t.Kind() {
-			case cc.Array:
-				at := item.t.(*cc.ArrayType)
-				et := at.Elem()
-				switch x := item.n.Value().(type) {
-				case cc.StringValue:
-					switch et.Size() {
-					case 1:
-						switch al, sl := at.Len(), int64(len(x)); {
-						case al > sl:
-							switch {
-							case zeroed:
-								c.w("\tcall $memcpy(%s %s, %[1]s %[3]s, %[1]s %[4]v)\n", c.wordTag, p, c.addString(string(x)), sl)
-							default:
-								panic(todo("%v: %s al=%v sl=%v", item.n.Position(), cc.NodeSource(item.n), al, sl))
-							}
-						default: // al <= sl
-							c.w("\tcall $memcpy(%s %s, %[1]s %[3]s, %[1]s %[4]v)\n", c.wordTag, p, c.addString(string(x)), al)
+		switch item.t.Kind() {
+		case cc.Array:
+			at := item.t.(*cc.ArrayType)
+			et := at.Elem()
+			switch x := item.n.Value().(type) {
+			case cc.StringValue:
+				switch et.Size() {
+				case 1:
+					switch al, sl := at.Len(), int64(len(x)); {
+					case al > sl:
+						switch {
+						case zeroed:
+							c.w("\tcall $memcpy(%s %s, %[1]s %[3]s, %[1]s %[4]v)\n", c.wordTag, p, c.addString(string(x)), sl)
+						default:
+							panic(todo("%v: %s al=%v sl=%v", item.n.Position(), cc.NodeSource(item.n), al, sl))
 						}
-					default:
-						panic(todo("%v: %s %v", item.n.Position(), cc.NodeSource(item.n), et.Size()))
-					}
-				case cc.UTF32StringValue:
-					switch et.Size() {
-					case 4:
-						switch al, sl := at.Len(), int64(len(x)); {
-						case al > sl:
-							switch {
-							case zeroed:
-								c.w("\tcall $memcpy(%s %s, %[1]s %[3]s, %[1]s %[4]v)\n", c.wordTag, p, c.addString(string(x)), 4*sl)
-							default:
-								panic(todo("%v: %s al=%v sl=%v", item.n.Position(), cc.NodeSource(item.n), al, sl))
-							}
-						default: // al <= sl
-							c.w("\tcall $memcpy(%s %s, %[1]s %[3]s, %[1]s %[4]v)\n", c.wordTag, p, c.addString(c.littleEndianUTF32string(x)), 4*al)
-						}
-					default:
-						panic(todo("%v: %s %v", item.n.Position(), cc.NodeSource(item.n), et.Size()))
+					default: // al <= sl
+						c.w("\tcall $memcpy(%s %s, %[1]s %[3]s, %[1]s %[4]v)\n", c.wordTag, p, c.addString(string(x)), al)
 					}
 				default:
-					panic(todo("%v: %s %T", item.n.Position(), cc.NodeSource(item.n), x))
+					panic(todo("%v: %s %v", item.n.Position(), cc.NodeSource(item.n), et.Size()))
+				}
+			case cc.UTF32StringValue:
+				switch et.Size() {
+				case 4:
+					switch al, sl := at.Len(), int64(len(x)); {
+					case al > sl:
+						switch {
+						case zeroed:
+							c.w("\tcall $memcpy(%s %s, %[1]s %[3]s, %[1]s %[4]v)\n", c.wordTag, p, c.addString(string(x)), 4*sl)
+						default:
+							panic(todo("%v: %s al=%v sl=%v", item.n.Position(), cc.NodeSource(item.n), al, sl))
+						}
+					default: // al <= sl
+						c.w("\tcall $memcpy(%s %s, %[1]s %[3]s, %[1]s %[4]v)\n", c.wordTag, p, c.addString(c.littleEndianUTF32string(x)), 4*al)
+					}
+				default:
+					panic(todo("%v: %s %v", item.n.Position(), cc.NodeSource(item.n), et.Size()))
 				}
 			default:
-				switch {
-				case c.isAggType(item.t):
-					e := c.expr(item.n, aggRvalue, item.t)
-					c.w("\tblit %s, %s, %v\n", e, p, item.t.Size())
-				default:
-					e := c.expr(item.n, rvalue, item.t)
-					c.w("\tstore%s %s, %s\n", c.extType(n, item.t), e, p)
-				}
+				panic(todo("%v: %s %T", item.n.Position(), cc.NodeSource(item.n), x))
+			}
+		default:
+			switch {
+			case c.isAggType(item.t):
+				e := c.expr(item.n, aggRvalue, item.t)
+				c.w("\tblit %s, %s, %v\n", e, p, item.t.Size())
+			default:
+				e := c.expr(item.n, rvalue, item.t)
+				c.w("\tstore%s %s, %s\n", c.extType(n, item.t), e, p)
 			}
 		}
 	}
 }
 
-func (c *ctx) initStaticVar(n cc.Node, v variable, t cc.Type, m initMap, offs []int64) {
+func (c *ctx) initStaticVar(n cc.Node, v variable, t cc.Type, m *initItems, offs []int64) {
 	noff := int64(-1)
 	var size int64
 	if dbgInit {
 		trc("==== t=%s(%v)", t, t.Size())
 		for _, off := range offs {
-			for _, item := range m[off] {
+			for _, item := range m.m[off] {
 				sz := c.sizeof(item.n, item.t)
 				trc("%v: f=%s off=%v(%v) t=%v sz=%v e=%v", item.n.Position(), item.nm(), off, item.bo(), item.t, sz, cc.NodeSource(item.n))
 			}
@@ -297,7 +307,7 @@ func (c *ctx) initStaticVar(n cc.Node, v variable, t cc.Type, m initMap, offs []
 	}
 outer:
 	for i, off := range offs {
-		for j, item := range m[off] {
+		for j, item := range m.m[off] {
 			if bf := item.bf(); bf != nil {
 				if j != 0 {
 					panic(todo("%v: %s f=%s t=%s", item.n.Position(), cc.NodeSource(item.n), bf.Name(), item.t))
@@ -337,7 +347,7 @@ outer:
 				if dbgInit {
 					trc("off=%v noff=%v size=%v nb=%v", off, noff, size, nb)
 				}
-				for _, item := range m[off] {
+				for _, item := range m.m[off] {
 					bo := item.bo()
 					if bo < 0 {
 						panic(todo("%v: %s f=%s t=%s", item.n.Position(), cc.NodeSource(item.n), bf.Name(), item.t))
@@ -476,7 +486,7 @@ outer:
 	}
 }
 
-func (c *ctx) initComplitConst(n cc.Node, v *complitVar, t cc.Type, m initMap, offs []int64) {
+func (c *ctx) initComplitConst(n cc.Node, v *complitVar, t cc.Type, m *initItems, offs []int64) {
 	nm := fmt.Sprintf("$.ci%v", c.id())
 	p := c.temp("%s add %%.bp., %v\n", c.wordTag, v.offset)
 	c.w("\tcall $memcpy(%s %s, %[1]s %[3]s, %[1]s %[4]v)\n", c.wordTag, p, nm, c.sizeof(n, t))
@@ -487,16 +497,16 @@ func (c *ctx) initComplitConst(n cc.Node, v *complitVar, t cc.Type, m initMap, o
 	})
 }
 
-func (c *ctx) initComplit(n cc.Node, v *complitVar, t cc.Type, m initMap, offs []int64) {
+func (c *ctx) initComplit(n cc.Node, v *complitVar, t cc.Type, m *initItems, offs []int64) {
 	if len(offs) != 0 && m.isConst() {
-		switch item := m[offs[0]][0]; {
-		case len(m) == 1 && c.isScalarType(t):
+		switch item := m.m[offs[0]][0]; {
+		case len(m.m) == 1 && c.isScalarType(t):
 			// ok
 		case c.isAggType(t) && c.sizeof(n, t) <= 16:
 			//
-		case len(m) == 1 && item.t.Kind() == cc.Array && isConstExpr(item.n):
+		case len(m.m) == 1 && item.t.Kind() == cc.Array && isConstExpr(item.n):
 			// ok
-		case len(m) == 1 && (c.isIntegerType(item.t) || c.isFloatingPointType(item.t)):
+		case len(m.m) == 1 && (c.isIntegerType(item.t) || c.isFloatingPointType(item.t)):
 			// ok
 		default:
 			c.initComplitConst(n, v, t, m, offs)
@@ -511,43 +521,42 @@ func (c *ctx) initComplit(n cc.Node, v *complitVar, t cc.Type, m initMap, offs [
 		c.w("\tcall $memset(%s %s, w 0, %[1]s %[3]v)\n", c.wordTag, p, c.sizeof(n, t))
 		zeroed = true
 	}
-	for _, off := range offs {
-		for _, item := range m[off] {
-			if bf := item.bf(); bf != nil {
-				p := c.temp("%s add %%.bp., %v\n", c.wordTag, v.offset+off)
-				v := c.expr(item.n, rvalue, item.t)
-				c.store(item.n, item.t, v, &bitfieldPtr{bf, p})
-				continue
-			}
+	for _, item := range m.s {
+		off := item.off
+		if bf := item.bf(); bf != nil {
+			p := c.temp("%s add %%.bp., %v\n", c.wordTag, v.offset+off)
+			v := c.expr(item.n, rvalue, item.t)
+			c.store(item.n, item.t, v, &bitfieldPtr{bf, p})
+			continue
+		}
 
-			if zeroed {
-				switch x := item.n.Value().(type) {
-				case cc.Int64Value:
-					if x == 0 {
-						continue
-					}
-				case cc.UInt64Value:
-					if x == 0 {
-						continue
-					}
-				case cc.Float64Value:
-					if x == 0 {
-						continue
-					}
+		if zeroed {
+			switch x := item.n.Value().(type) {
+			case cc.Int64Value:
+				if x == 0 {
+					continue
+				}
+			case cc.UInt64Value:
+				if x == 0 {
+					continue
+				}
+			case cc.Float64Value:
+				if x == 0 {
+					continue
 				}
 			}
-			p := c.temp("%s add %%.bp., %v\n", c.wordTag, v.offset+off)
-			switch {
-			case c.isAggType(item.t):
-				e := c.expr(item.n, aggRvalue, item.t)
-				c.w("\tblit %s, %s, %v\n", e, p, item.t.Size())
-			case c.isAggType(item.n.Type()):
-				e := c.expr(item.n, aggRvalue, item.t)
-				c.w("\tblit %s, %s, %v\n", e, p, item.n.Type().Size())
-			default:
-				e := c.expr(item.n, rvalue, item.t)
-				c.w("\tstore%s %s, %s\n", c.extType(n, item.t), e, p)
-			}
+		}
+		p := c.temp("%s add %%.bp., %v\n", c.wordTag, v.offset+off)
+		switch {
+		case c.isAggType(item.t):
+			e := c.expr(item.n, aggRvalue, item.t)
+			c.w("\tblit %s, %s, %v\n", e, p, item.t.Size())
+		case c.isAggType(item.n.Type()):
+			e := c.expr(item.n, aggRvalue, item.t)
+			c.w("\tblit %s, %s, %v\n", e, p, item.n.Type().Size())
+		default:
+			e := c.expr(item.n, rvalue, item.t)
+			c.w("\tstore%s %s, %s\n", c.extType(n, item.t), e, p)
 		}
 	}
 }
@@ -572,15 +581,15 @@ func (c *ctx) initializer(n *cc.Initializer, v variable, t cc.Type) {
 	if dbgInit {
 		trc("==== %v: t=%v(%v)", n.Position(), t, t.Size())
 	}
-	m := initMap{}
+	m := &initItems{m: map[int64][]*initItem{}}
 	c.init(n, 0, t, m, nil)
-	for _, v := range m {
+	for _, v := range m.m {
 		sort.Slice(v, func(i, j int) bool {
 			return v[i].bo() < v[j].bo()
 		})
 	}
 	var offs []int64
-	for k := range m {
+	for k := range m.m {
 		offs = append(offs, k)
 	}
 	slices.Sort(offs)
@@ -598,13 +607,13 @@ func (c *ctx) initializer(n *cc.Initializer, v variable, t cc.Type) {
 	}
 }
 
-func (c *ctx) init(n *cc.Initializer, off int64, t cc.Type, m initMap, f *cc.Field) {
+func (c *ctx) init(n *cc.Initializer, off int64, t cc.Type, m *initItems, f *cc.Field) {
 	switch n.Case {
 	case cc.InitializerExpr: // AssignmentExpression
 		if dbgInit {
 			trc("%v: case=%v off=%v t=%v(%v): %s", n.Position(), n.Case, off, t, t.Size(), cc.NodeSource(n))
 		}
-		m[off] = append(m[off], &initMapItem{f: f, n: n.AssignmentExpression, t: t})
+		m.add(off, f, n.AssignmentExpression, t)
 		if dbgInit {
 			trc("m[%v]=%s", off, cc.NodeSource(n.AssignmentExpression))
 		}
@@ -622,7 +631,7 @@ func (c *ctx) init(n *cc.Initializer, off int64, t cc.Type, m initMap, f *cc.Fie
 	}
 }
 
-func (c *ctx) initList(n cc.Node, r *initListReader, off int64, t cc.Type, m initMap, f *cc.Field) {
+func (c *ctx) initList(n cc.Node, r *initListReader, off int64, t cc.Type, m *initItems, f *cc.Field) {
 	switch t.Kind() {
 	case cc.Array:
 		if dbgInit {
@@ -649,7 +658,7 @@ func (c *ctx) initList(n cc.Node, r *initListReader, off int64, t cc.Type, m ini
 	}
 }
 
-func (c *ctx) initArray(n cc.Node, r *initListReader, off int64, t *cc.ArrayType, m initMap) {
+func (c *ctx) initArray(n cc.Node, r *initListReader, off int64, t *cc.ArrayType, m *initItems) {
 	if dbgInit {
 		trc("(%s IN) %v: off=%v t=%v(%v): %s", t.Kind(), n.Position(), off, t, t.Size(), cc.NodeSource(r.peek()))
 		defer func() {
@@ -675,7 +684,7 @@ func (c *ctx) initArray(n cc.Node, r *initListReader, off int64, t *cc.ArrayType
 			switch ln.Initializer.AssignmentExpression.Value().(type) {
 			case cc.StringValue:
 				r.consume()
-				m[off] = append(m[off], &initMapItem{n: ln.Initializer.AssignmentExpression, t: t})
+				m.add(off, nil, ln.Initializer.AssignmentExpression, t)
 				return
 			}
 		}
@@ -740,7 +749,7 @@ func (c *ctx) fieldDesignator(n *cc.Designator, t fielder) (r *cc.Field) {
 	return r
 }
 
-func (c *ctx) initStruct(n cc.Node, r *initListReader, off int64, t *cc.StructType, m initMap) {
+func (c *ctx) initStruct(n cc.Node, r *initListReader, off int64, t *cc.StructType, m *initItems) {
 	if dbgInit {
 		trc("(%s IN) %v: off=%v t=%v(%v): %s", t.Kind(), n.Position(), off, t, t.Size(), cc.NodeSource(r.peek()))
 		defer func() {
@@ -749,7 +758,7 @@ func (c *ctx) initStruct(n cc.Node, r *initListReader, off int64, t *cc.StructTy
 	}
 	limit := t.NumFields()
 	var f *cc.Field
-	for ix := 0; ix < limit; ix++ {
+	for ix := 0; ; ix++ {
 		ln := r.peek()
 		if ln == nil {
 			return
@@ -758,7 +767,7 @@ func (c *ctx) initStruct(n cc.Node, r *initListReader, off int64, t *cc.StructTy
 		switch d := r.peekDesignator(); {
 		case d != nil:
 			if dbgInit {
-				trc("designator=%s", cc.NodeSource(d))
+				trc("designator=%s t=%s", cc.NodeSource(d), t)
 			}
 			if f = c.fieldDesignator(d, t); f == nil {
 				r.consume()
@@ -768,9 +777,13 @@ func (c *ctx) initStruct(n cc.Node, r *initListReader, off int64, t *cc.StructTy
 			r.consumeDesignator()
 			ix = f.Index()
 		default:
+			if ix == limit {
+				return
+			}
+
 			if ln.Initializer.Case == cc.InitializerExpr && ln.Initializer.AssignmentExpression.Type().IsCompatible(t) {
 				r.consume()
-				m[off] = append(m[off], &initMapItem{n: ln.Initializer.AssignmentExpression, t: t})
+				m.add(off, nil, ln.Initializer.AssignmentExpression, t)
 				return
 			}
 
@@ -812,7 +825,7 @@ func (c *ctx) initStruct(n cc.Node, r *initListReader, off int64, t *cc.StructTy
 	}
 }
 
-func (c *ctx) initUnion(n cc.Node, r *initListReader, off int64, t *cc.UnionType, m initMap) {
+func (c *ctx) initUnion(n cc.Node, r *initListReader, off int64, t *cc.UnionType, m *initItems) {
 	if dbgInit {
 		trc("(%s IN) %v: off=%v t=%v(%v): %s", t.Kind(), n.Position(), off, t, t.Size(), cc.NodeSource(r.peek()))
 		defer func() {
@@ -830,7 +843,7 @@ func (c *ctx) initUnion(n cc.Node, r *initListReader, off int64, t *cc.UnionType
 		switch d := r.peekDesignator(); {
 		case d != nil:
 			if dbgInit {
-				trc("designator=%s", cc.NodeSource(d))
+				trc("designator=%s t=%s", cc.NodeSource(d), t)
 			}
 			if f = c.fieldDesignator(d, t); f == nil {
 				r.consume()

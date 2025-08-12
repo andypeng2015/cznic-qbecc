@@ -140,6 +140,7 @@ type Task struct {
 	optS      bool     // -S, stop after the stage of compilation proper; do not assemble.
 	optU      []string // -U
 	// positions     int      // --positions={base,full}, annotate SSA with source position info
+	shared        bool   // -shared
 	ssaHeader     string // --ssa-header=<string>, injected into SSA
 	std           string // -std
 	target        string // --target=<string>, QBE target string, like amd64_sysv.
@@ -219,6 +220,7 @@ func (t *Task) Main() (err error) {
 	set.Opt("ansi", func(arg string) error { t.ansi = true; return nil })
 	set.Opt("c", func(string) error { t.c = true; return nil })
 	set.Opt("fno-asm", func(arg string) error { t.fnoAsm = true; return nil })
+	set.Opt("shared", func(arg string) error { t.shared = true; return nil })
 	set.Opt("w", func(arg string) error { t.w = true; return nil })
 
 	// Ignored
