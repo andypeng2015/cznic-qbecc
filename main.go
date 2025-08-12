@@ -128,7 +128,7 @@
 // Note: Shared objects created by qbecc are not proper objects that a host C
 // compiler can link against. They are good only for producing Go ABI0
 // assembler later. For that all the inputs going into the shared objects need
-// to be compiled with --goabi0.
+// to be compiled with --keep-ssa.
 //
 // # -std=cxx: Select C standard
 //
