@@ -54,6 +54,12 @@ func TestMain(m *testing.M) {
 		panic(todo("host C compiler not found"))
 	}
 
+	switch target {
+	case "linux/riscv64":
+		// Attempt to mitigate builder crashes.
+		runtime.GOMAXPROCS(1)
+	}
+
 	oRE := flag.String("re", "", "")
 	flag.BoolVar(&dbg, "dbg", false, "")
 	flag.BoolVar(&dbgInit, "dbginit", false, "")
