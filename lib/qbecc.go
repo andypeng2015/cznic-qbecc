@@ -273,7 +273,14 @@ func (t *Task) Main() (err error) {
 		}
 	}
 
-	if t.o != "" && len(t.compilerFiles) > 1 && (t.c || t.optS || t.optE) {
+	nfiles := 0
+	for _, v := range t.compilerFiles {
+		switch v.inType {
+		case fileC:
+			nfiles++
+		}
+	}
+	if t.o != "" && nfiles > 1 && (t.c || t.optS || t.optE) {
 		return fmt.Errorf("cannot specify -o with -c, -S or -E and multiple input files")
 	}
 
