@@ -35,6 +35,7 @@ var (
 	csmithTestLimit int
 	csmithTimeLimit time.Duration
 	dbg             bool
+	debugInfo       bool
 	disableVet      bool
 	dumpSSA         bool
 	extendedErrors  bool
@@ -57,6 +58,7 @@ func TestMain(m *testing.M) {
 	oRE := flag.String("re", "", "")
 	flag.BoolVar(&dbg, "dbg", false, "")
 	flag.BoolVar(&dbgInit, "dbginit", false, "")
+	flag.BoolVar(&debugInfo, "g", false, "")
 	flag.BoolVar(&disableVet, "disable-vet", false, "")
 	flag.BoolVar(&dumpSSA, "dump-ssa", false, "")
 	flag.BoolVar(&extendedErrors, "extended-errors", false, "")

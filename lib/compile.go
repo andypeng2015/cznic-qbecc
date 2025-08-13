@@ -20,6 +20,58 @@ import (
 	"modernc.org/libqbe"
 )
 
+// # Injecting position info into the .s file, used when the -g option is present
+//
+// The compiler inserts invalid lines into the QBE SSA. The line begins with a
+// '!' character. After the SSA is complete, it is post-processed. The lines starting
+// with '!' are transformed to
+//
+//	storew <num>, $__qbe_directive
+//
+// Where <num> is a number assigned to the content of the original,
+// '!'-starting line with the prefix '!' stripped. Additionally a definition
+//
+//	data $__qbe_directive = { w 0 }
+//
+// is inserted somewhere into the post processed SSA. This is expected to force
+// a sequence point in the final assembly, something like
+//
+//	mov dword [__qbe_directive], 1234
+//
+// After QBE transforms the SSA into an assembler, the assembler is
+// post-processed as well.  Now we replace all lines that assign a constant
+// number into __qbe_directive by the original '!'-prefixed line without the '!'. The intended
+// use looks like this - compiler initial output:
+//
+//		%3 =w add %1, %2 # some previous SSA code
+//	!.file 1 "foo.c"
+//	!.loc 1 42
+//		storew %3, $bar # code for foo.c:42 starts here.
+//
+// Post processed SSA becomes:
+//
+//		%3 =w add %1, %2 # some previous SSA code
+//		storew 0, $__qbe_directive
+//		storew 1, $__qbe_directive
+//		storew %3, $bar # code for foo.c:42 starts here.
+//
+// And the assembler file will be something like:
+//
+//		add eax, ecx
+//		mov dword [__qbe_directive], 0
+//		mov dword [__qbe_directive], 1
+//		mov dword [bar], eax
+//
+// And the final post processing produces:
+//
+//		add eax, ecx
+//	.file 1 "foo.c"
+//	.loc 1 42
+//		mov dword [bar], eax
+//
+// The actual code can skip/join some of the steps. The description above
+// defines only concept of the semantics, not the implementation.
+
 // Compiler input.
 type compilerFile struct {
 	inType  fileType
@@ -41,11 +93,14 @@ type ctx struct {
 	complexT         cc.Type
 	complexfT        cc.Type
 	complexlT        cc.Type
+	complits         []*complit
+	currentFile      string
+	directives       map[string]int
 	file             *compilerFile
+	files            map[string]int // .file num path
 	fn               *fnCtx
 	inlineFns        map[*cc.Declarator]*cc.FunctionDefinition
 	nextID           int
-	complits         []*complit
 	strings          map[string]string // value: name
 	t                *Task
 	typeID2Name      map[string]string // id: name
@@ -64,7 +119,9 @@ type ctx struct {
 func (t *Task) newCtx(ast *cc.AST, file *compilerFile) (r *ctx) {
 	r = &ctx{
 		ast:         ast,
+		directives:  map[string]int{},
 		file:        file,
+		files:       map[string]int{},
 		inlineFns:   map[*cc.Declarator]*cc.FunctionDefinition{},
 		t:           t,
 		typeID2Name: map[string]string{},
@@ -343,17 +400,33 @@ func (c *ctx) safeString(s string) (r string) {
 	return strings.Join(parts, ", ")
 }
 
+func (c *ctx) directive(s string, args ...any) {
+	s = fmt.Sprintf(s, args...)
+	id, ok := c.directives[s]
+	if !ok {
+		id = len(c.directives)
+		c.directives[s] = id
+	}
+	c.w("\tstorew %v, $__qbe_directive\n", id)
+}
+
 func (c *ctx) pos(n cc.Node) {
-	// if n != nil {
-	// 	switch c.t.positions {
-	// 	case posBase:
-	// 		p := n.Position()
-	// 		p.Filename = filepath.Base(p.Filename)
-	// 		c.w("# %v:\n", p)
-	// 	case posFull:
-	// 		c.w("# %v:\n", n.Position())
-	// 	}
-	// }
+	if !c.t.g || n == nil || c.fn == nil {
+		return
+	}
+
+	p := n.Position()
+	var id int
+	if fn := p.Filename; fn != c.currentFile {
+		c.currentFile = fn
+		var ok bool
+		if id, ok = c.files[fn]; !ok {
+			id = len(c.files)
+			c.files[fn] = id
+		}
+		c.directive(".file %v %q", id, fn)
+	}
+	c.directive(".loc %v %v", id, p.Line)
 }
 
 func (c *ctx) id() (r int) {
@@ -446,6 +519,37 @@ func (t *Task) asmFile(in string, c *ctx) (err error) {
 		}
 	}
 	fn = strippedNm + ".s"
+	if len(c.directives) != 0 {
+		x := map[int]string{}
+		for k, v := range c.directives {
+			x[v] = k
+		}
+		a := strings.Split(asm.b.String(), "\n")
+		asm.b.Reset()
+	next:
+		for i, v := range a {
+			switch {
+			case strings.Contains(v, "__qbe_directive"):
+				// movl $0, __qbe_directive(%rip)
+				f := strings.Fields(v)
+				for _, w := range f {
+					if !strings.HasPrefix(w, "$") {
+						continue
+					}
+
+					w = w[1:]
+					w = strings.TrimRight(w, ",")
+					n, err := strconv.ParseUint(w, 10, 32)
+					if err != nil {
+						continue next
+					}
+
+					a[i] = x[int(n)]
+				}
+			}
+		}
+		asm.b.WriteString(strings.Join(a, "\n"))
+	}
 	if err = os.WriteFile(fn, asm.b.Bytes(), 0660); err != nil {
 		return err
 	}
@@ -476,27 +580,30 @@ func (t *Task) compileOne(in *compilerFile) bool {
 		return false
 	}
 
-	r := t.newCtx(ast, in)
-	if r.failed {
+	c := t.newCtx(ast, in)
+	if c.failed {
 		return false
 	}
 
-	r.w(t.ssaHeader)
-	r.emitTypes()
-	if !r.translationUnit(ast.TranslationUnit) {
+	c.w(t.ssaHeader)
+	c.emitTypes()
+	if !c.translationUnit(ast.TranslationUnit) {
 		return false
 	}
 
-	r.emitComplits()
+	c.emitComplits()
+	if len(c.directives) != 0 {
+		c.w("\ndata $__qbe_directive = { w 0 }\n")
+	}
 	if t.dumpSSA {
-		fmt.Fprintf(os.Stderr, "# ==== SSA\n%s", r.buf.b.Bytes())
+		fmt.Fprintf(os.Stderr, "# ==== SSA\n%s", c.buf.b.Bytes())
 	}
-	if err = t.asmFile(in.name, r); err != nil {
+	if err = t.asmFile(in.name, c); err != nil {
 		t.err(fileNode(in.name), "%v", err)
 		return false
 	}
 
-	return !r.failed
+	return !c.failed
 }
 
 func (c *ctx) emitComplits() {

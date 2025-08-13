@@ -550,7 +550,6 @@ func (c *ctx) externalDeclarationFuncDef(n *cc.FunctionDefinition) {
 		c.emitType(v)
 	}
 
-	c.pos(n)
 	c.w("\n")
 	if d.Linkage() == cc.External {
 		c.w("export ")
@@ -675,7 +674,6 @@ func (c *ctx) externalDeclarationDeclFull(n *cc.Declaration) {
 		default:
 			nm = info.(*staticVar).name
 		}
-		c.pos(n)
 		c.w("\n")
 		if d.Linkage() == cc.External {
 			c.w("export ")

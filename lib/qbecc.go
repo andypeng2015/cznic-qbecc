@@ -119,33 +119,33 @@ type Task struct {
 	wordSize      int64  // 32b: 4, 64b: 8
 	wordTag       string // 32b: "w", 64b: "l"
 
-	ansi      bool   // -ansi
-	c         bool   // -c, compile or assemble the source files, but do not link.
-	cc        string // --cc=<string>, C compiler to use for linking.
-	cfgArgs   []string
-	dumpSSA   bool     // --dump-ssa
-	fnoAsm    bool     // -fno-asm
-	goabi0    bool     // --goabi0, produce Go asm file.
-	goarch    string   // --goarch=<string>, target GOARCH
-	goos      string   // --goos=<string>, target GOOS
-	idirafter []string // -idirafter
-	iquote    []string // -iquote, #include "foo.h" search path
-	isystem   []string // -isystem, #include <foo.h> search path
-	keepSSA   bool     // --keep-ssa
-	o         string   // -o=<file>, Place the primary output in file <file>.
-	optD      []string // -D
-	optE      bool     // -E, stop after the preprocessing stage; do not run the compiler proper.
-	optI      []string // -I, include files search path
-	optO      string   // -O
-	optS      bool     // -S, stop after the stage of compilation proper; do not assemble.
-	optU      []string // -U
-	// positions     int      // --positions={base,full}, annotate SSA with source position info
-	shared        bool   // -shared
-	ssaHeader     string // --ssa-header=<string>, injected into SSA
-	std           string // -std
-	target        string // --target=<string>, QBE target string, like amd64_sysv.
-	unsignedEnums bool   // --unsigned-enums
-	w             bool   // --w
+	ansi          bool   // -ansi
+	c             bool   // -c, compile or assemble the source files, but do not link.
+	cc            string // --cc=<string>, C compiler to use for linking.
+	cfgArgs       []string
+	dumpSSA       bool     // --dump-ssa
+	fnoAsm        bool     // -fno-asm
+	g             bool     // -g
+	goabi0        bool     // --goabi0, produce Go asm file.
+	goarch        string   // --goarch=<string>, target GOARCH
+	goos          string   // --goos=<string>, target GOOS
+	idirafter     []string // -idirafter
+	iquote        []string // -iquote, #include "foo.h" search path
+	isystem       []string // -isystem, #include <foo.h> search path
+	keepSSA       bool     // --keep-ssa
+	o             string   // -o=<file>, Place the primary output in file <file>.
+	optD          []string // -D
+	optE          bool     // -E, stop after the preprocessing stage; do not run the compiler proper.
+	optI          []string // -I, include files search path
+	optO          string   // -O
+	optS          bool     // -S, stop after the stage of compilation proper; do not assemble.
+	optU          []string // -U
+	shared        bool     // -shared
+	ssaHeader     string   // --ssa-header=<string>, injected into SSA
+	std           string   // -std
+	target        string   // --target=<string>, QBE target string, like amd64_sysv.
+	unsignedEnums bool     // --unsigned-enums
+	w             bool     // --w
 }
 
 // NewTask returns a newly created Task. args[0] is the command name. For example
@@ -227,7 +227,7 @@ func (t *Task) Main() (err error) {
 	set.Arg("MF", false, func(arg, val string) error { return nil })
 	set.Arg("W", true, func(arg, val string) error { return nil }) // all '-W' prefixed flags are ignored
 	set.Opt("MMD", func(arg string) error { return nil })
-	set.Opt("g", func(arg string) error { return nil })
+	set.Opt("g", func(arg string) error { t.g = true; return nil })
 	set.Opt("rdynamic", func(arg string) error { return nil })
 
 	if err := set.Parse(t.args[1:], func(arg string) error {

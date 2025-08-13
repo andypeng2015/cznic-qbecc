@@ -94,7 +94,7 @@
 //
 // # -g: Debugging info
 //
-// Produce debugging information. Ignored.
+// Produce debugging information.
 //
 // # -idirafter <dir>: Include directory
 //

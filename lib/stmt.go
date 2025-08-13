@@ -93,6 +93,7 @@ func (c *ctx) jumpStatement(n *cc.JumpStatement) {
 }
 
 func (c *ctx) statement(n *cc.Statement) {
+	c.pos(n)
 	switch n.Case {
 	case cc.StatementLabeled: // LabeledStatement
 		c.labeledStatement(n.LabeledStatement)
@@ -666,9 +667,7 @@ func (c *ctx) blockItem(n *cc.BlockItem) {
 //	'{' BlockItemList '}'
 
 func (c *ctx) compoundStatement(n *cc.CompoundStatement) {
-	c.pos(n.Token)
 	for l := n.BlockItemList; l != nil; l = l.BlockItemList {
 		c.blockItem(l.BlockItem)
 	}
-	c.pos(n.Token2)
 }
