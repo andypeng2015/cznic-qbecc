@@ -555,7 +555,10 @@ func (c *ctx) externalDeclarationFuncDef(n *cc.FunctionDefinition) {
 		c.w("export ")
 	}
 	c.w("function ")
-	if f.returns.Kind() != cc.Void {
+	switch {
+	case d.Name() == "main" && d.Linkage() == cc.External:
+		c.w("%s ", c.abiType(d, c.ast.Int))
+	case f.returns.Kind() != cc.Void:
 		c.w("%s ", c.abiType(d, f.returns))
 	}
 	_, info := c.variable(d)

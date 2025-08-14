@@ -270,7 +270,9 @@ func (t *Task) link() {
 
 				asm := cf.out.(string)
 
-				defer os.Remove(asm)
+				if !t.dbgKeepHostAsm {
+					defer os.Remove(asm)
+				}
 
 				fn := t.o
 				if fn == "" {
@@ -317,11 +319,13 @@ func (t *Task) link() {
 			}
 		}
 
-		defer func() {
-			for _, v := range asm {
-				os.Remove(v)
-			}
-		}()
+		if !t.dbgKeepHostAsm {
+			defer func() {
+				for _, v := range asm {
+					os.Remove(v)
+				}
+			}()
+		}
 
 		out, err := shell(time.Minute, t.cc, args...)
 		if err != nil {

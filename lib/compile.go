@@ -416,17 +416,17 @@ func (c *ctx) pos(n cc.Node) {
 	}
 
 	p := n.Position()
-	var id int
-	if fn := p.Filename; fn != c.currentFile {
+	fn := p.Filename
+	id, ok := c.files[fn]
+	if !ok {
+		id = len(c.files)
+		c.files[fn] = id
+	}
+	if fn != c.currentFile {
 		c.currentFile = fn
-		var ok bool
-		if id, ok = c.files[fn]; !ok {
-			id = len(c.files)
-			c.files[fn] = id
-		}
 		c.directive(".file %v %q", id, fn)
 	}
-	c.directive(".loc %v %v", id, p.Line)
+	c.directive(".loc %v %v %v", id, p.Line, p.Column)
 }
 
 func (c *ctx) id() (r int) {

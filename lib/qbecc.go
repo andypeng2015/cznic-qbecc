@@ -119,33 +119,34 @@ type Task struct {
 	wordSize      int64  // 32b: 4, 64b: 8
 	wordTag       string // 32b: "w", 64b: "l"
 
-	ansi          bool   // -ansi
-	c             bool   // -c, compile or assemble the source files, but do not link.
-	cc            string // --cc=<string>, C compiler to use for linking.
-	cfgArgs       []string
-	dumpSSA       bool     // --dump-ssa
-	fnoAsm        bool     // -fno-asm
-	g             bool     // -g
-	goabi0        bool     // --goabi0, produce Go asm file.
-	goarch        string   // --goarch=<string>, target GOARCH
-	goos          string   // --goos=<string>, target GOOS
-	idirafter     []string // -idirafter
-	iquote        []string // -iquote, #include "foo.h" search path
-	isystem       []string // -isystem, #include <foo.h> search path
-	keepSSA       bool     // --keep-ssa
-	o             string   // -o=<file>, Place the primary output in file <file>.
-	optD          []string // -D
-	optE          bool     // -E, stop after the preprocessing stage; do not run the compiler proper.
-	optI          []string // -I, include files search path
-	optO          string   // -O
-	optS          bool     // -S, stop after the stage of compilation proper; do not assemble.
-	optU          []string // -U
-	shared        bool     // -shared
-	ssaHeader     string   // --ssa-header=<string>, injected into SSA
-	std           string   // -std
-	target        string   // --target=<string>, QBE target string, like amd64_sysv.
-	unsignedEnums bool     // --unsigned-enums
-	w             bool     // --w
+	ansi           bool   // -ansi
+	c              bool   // -c, compile or assemble the source files, but do not link.
+	cc             string // --cc=<string>, C compiler to use for linking.
+	cfgArgs        []string
+	dbgKeepHostAsm bool     // --dbg-keep-host-asm
+	dumpSSA        bool     // --dump-ssa
+	fnoAsm         bool     // -fno-asm
+	g              bool     // -g
+	goabi0         bool     // --goabi0, produce Go asm file.
+	goarch         string   // --goarch=<string>, target GOARCH
+	goos           string   // --goos=<string>, target GOOS
+	idirafter      []string // -idirafter
+	iquote         []string // -iquote, #include "foo.h" search path
+	isystem        []string // -isystem, #include <foo.h> search path
+	keepSSA        bool     // --keep-ssa
+	o              string   // -o=<file>, Place the primary output in file <file>.
+	optD           []string // -D
+	optE           bool     // -E, stop after the preprocessing stage; do not run the compiler proper.
+	optI           []string // -I, include files search path
+	optO           string   // -O
+	optS           bool     // -S, stop after the stage of compilation proper; do not assemble.
+	optU           []string // -U
+	shared         bool     // -shared
+	ssaHeader      string   // --ssa-header=<string>, injected into SSA
+	std            string   // -std
+	target         string   // --target=<string>, QBE target string, like amd64_sysv.
+	unsignedEnums  bool     // --unsigned-enums
+	w              bool     // --w
 }
 
 // NewTask returns a newly created Task. args[0] is the command name. For example
@@ -209,6 +210,7 @@ func (t *Task) Main() (err error) {
 	set.Arg("-ssa-header", false, func(opt, arg string) error { t.ssaHeader = arg; return nil })
 	set.Arg("-target", false, func(opt, arg string) error { t.target = arg; return nil })
 
+	set.Opt("-dbg-keep-host-asm", func(string) error { t.dbgKeepHostAsm = true; return nil })
 	set.Opt("-dump-ssa", func(string) error { t.dumpSSA = true; return nil })
 	set.Opt("-extended-errors", func(string) error { t.errs.extendedErrors = true; return nil })
 	set.Opt("-goabi0", func(string) error { t.goabi0 = true; return nil })

@@ -152,6 +152,9 @@ func TestExec(t *testing.T) {
 		"CompCert-3.6/test/c",
 		"ccgo/bug",
 		"gcc-9.1.0/gcc/testsuite/gcc.c-torture/execute",
+		"github.com/vnmakarov/mir/c-tests/andrewchambers_c",
+		"github.com/vnmakarov/mir/c-tests/lacc",
+		"github.com/vnmakarov/mir/c-tests/new",
 		"tcc-0.9.27/tests/tests2",
 	} {
 		t.Run(v, func(t *testing.T) {

@@ -190,10 +190,13 @@ package qbecc // import "modernc.org/qbecc/lib"
 //	all_test.go:203: tcc-0.9.27/tests/tests2: files=88 gcc fails=8 skipped=9 failed=0 passed=71
 
 // 2025-08-14
-//	all_test.go:219: CompCert-3.6/test/c: files=24 gcc fails=1 skipped=1 failed=0 passed=22
-//	all_test.go:219: ccgo/bug: files=44 gcc fails=1 skipped=1 failed=0 passed=42
-//	all_test.go:219: gcc-9.1.0/gcc/testsuite/gcc.c-torture/execute: files=1506 gcc fails=28 skipped=245 failed=0 passed=1233
-//	all_test.go:219: tcc-0.9.27/tests/tests2: files=88 gcc fails=8 skipped=9 failed=0 passed=71
+//	CompCert-3.6/test/c: files=24 gcc fails=1 skipped=1 failed=0 passed=22
+//	ccgo/bug: files=44 gcc fails=1 skipped=1 failed=0 passed=42
+//	gcc-9.1.0/gcc/testsuite/gcc.c-torture/execute: files=1506 gcc fails=28 skipped=245 failed=0 passed=1233
+//	github.com/vnmakarov/mir/c-tests/andrewchambers_c: files=67 gcc fails=0 skipped=6 failed=0 passed=61
+//	github.com/vnmakarov/mir/c-tests/lacc: files=215 gcc fails=173 skipped=10 failed=0 passed=32
+//	github.com/vnmakarov/mir/c-tests/new: files=33 gcc fails=4 skipped=5 failed=0 passed=24
+//	tcc-0.9.27/tests/tests2: files=88 gcc fails=8 skipped=9 failed=0 passed=71
 
 var blacklist = map[string]struct{}{
 	// ---------------------------------------------- "CompCert-3.6/test/c"
@@ -505,4 +508,54 @@ var blacklist = map[string]struct{}{
 
 	// ccgo
 	"struct2.c": {}, //TODO
+
+	// ~/src/modernc.org/ccorpus2/assets/github.com/vnmakarov/mir/c-tests/andrewchambers_c/0015-calls13.c
+	// ~/src/modernc.org/ccorpus2/assets/github.com/vnmakarov/mir/c-tests/andrewchambers_c/0028-inits06.c
+	// ~/src/modernc.org/ccorpus2/assets/github.com/vnmakarov/mir/c-tests/andrewchambers_c/0028-inits07.c
+	// ~/src/modernc.org/ccorpus2/assets/github.com/vnmakarov/mir/c-tests/andrewchambers_c/0028-inits08.c
+	// ~/src/modernc.org/ccorpus2/assets/github.com/vnmakarov/mir/c-tests/andrewchambers_c/0028-inits11.c
+	// ~/src/modernc.org/ccorpus2/assets/github.com/vnmakarov/mir/c-tests/andrewchambers_c/0028-inits12.c
+	// ~/src/modernc.org/ccorpus2/assets/github.com/vnmakarov/mir/c-tests/lacc/bitfield-basic.c
+	// ~/src/modernc.org/ccorpus2/assets/github.com/vnmakarov/mir/c-tests/lacc/function-pointer-call.c
+	// ~/src/modernc.org/ccorpus2/assets/github.com/vnmakarov/mir/c-tests/lacc/function-pointer.c
+	// ~/src/modernc.org/ccorpus2/assets/github.com/vnmakarov/mir/c-tests/lacc/long-double-load.c
+	// ~/src/modernc.org/ccorpus2/assets/github.com/vnmakarov/mir/c-tests/lacc/macro-paste.c
+	// ~/src/modernc.org/ccorpus2/assets/github.com/vnmakarov/mir/c-tests/lacc/strings.c
+	// ~/src/modernc.org/ccorpus2/assets/github.com/vnmakarov/mir/c-tests/lacc/typedef-function.c
+	// ~/src/modernc.org/ccorpus2/assets/github.com/vnmakarov/mir/c-tests/lacc/vararg-complex-1.c
+	// ~/src/modernc.org/ccorpus2/assets/github.com/vnmakarov/mir/c-tests/lacc/vararg.c
+	// ~/src/modernc.org/ccorpus2/assets/github.com/vnmakarov/mir/c-tests/lacc/whitespace.c
+	// ~/src/modernc.org/ccorpus2/assets/github.com/vnmakarov/mir/c-tests/new/issue117.c
+	// ~/src/modernc.org/ccorpus2/assets/github.com/vnmakarov/mir/c-tests/new/issue142.c
+	// ~/src/modernc.org/ccorpus2/assets/github.com/vnmakarov/mir/c-tests/new/mike.c
+	// ~/src/modernc.org/ccorpus2/assets/github.com/vnmakarov/mir/c-tests/new/setjmp.c
+	// ~/src/modernc.org/ccorpus2/assets/github.com/vnmakarov/mir/c-tests/new/setjmp2.c
+
+	// all_test.go:459: GO EXEC FAIL: ~/src/modernc.org/ccorpus2/assets/github.com/vnmakarov/mir/c-tests/lacc/macro-paste.c
+	// all_test.go:459: GO EXEC FAIL: ~/src/modernc.org/ccorpus2/assets/github.com/vnmakarov/mir/c-tests/lacc/whitespace.c
+	// all_test.go:322: C EXEC FAIL: ~/src/modernc.org/ccorpus2/assets/github.com/vnmakarov/mir/c-tests/new/mike.c
+	// all_test.go:459: GO EXEC FAIL: ~/src/modernc.org/ccorpus2/assets/github.com/vnmakarov/mir/c-tests/new/setjmp.c
+	// all_test.go:459: GO EXEC FAIL: ~/src/modernc.org/ccorpus2/assets/github.com/vnmakarov/mir/c-tests/new/setjmp2.c
+
+	"0015-calls13.c":          {},
+	"0028-inits06.c":          {},
+	"0028-inits07.c":          {},
+	"0028-inits08.c":          {},
+	"0028-inits11.c":          {},
+	"0028-inits12.c":          {},
+	"bitfield-basic.c":        {},
+	"function-pointer-call.c": {},
+	"function-pointer.c":      {},
+	"long-double-load.c":      {},
+	"macro-paste.c":           {},
+	"strings.c":               {},
+	"typedef-function.c":      {},
+	"vararg-complex-1.c":      {},
+	"vararg.c":                {},
+	"whitespace.c":            {},
+	"issue117.c":              {},
+	"issue142.c":              {},
+	"mike.c":                  {},
+	"setjmp.c":                {},
+	"setjmp2.c":               {},
 }
