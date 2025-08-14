@@ -1,4 +1,4 @@
-// Copyright 2025 The qbecc Authors. All rights reserved.
+// Copyright 2024 The qbecc Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
@@ -25,10 +25,11 @@ import (
 )
 
 const (
-	assets   = "~/src/modernc.org/ccorpus2"
-	gccBinTO = 60 * time.Second
-	gccTO    = 40 * time.Second
-	goTO     = 4 * gccBinTO
+	assets     = "~/src/modernc.org/ccorpus2"
+	gccBinTO   = 60 * time.Second
+	gccTO      = 40 * time.Second
+	goTO       = 4 * gccBinTO
+	valgrindTO = 10 * gccTO
 )
 
 var (
@@ -43,6 +44,7 @@ var (
 	re              *regexp.Regexp
 	skipGoABI0      bool
 	trcOutput       bool
+	valgrind        string
 	xtrc            bool
 
 	enableGoABI0 = map[string]bool{
@@ -71,6 +73,9 @@ func TestMain(m *testing.M) {
 	flag.Parse()
 	if s := *oRE; s != "" {
 		re = regexp.MustCompile(s)
+	}
+	if s, err := exec.LookPath("valgrind"); err == nil {
+		valgrind = s
 	}
 	rc := m.Run()
 	os.Exit(rc)
@@ -131,6 +136,7 @@ func (p *parallelTest) err(err error) {
 
 func TestExec(t *testing.T) {
 	t.Logf("using C compiler at %s", gcc)
+	t.Logf("valgrind: %s", valgrind)
 	const destDir = "tmp"
 	os.RemoveAll(destDir)
 	if err := os.Mkdir(destDir, 0770); err != nil {
@@ -235,7 +241,7 @@ func testExec2(t *testing.T, p *parallelTest, suite, testNm, fn, sid, fsName str
 		trc("", testNm, fn, fsName)
 	}
 	gccBin := binPath(fmt.Sprintf("%s.cc.out", fn))
-	args := []string{gcc, fn, "-o", gccBin, "-lm"}
+	args := []string{gcc, fn, "-O0", "-g", "-o", gccBin, "-lm"}
 
 	if _, err = shell(gccTO, args[0], args[1:]...); err != nil {
 		p.gccFails.Add(1)
@@ -256,10 +262,27 @@ func testExec2(t *testing.T, p *parallelTest, suite, testNm, fn, sid, fsName str
 		t.Skip("windows targets not supported")
 	}
 
+	if valgrind != "" {
+		if _, err := shell(valgrindTO, valgrind,
+			"--tool=memcheck",
+			"--leak-check=no",
+			"--track-origins=yes",
+			"--error-exitcode=1",
+			"--num-callers=20",
+			//"--verbose",
+			"--track-fds=yes",
+			gccBin,
+		); err != nil {
+			p.gccFails.Add(1)
+			return nil
+		}
+	}
+
 	qbeccBin := binPath(fmt.Sprintf("%s.out", fn))
 	args = []string{
 		os.Args[0],
 		"-o", qbeccBin,
+		"-g",
 		"--keep-ssa",
 		"--ssa-header", fmt.Sprintf("# %s\n\n", fsName),
 		fn,
@@ -304,6 +327,33 @@ func testExec2(t *testing.T, p *parallelTest, suite, testNm, fn, sid, fsName str
 		return fmt.Errorf("output differs\ngot\n%s\nwant\n%s", qbeccBinOut, gccBinOut)
 	}
 
+	// https://g.co/gemini/share/7b73afbf3681
+	if valgrind != "" {
+		valgrindOut, err := shell(valgrindTO, valgrind,
+			"--tool=memcheck",
+			"--leak-check=no",
+			"--track-origins=yes",
+			"--error-exitcode=1",
+			"--num-callers=20",
+			//"--verbose",
+			"--track-fds=yes",
+			qbeccBin,
+		)
+		if err != nil {
+			t.Logf("VALGRIND FAIL: %s", fsName)
+			p.failed.Add(1)
+			return fmt.Errorf("err=%v out=%s", err, valgrindOut)
+		}
+	}
+
+	if skipGoABI0 {
+		if xtrc {
+			trc("%v: %s", sid, fsName)
+		}
+		p.passed.Add(1)
+		return
+	}
+
 	dir := fmt.Sprintf("%s.dir", fn)
 	if err = os.Mkdir(dir, 0770); err != nil {
 		t.Logf("C COMPILE FAIL: %s\nerr=%v", fsName, err)
@@ -313,14 +363,6 @@ func testExec2(t *testing.T, p *parallelTest, suite, testNm, fn, sid, fsName str
 
 	if !keep {
 		defer os.RemoveAll(dir)
-	}
-
-	if skipGoABI0 {
-		if xtrc {
-			trc("%v: %s", sid, fsName)
-		}
-		p.passed.Add(1)
-		return
 	}
 
 	base := filepath.Base(fn)
@@ -511,6 +553,8 @@ var csmithFixedBugs = []string{
 }
 
 func TestCSmith(t *testing.T) {
+	t.Logf("using C compiler at %s", gcc)
+	t.Logf("valgrind: %s", valgrind)
 	if testing.Short() {
 		t.Skip("skipped: -short")
 	}
@@ -529,7 +573,6 @@ func TestCSmith(t *testing.T) {
 
 	p := newParalelTest(-1)
 
-	t.Logf("using C compiler at %s", gcc)
 	const destDir = "tmp"
 	os.RemoveAll(destDir)
 	if err := os.Mkdir(destDir, 0770); err != nil {
@@ -640,7 +683,7 @@ func execCSmith(t *testing.T, p *parallelTest, dir, csmithBin, csmithArgs string
 	if s := os.Getenv("CSMITH_PATH"); s != "" {
 		csp = fmt.Sprintf("-I%s", s)
 	}
-	args := []string{gcc, cfile, csp, "-o", gccBin, "-lm", "-lpthread"}
+	args := []string{gcc, cfile, csp, "-O0", "-o", gccBin, "-lm", "-lpthread"}
 	if _, err = shell(gccTO, args[0], args[1:]...); err != nil {
 		p.gccFails.Add(1)
 		return nil
@@ -653,6 +696,22 @@ func execCSmith(t *testing.T, p *parallelTest, dir, csmithBin, csmithArgs string
 	if err != nil {
 		p.gccFails.Add(1)
 		return nil
+	}
+
+	if valgrind != "" {
+		if _, err := shell(valgrindTO, valgrind,
+			"--tool=memcheck",
+			"--leak-check=no",
+			"--track-origins=yes",
+			"--error-exitcode=1",
+			"--num-callers=20",
+			//"--verbose",
+			"--track-fds=yes",
+			gccBin,
+		); err != nil {
+			p.gccFails.Add(1)
+			return nil
+		}
 	}
 
 	qbeccBin := binPath(filepath.Join(dir, "qbecc.out"))
@@ -699,6 +758,24 @@ func execCSmith(t *testing.T, p *parallelTest, dir, csmithBin, csmithArgs string
 		err = fmt.Errorf("C EQUAL FAIL: args=%s", csmithArgs)
 		p.failed.Add(1)
 		return err
+	}
+
+	if valgrind != "" {
+		valgrindOut, err := shell(valgrindTO, valgrind,
+			"--tool=memcheck",
+			"--leak-check=no",
+			"--track-origins=yes",
+			"--error-exitcode=1",
+			"--num-callers=20",
+			//"--verbose",
+			"--track-fds=yes",
+			qbeccBin,
+		)
+		if err != nil {
+			t.Logf("VALGRIND FAIL: %s", csmithArgs)
+			p.failed.Add(1)
+			return fmt.Errorf("err=%v out=%s", err, valgrindOut)
+		}
 	}
 
 	if skipGoABI0 {
@@ -777,7 +854,7 @@ func main() {
 			fmt.Fprintf(buf, "\n")
 		}
 	}
-	if err = os.WriteFile(mainGo, buf.Bytes(), 0660); err != nil {
+	if err = os.WriteFile(mainGo, buf.Bytes(), 0656); err != nil {
 		err = fmt.Errorf("GO COMPILE FAIL: args=%s", csmithArgs)
 		p.failed.Add(1)
 		return err

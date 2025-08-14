@@ -276,7 +276,10 @@ func (t *Task) Main() (err error) {
 	nfiles := 0
 	for _, v := range t.compilerFiles {
 		switch v.inType {
-		case fileC:
+		case
+			fileC,
+			fileH:
+
 			nfiles++
 		}
 	}

@@ -168,6 +168,19 @@ func (l *linkerObject) inspectSSA(ssa []byte, nm string) (ok bool) {
 }
 
 func (l *linkerObject) goabi0(w io.Writer, ssa []byte, nm string, externs map[string]*linkerObject) (ok bool) {
+	a := strings.Split(string(ssa), "\n")
+	wi := 0
+	for _, v := range a {
+		// storew 0, $__qbe_directive
+		switch f := strings.Fields(v); {
+		case len(f) == 3 && f[0] == "storew" && f[2] == "$__qbe_directive":
+			// nop
+		default:
+			a[wi] = v
+			wi++
+		}
+	}
+	ssa = []byte(strings.Join(a[:wi], "\n"))
 	ast, err := parser.Parse(ssa, nm, false)
 	if err != nil {
 		l.task.err(fileNode(nm), "%v", err)

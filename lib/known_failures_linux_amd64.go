@@ -189,6 +189,12 @@ package qbecc // import "modernc.org/qbecc/lib"
 //	all_test.go:203: gcc-9.1.0/gcc/testsuite/gcc.c-torture/execute: files=1506 gcc fails=24 skipped=244 failed=0 passed=1238
 //	all_test.go:203: tcc-0.9.27/tests/tests2: files=88 gcc fails=8 skipped=9 failed=0 passed=71
 
+// 2025-08-14
+//	all_test.go:219: CompCert-3.6/test/c: files=24 gcc fails=1 skipped=1 failed=0 passed=22
+//	all_test.go:219: ccgo/bug: files=44 gcc fails=1 skipped=1 failed=0 passed=42
+//	all_test.go:219: gcc-9.1.0/gcc/testsuite/gcc.c-torture/execute: files=1506 gcc fails=28 skipped=245 failed=0 passed=1233
+//	all_test.go:219: tcc-0.9.27/tests/tests2: files=88 gcc fails=8 skipped=9 failed=0 passed=71
+
 var blacklist = map[string]struct{}{
 	// ---------------------------------------------- "CompCert-3.6/test/c"
 
@@ -481,12 +487,13 @@ var blacklist = map[string]struct{}{
 	// C EXEC FAIL
 
 	// Won't fix: other
-	"20021127-1.c": {}, // linker specific resolution order
-	"20031003-1.c": {}, // platform specific floating point handling
-	"20090113-2.c": {}, // https://g.co/gemini/share/bcd5c858c626
-	"bitfld-3.c":   {}, // gcc-specific bit field arithmetic
-	"pr32244-1.c":  {}, // https://g.co/gemini/share/46d2317fe36d
-	"pr34971.c":    {}, // https://g.co/gemini/share/46d2317fe36d
+	"20021127-1.c":    {}, // linker specific resolution order
+	"20031003-1.c":    {}, // platform specific floating point handling
+	"20090113-2.c":    {}, // https://g.co/gemini/share/bcd5c858c626
+	"bitfld-3.c":      {}, // gcc-specific bit field arithmetic
+	"pr32244-1.c":     {}, // https://g.co/gemini/share/46d2317fe36d
+	"pr34971.c":       {}, // https://g.co/gemini/share/46d2317fe36d
+	"string-opt-18.c": {}, // gcc specific optimization of memcpy with overlapping memory areas.
 
 	// GO EXEC FAIL
 
