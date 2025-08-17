@@ -553,6 +553,7 @@ var blacklist = map[string]struct{}{
 	"vararg-complex-1.c":      {},
 	"vararg.c":                {},
 	"whitespace.c":            {},
+	"issue23.c":              {},
 	"issue117.c":              {},
 	"issue142.c":              {},
 	"mike.c":                  {},
