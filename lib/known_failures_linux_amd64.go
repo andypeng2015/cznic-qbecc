@@ -198,6 +198,15 @@ package qbecc // import "modernc.org/qbecc/lib"
 //	github.com/vnmakarov/mir/c-tests/new: files=33 gcc fails=4 skipped=5 failed=0 passed=24
 //	tcc-0.9.27/tests/tests2: files=88 gcc fails=8 skipped=9 failed=0 passed=71
 
+// 2025-08-18
+//	all_test.go:222: CompCert-3.6/test/c: files=24 gcc fails=1 skipped=1 failed=0 passed=22
+//	all_test.go:222: ccgo/bug: files=44 gcc fails=1 skipped=0 failed=0 passed=43
+//	all_test.go:222: gcc-9.1.0/gcc/testsuite/gcc.c-torture/execute: files=1506 gcc fails=28 skipped=245 failed=0 passed=1233
+//	all_test.go:222: github.com/vnmakarov/mir/c-tests/andrewchambers_c: files=67 gcc fails=0 skipped=6 failed=0 passed=61
+//	all_test.go:222: github.com/vnmakarov/mir/c-tests/lacc: files=215 gcc fails=173 skipped=10 failed=0 passed=32
+//	all_test.go:222: github.com/vnmakarov/mir/c-tests/new: files=33 gcc fails=4 skipped=4 failed=0 passed=25
+//	all_test.go:222: tcc-0.9.27/tests/tests2: files=88 gcc fails=8 skipped=9 failed=0 passed=71
+
 var blacklist = map[string]struct{}{
 	// ----------------------------------------------------- C COMPILE FAIL
 
@@ -505,13 +514,11 @@ var blacklist = map[string]struct{}{
 	"function-pointer-call.c": {},
 	"function-pointer.c":      {},
 	"macro-paste.c":           {},
-	"mike.c":                  {},
 	"pr34456.c":               {}, //rework func ptrs
 	"qsort.c":                 {}, //rework func ptrs
 	"setjmp.c":                {},
 	"setjmp2.c":               {},
 	"strings.c":               {},
-	"struct2.c":               {},
 	"typedef-function.c":      {},
 	"vararg-complex-1.c":      {},
 	"vararg.c":                {},
@@ -535,13 +542,11 @@ var blacklist = map[string]struct{}{
 	// ~/src/modernc.org/ccorpus2/assets/github.com/vnmakarov/mir/c-tests/lacc/whitespace.c
 	// ~/src/modernc.org/ccorpus2/assets/github.com/vnmakarov/mir/c-tests/new/issue117.c
 	// ~/src/modernc.org/ccorpus2/assets/github.com/vnmakarov/mir/c-tests/new/issue142.c
-	// ~/src/modernc.org/ccorpus2/assets/github.com/vnmakarov/mir/c-tests/new/mike.c
 	// ~/src/modernc.org/ccorpus2/assets/github.com/vnmakarov/mir/c-tests/new/setjmp.c
 	// ~/src/modernc.org/ccorpus2/assets/github.com/vnmakarov/mir/c-tests/new/setjmp2.c
 
 	// all_test.go:459: GO EXEC FAIL: ~/src/modernc.org/ccorpus2/assets/github.com/vnmakarov/mir/c-tests/lacc/macro-paste.c
 	// all_test.go:459: GO EXEC FAIL: ~/src/modernc.org/ccorpus2/assets/github.com/vnmakarov/mir/c-tests/lacc/whitespace.c
-	// all_test.go:322: C EXEC FAIL: ~/src/modernc.org/ccorpus2/assets/github.com/vnmakarov/mir/c-tests/new/mike.c
 	// all_test.go:459: GO EXEC FAIL: ~/src/modernc.org/ccorpus2/assets/github.com/vnmakarov/mir/c-tests/new/setjmp.c
 	// all_test.go:459: GO EXEC FAIL: ~/src/modernc.org/ccorpus2/assets/github.com/vnmakarov/mir/c-tests/new/setjmp2.c
 

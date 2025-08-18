@@ -801,7 +801,7 @@ func (c *ctx) initStruct(n cc.Node, r *initListReader, off int64, t *cc.StructTy
 			ix = f.Index()
 		default:
 			if first {
-				if ln.Initializer.Case == cc.InitializerExpr && ln.Initializer.AssignmentExpression.Type().IsCompatible(t) {
+				if ln.Initializer.Case == cc.InitializerExpr && c.isAggType(ln.Initializer.AssignmentExpression.Type()) && ln.Initializer.AssignmentExpression.Type().IsCompatible(t) {
 					r.consume()
 					m.add(off, nil, ln.Initializer.AssignmentExpression, t)
 					return
@@ -881,12 +881,11 @@ func (c *ctx) initUnion(n cc.Node, r *initListReader, off int64, t *cc.UnionType
 			r.consumeDesignator()
 			ix = f.Index()
 		default:
-			//TODO: fixes struct2.c but breaks CSmith -s 2517344771
-			// if ln.Initializer.Case == cc.InitializerExpr && ln.Initializer.AssignmentExpression.Type().IsCompatible(t) {
-			// 	r.consume()
-			// 	m.add(off, nil, ln.Initializer.AssignmentExpression, t)
-			// 	return
-			// }
+			if ln.Initializer.Case == cc.InitializerExpr && c.isAggType(ln.Initializer.AssignmentExpression.Type()) && ln.Initializer.AssignmentExpression.Type().IsCompatible(t) {
+				r.consume()
+				m.add(off, nil, ln.Initializer.AssignmentExpression, t)
+				return
+			}
 
 			f = t.FieldByIndex(ix)
 			for f.IsBitfield() && f.Name() == "" {
