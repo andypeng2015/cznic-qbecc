@@ -138,6 +138,7 @@ type Task struct {
 	optD           []string // -D
 	optE           bool     // -E, stop after the preprocessing stage; do not run the compiler proper.
 	optI           []string // -I, include files search path
+	optL           []string // -L, library files search path
 	optO           string   // -O
 	optS           bool     // -S, stop after the stage of compilation proper; do not assemble.
 	optU           []string // -U
@@ -182,6 +183,7 @@ func (t *Task) Main() (err error) {
 	set := opt.NewSet()
 	set.Arg("D", true, func(arg, val string) error { t.optD = append(t.optD, fmt.Sprintf("%s%s", arg, val)); return nil })
 	set.Arg("I", true, func(arg, val string) error { t.optI = append(t.optI, val); return nil })
+	set.Arg("L", true, func(arg, val string) error { t.optI = append(t.optL, val); return nil })
 	set.Arg("O", true, func(arg, val string) error { t.optO = fmt.Sprintf("%s%s", arg, val); return nil })
 	set.Arg("U", true, func(arg, val string) error { t.optU = append(t.optU, fmt.Sprintf("%s%s", arg, val)); return nil })
 	set.Arg("idirafter", true, func(arg, val string) error { t.idirafter = append(t.idirafter, val); return nil })
@@ -194,10 +196,11 @@ func (t *Task) Main() (err error) {
 		t.compilerFiles = append(t.compilerFiles, &compilerFile{name: arg, inType: fileLib, outType: fileLib})
 		return nil
 	})
-	set.Arg("o", false, func(opt, arg string) error { t.o = arg; return nil })
-	set.Arg("std", true, func(arg, val string) error { t.std = fmt.Sprintf("%s=%s", arg, val); return nil })
+	set.Arg("-cc", false, func(opt, arg string) error { t.cc = arg; return nil })
 	set.Arg("-goarch", false, func(opt, arg string) error { t.goarch = arg; return nil })
 	set.Arg("-goos", false, func(opt, arg string) error { t.goos = arg; return nil })
+	set.Arg("o", false, func(opt, arg string) error { t.o = arg; return nil })
+	set.Arg("std", true, func(arg, val string) error { t.std = fmt.Sprintf("%s=%s", arg, val); return nil })
 	// set.Arg("-positions", false, func(opt, arg string) error {
 	// 	switch arg {
 	// 	case "base":
@@ -310,6 +313,7 @@ func (t *Task) Main() (err error) {
 		t.cfgArgs = append(t.cfgArgs, "-fno-asm")
 	}
 
+	os.Setenv("CC", t.cc)
 	cfg, err := cc.NewConfig(t.goos, t.goarch, t.cfgArgs...)
 	if err != nil {
 		return err

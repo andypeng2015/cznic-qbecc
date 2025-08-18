@@ -302,6 +302,9 @@ func (t *Task) link() {
 		if t.shared {
 			args = append(args, "-shared")
 		}
+		for _, v := range t.optL {
+			args = append(args, "-L%s", v)
+		}
 		var asm []string
 		for _, lo := range t.linkerObjects {
 			cf := lo.compilerFile

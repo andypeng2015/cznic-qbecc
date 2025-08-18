@@ -199,6 +199,8 @@ func (c *ctx) initEscapedVar(n cc.Node, v *escapedVar, t cc.Type, m *initItems, 
 
 	if dbgInit {
 		trc("==== t=%s(%v)", t, t.Size())
+		indent++
+		defer func() { indent-- }()
 		for _, off := range offs {
 			for _, item := range m.m[off] {
 				sz := c.sizeof(item.n, item.t)
@@ -298,6 +300,8 @@ func (c *ctx) initStaticVar(n cc.Node, v variable, t cc.Type, m *initItems, offs
 	var size int64
 	if dbgInit {
 		trc("==== t=%s(%v)", t, t.Size())
+		indent++
+		defer func() { indent-- }()
 		for _, off := range offs {
 			for _, item := range m.m[off] {
 				sz := c.sizeof(item.n, item.t)
@@ -448,6 +452,8 @@ outer:
 				}
 			case cc.Float64Value:
 				c.w("\t%s %s,\n", c.extType(n, item.t), c.value(item.n, constRvalue, item.t, x, false))
+			case *cc.LongDoubleValue:
+				c.w("\t%s %s,\n", c.extType(n, item.t), c.value(item.n, constRvalue, item.t, x, false))
 			case *cc.ZeroValue:
 				// nop
 			case cc.UTF32StringValue:
@@ -565,6 +571,8 @@ func (c *ctx) initComplit(n cc.Node, v *complitVar, t cc.Type, m *initItems, off
 func (c *ctx) initializerList(n *cc.InitializerList, v variable, t cc.Type) {
 	if dbgInit {
 		trc("==== %v: t=%v(%v)", n.Position(), t, t.Size())
+		indent++
+		defer func() { indent-- }()
 	}
 	c.initializer(
 		&cc.Initializer{
@@ -580,6 +588,8 @@ func (c *ctx) initializerList(n *cc.InitializerList, v variable, t cc.Type) {
 func (c *ctx) initializer(n *cc.Initializer, v variable, t cc.Type) {
 	if dbgInit {
 		trc("==== %v: t=%v(%v)", n.Position(), t, t.Size())
+		indent++
+		defer func() { indent-- }()
 	}
 	m := &initItems{m: map[int64][]*initItem{}}
 	c.init(n, 0, t, m, nil)
@@ -608,6 +618,10 @@ func (c *ctx) initializer(n *cc.Initializer, v variable, t cc.Type) {
 }
 
 func (c *ctx) init(n *cc.Initializer, off int64, t cc.Type, m *initItems, f *cc.Field) {
+	if dbgInit {
+		indent++
+		defer func() { indent-- }()
+	}
 	switch n.Case {
 	case cc.InitializerExpr: // AssignmentExpression
 		if dbgInit {
@@ -632,6 +646,10 @@ func (c *ctx) init(n *cc.Initializer, off int64, t cc.Type, m *initItems, f *cc.
 }
 
 func (c *ctx) initList(n cc.Node, r *initListReader, off int64, t cc.Type, m *initItems, f *cc.Field) {
+	if dbgInit {
+		indent++
+		defer func() { indent-- }()
+	}
 	switch t.Kind() {
 	case cc.Array:
 		if dbgInit {
@@ -661,7 +679,9 @@ func (c *ctx) initList(n cc.Node, r *initListReader, off int64, t cc.Type, m *in
 func (c *ctx) initArray(n cc.Node, r *initListReader, off int64, t *cc.ArrayType, m *initItems) {
 	if dbgInit {
 		trc("(%s IN) %v: off=%v t=%v(%v): %s", t.Kind(), n.Position(), off, t, t.Size(), cc.NodeSource(r.peek()))
+		indent++
 		defer func() {
+			indent--
 			trc("(%s OUT) %v: off=%v t=%v(%v): %s", t.Kind(), n.Position(), off, t, t.Size(), cc.NodeSource(r.peek()))
 		}()
 	}
@@ -752,12 +772,15 @@ func (c *ctx) fieldDesignator(n *cc.Designator, t fielder) (r *cc.Field) {
 func (c *ctx) initStruct(n cc.Node, r *initListReader, off int64, t *cc.StructType, m *initItems) {
 	if dbgInit {
 		trc("(%s IN) %v: off=%v t=%v(%v): %s", t.Kind(), n.Position(), off, t, t.Size(), cc.NodeSource(r.peek()))
+		indent++
 		defer func() {
+			indent--
 			trc("(%s OUT) %v: off=%v t=%v(%v): %s", t.Kind(), n.Position(), off, t, t.Size(), cc.NodeSource(r.peek()))
 		}()
 	}
 	limit := t.NumFields()
 	var f *cc.Field
+	first := true
 	for ix := 0; ; ix++ {
 		ln := r.peek()
 		if ln == nil {
@@ -767,7 +790,7 @@ func (c *ctx) initStruct(n cc.Node, r *initListReader, off int64, t *cc.StructTy
 		switch d := r.peekDesignator(); {
 		case d != nil:
 			if dbgInit {
-				trc("designator=%s t=%s", cc.NodeSource(d), t)
+				trc("designator=%s in t=%s", cc.NodeSource(d), t)
 			}
 			if f = c.fieldDesignator(d, t); f == nil {
 				r.consume()
@@ -777,13 +800,15 @@ func (c *ctx) initStruct(n cc.Node, r *initListReader, off int64, t *cc.StructTy
 			r.consumeDesignator()
 			ix = f.Index()
 		default:
-			if ix == limit {
-				return
+			if first {
+				if ln.Initializer.Case == cc.InitializerExpr && ln.Initializer.AssignmentExpression.Type().IsCompatible(t) {
+					r.consume()
+					m.add(off, nil, ln.Initializer.AssignmentExpression, t)
+					return
+				}
 			}
 
-			if ln.Initializer.Case == cc.InitializerExpr && ln.Initializer.AssignmentExpression.Type().IsCompatible(t) {
-				r.consume()
-				m.add(off, nil, ln.Initializer.AssignmentExpression, t)
+			if ix == limit {
 				return
 			}
 
@@ -797,8 +822,9 @@ func (c *ctx) initStruct(n cc.Node, r *initListReader, off int64, t *cc.StructTy
 				f = t.FieldByIndex(ix)
 			}
 		}
+		first = false
 		if dbgInit {
-			trc("f=%q ix=%v", f.Name(), ix)
+			trc("f=%q ix=%v ft=%v %v", f.Name(), ix, f.Type(), f.Type().Kind())
 		}
 		if f.IsFlexibleArrayMember() {
 			panic(todo("%v: %s", n.Position(), cc.NodeSource(n)))
@@ -828,7 +854,9 @@ func (c *ctx) initStruct(n cc.Node, r *initListReader, off int64, t *cc.StructTy
 func (c *ctx) initUnion(n cc.Node, r *initListReader, off int64, t *cc.UnionType, m *initItems) {
 	if dbgInit {
 		trc("(%s IN) %v: off=%v t=%v(%v): %s", t.Kind(), n.Position(), off, t, t.Size(), cc.NodeSource(r.peek()))
+		indent++
 		defer func() {
+			indent--
 			trc("(%s OUT) %v: off=%v t=%v(%v): %s", t.Kind(), n.Position(), off, t, t.Size(), cc.NodeSource(r.peek()))
 		}()
 	}
@@ -843,7 +871,7 @@ func (c *ctx) initUnion(n cc.Node, r *initListReader, off int64, t *cc.UnionType
 		switch d := r.peekDesignator(); {
 		case d != nil:
 			if dbgInit {
-				trc("designator=%s t=%s", cc.NodeSource(d), t)
+				trc("designator=%s in t=%s", cc.NodeSource(d), t)
 			}
 			if f = c.fieldDesignator(d, t); f == nil {
 				r.consume()
@@ -853,6 +881,13 @@ func (c *ctx) initUnion(n cc.Node, r *initListReader, off int64, t *cc.UnionType
 			r.consumeDesignator()
 			ix = f.Index()
 		default:
+			//TODO: fixes struct2.c but breaks CSmith -s 2517344771
+			// if ln.Initializer.Case == cc.InitializerExpr && ln.Initializer.AssignmentExpression.Type().IsCompatible(t) {
+			// 	r.consume()
+			// 	m.add(off, nil, ln.Initializer.AssignmentExpression, t)
+			// 	return
+			// }
+
 			f = t.FieldByIndex(ix)
 			for f.IsBitfield() && f.Name() == "" {
 				ix++
@@ -864,7 +899,7 @@ func (c *ctx) initUnion(n cc.Node, r *initListReader, off int64, t *cc.UnionType
 			}
 		}
 		if dbgInit {
-			trc("f=%q ix=%v", f.Name(), ix)
+			trc("f=%q ix=%v ft=%v %v", f.Name(), ix, f.Type(), f.Type().Kind())
 		}
 		switch f.Type().Kind() {
 		case cc.Array, cc.Struct, cc.Union:

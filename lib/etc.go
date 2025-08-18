@@ -28,6 +28,7 @@ const (
 )
 
 var (
+	indent           int
 	zeroReflectValue reflect.Value
 )
 
@@ -56,7 +57,7 @@ func origin(skip int) string {
 			}
 		}
 	}
-	return fmt.Sprintf("%s:%d:%s", filepath.Base(fn), fl, fns)
+	return fmt.Sprintf("%8s:%4d:%25s", filepath.Base(fn), fl, fns)
 }
 
 // todo prints and return caller's position and an optional message tagged with TODO. Output goes to stderr.
@@ -83,7 +84,7 @@ func trc(s string, args ...interface{}) string {
 	default:
 		s = fmt.Sprintf(s, args...)
 	}
-	r := fmt.Sprintf("%s: TRC %s", origin(2), s)
+	r := fmt.Sprintf("%s: %sTRC %s", origin(2), strings.Repeat("· ", indent), s)
 	fmt.Fprintf(os.Stderr, "%s\n", r)
 	os.Stderr.Sync()
 	return r

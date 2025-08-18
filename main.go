@@ -50,6 +50,10 @@
 //
 // Add the directory dir to the list of directories to be searched for header files.
 //
+// # -L <dir>: Library directory
+//
+// Add directory dir to the list of directories to be searched for -l.
+//
 // # -MF <file>: preprocessor directive
 //
 // Like -M but do not mention header files that are found in system header

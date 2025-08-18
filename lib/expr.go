@@ -2958,13 +2958,10 @@ func (c *ctx) conditionalExpressionCond(n *cc.ConditionalExpression, mode mode, 
 	x := c.label()
 	z := c.label()
 	e := c.bool(n.LogicalOrExpression)
-	rt := n.LogicalOrExpression.Type()
-	if n.ExpressionList != nil {
-		rt = n.ExpressionList.Type()
-	}
+	rt := n.Type()
 	switch mode {
 	case lvalue:
-		defer func() { r = c.convert(n, t, n.Type(), r) }()
+		defer func() { r = c.convert(n, t, rt, r) }()
 
 		switch {
 		case c.isZero(n.LogicalOrExpression):
@@ -2972,7 +2969,7 @@ func (c *ctx) conditionalExpressionCond(n *cc.ConditionalExpression, mode mode, 
 		case c.isNonzero(n.LogicalOrExpression):
 			switch {
 			case n.ExpressionList == nil:
-				return c.convert(n, t, c.ast.Int, e)
+				return c.convert(n, rt, c.ast.Int, e)
 			default:
 				return c.expr(n.ExpressionList, mode, rt)
 			}
@@ -2981,7 +2978,7 @@ func (c *ctx) conditionalExpressionCond(n *cc.ConditionalExpression, mode mode, 
 			c.w("%s\n", a)
 			switch {
 			case n.ExpressionList == nil:
-				r = c.convert(n, t, c.ast.Int, e)
+				r = c.convert(n, rt, c.ast.Int, e)
 			default:
 				r = c.expr(n.ExpressionList, mode, rt)
 			}
@@ -3001,7 +2998,7 @@ func (c *ctx) conditionalExpressionCond(n *cc.ConditionalExpression, mode mode, 
 		case c.isNonzero(n.LogicalOrExpression):
 			switch {
 			case n.ExpressionList == nil:
-				return c.convert(n, t, c.ast.Int, e)
+				return c.convert(n, rt, c.ast.Int, e)
 			default:
 				return c.expr(n.ExpressionList, mode, rt)
 			}
@@ -3011,7 +3008,7 @@ func (c *ctx) conditionalExpressionCond(n *cc.ConditionalExpression, mode mode, 
 			var el any
 			switch {
 			case n.ExpressionList == nil:
-				el = c.convert(n, t, c.ast.Int, e)
+				el = c.convert(n, rt, c.ast.Int, e)
 			default:
 				el = c.expr(n.ExpressionList, mode, rt)
 			}

@@ -199,25 +199,7 @@ package qbecc // import "modernc.org/qbecc/lib"
 //	tcc-0.9.27/tests/tests2: files=88 gcc fails=8 skipped=9 failed=0 passed=71
 
 var blacklist = map[string]struct{}{
-	// ---------------------------------------------- "CompCert-3.6/test/c"
-
-	// GO EXEC FAIL
-
-	"qsort.c": {}, //TODO rework func ptrs
-
-	// ------------------------------------------ "tcc-0.9.27/tests/tests2"
-
-	// C COMPILE FAIL
-
-	// Won't fix: unsupported type
-	"78_vla_label.c":    {},
-	"79_vla_continue.c": {},
-	"80_flexarray.c":    {},
-	"90_struct-init.c":  {},
-
-	// -------------------- "gcc-9.1.0/gcc/testsuite/gcc.c-torture/execute"
-
-	// C COMPILE FAIL
+	// ----------------------------------------------------- C COMPILE FAIL
 
 	// Won't fix: assembler statements not supported
 	"20001009-2.c":              {},
@@ -287,6 +269,7 @@ var blacklist = map[string]struct{}{
 	"pr51447.c": {},
 
 	// Won't fix: unsupported type
+	"0015-calls13.c":               {},
 	"20000801-3.c":                 {},
 	"20010209-1.c":                 {},
 	"20010904-1.c":                 {},
@@ -310,6 +293,10 @@ var blacklist = map[string]struct{}{
 	"20070919-1.c":                 {},
 	"20071120-1.c":                 {},
 	"20090113-3.c":                 {},
+	"78_vla_label.c":               {},
+	"79_vla_continue.c":            {},
+	"80_flexarray.c":               {},
+	"90_struct-init.c":             {},
 	"920721-2.c":                   {},
 	"920728-1.c":                   {},
 	"920929-1.c":                   {},
@@ -323,6 +310,9 @@ var blacklist = map[string]struct{}{
 	"complex-4.c":                  {},
 	"complex-5.c":                  {},
 	"complex-7.c":                  {},
+	"issue117.c":                   {},
+	"issue142.c":                   {},
+	"long-double-load.c":           {},
 	"pr22061-1.c":                  {},
 	"pr22061-4.c":                  {},
 	"pr23135.c":                    {},
@@ -483,13 +473,13 @@ var blacklist = map[string]struct{}{
 	"alias-3.c": {},
 	"alias-4.c": {},
 
-	// Won't fix: other
+	// Won't fix
 	"76_dollars_in_identifiers.c": {}, // '$' in identifiers
 	"pr34154.c":                   {}, // case ranges not supported
 
-	// C EXEC FAIL
+	// -------------------------------------------------------- C EXEC FAIL
 
-	// Won't fix: other
+	// Won't fix
 	"20021127-1.c":    {}, // linker specific resolution order
 	"20031003-1.c":    {}, // platform specific floating point handling
 	"20090113-2.c":    {}, // https://g.co/gemini/share/bcd5c858c626
@@ -498,16 +488,34 @@ var blacklist = map[string]struct{}{
 	"pr34971.c":       {}, // https://g.co/gemini/share/46d2317fe36d
 	"string-opt-18.c": {}, // gcc specific optimization of memcpy with overlapping memory areas.
 
-	// GO EXEC FAIL
+	// ------------------------------------------------------- GO EXEC FAIL
 
-	"20101011-1.c": {}, // Won't fix: unsupported signal handling
-	"va-arg-14.c":  {}, // Won't fix: artificially complex variadics, not seen in the wild
+	// Won't fix
+	"20101011-1.c": {}, // unsupported signal handling
+	"va-arg-14.c":  {}, // artificially complex variadics, not seen in the wild
 
-	"conversion.c": {}, //TODO dtoui fails
-	"pr34456.c":    {}, //TODO rework func ptrs
-
-	// ccgo
-	"struct2.c": {}, //TODO
+	//TODO
+	"0028-inits06.c":          {},
+	"0028-inits07.c":          {},
+	"0028-inits08.c":          {},
+	"0028-inits11.c":          {},
+	"0028-inits12.c":          {},
+	"bitfield-basic.c":        {},
+	"conversion.c":            {}, //dtoui fails
+	"function-pointer-call.c": {},
+	"function-pointer.c":      {},
+	"macro-paste.c":           {},
+	"mike.c":                  {},
+	"pr34456.c":               {}, //rework func ptrs
+	"qsort.c":                 {}, //rework func ptrs
+	"setjmp.c":                {},
+	"setjmp2.c":               {},
+	"strings.c":               {},
+	"struct2.c":               {},
+	"typedef-function.c":      {},
+	"vararg-complex-1.c":      {},
+	"vararg.c":                {},
+	"whitespace.c":            {},
 
 	// ~/src/modernc.org/ccorpus2/assets/github.com/vnmakarov/mir/c-tests/andrewchambers_c/0015-calls13.c
 	// ~/src/modernc.org/ccorpus2/assets/github.com/vnmakarov/mir/c-tests/andrewchambers_c/0028-inits06.c
@@ -537,26 +545,4 @@ var blacklist = map[string]struct{}{
 	// all_test.go:459: GO EXEC FAIL: ~/src/modernc.org/ccorpus2/assets/github.com/vnmakarov/mir/c-tests/new/setjmp.c
 	// all_test.go:459: GO EXEC FAIL: ~/src/modernc.org/ccorpus2/assets/github.com/vnmakarov/mir/c-tests/new/setjmp2.c
 
-	"0015-calls13.c":          {},
-	"0028-inits06.c":          {},
-	"0028-inits07.c":          {},
-	"0028-inits08.c":          {},
-	"0028-inits11.c":          {},
-	"0028-inits12.c":          {},
-	"bitfield-basic.c":        {},
-	"function-pointer-call.c": {},
-	"function-pointer.c":      {},
-	"long-double-load.c":      {},
-	"macro-paste.c":           {},
-	"strings.c":               {},
-	"typedef-function.c":      {},
-	"vararg-complex-1.c":      {},
-	"vararg.c":                {},
-	"whitespace.c":            {},
-	"issue23.c":               {},
-	"issue117.c":              {},
-	"issue142.c":              {},
-	"mike.c":                  {},
-	"setjmp.c":                {},
-	"setjmp2.c":               {},
 }
