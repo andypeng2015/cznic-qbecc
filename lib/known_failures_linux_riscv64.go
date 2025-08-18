@@ -4,7 +4,7 @@
 
 package qbecc // import "modernc.org/qbecc/lib"
 
-    // all_test.go:322: C EXEC FAIL: ~/src/modernc.org/ccorpus2/assets/github.com/vnmakarov/mir/c-tests/new/mike.c
+// all_test.go:322: C EXEC FAIL: ~/src/modernc.org/ccorpus2/assets/github.com/vnmakarov/mir/c-tests/new/mike.c
 
 var blacklist = map[string]struct{}{
 	"0015-calls13.c":              {},
