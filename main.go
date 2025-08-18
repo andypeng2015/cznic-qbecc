@@ -64,7 +64,7 @@
 //
 // Like -MD except mention only user header files, not system header files. Ignored.
 //
-// # -O <n>: Optimization
+// # -O [<arg>]: Optimization
 //
 // Select optimization level.
 //

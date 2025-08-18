@@ -184,7 +184,6 @@ func (t *Task) Main() (err error) {
 	set.Arg("D", true, func(arg, val string) error { t.optD = append(t.optD, fmt.Sprintf("%s%s", arg, val)); return nil })
 	set.Arg("I", true, func(arg, val string) error { t.optI = append(t.optI, val); return nil })
 	set.Arg("L", true, func(arg, val string) error { t.optI = append(t.optL, val); return nil })
-	set.Arg("O", true, func(arg, val string) error { t.optO = fmt.Sprintf("%s%s", arg, val); return nil })
 	set.Arg("U", true, func(arg, val string) error { t.optU = append(t.optU, fmt.Sprintf("%s%s", arg, val)); return nil })
 	set.Arg("idirafter", true, func(arg, val string) error { t.idirafter = append(t.idirafter, val); return nil })
 	set.Arg("iquote", true, func(arg, val string) error { t.iquote = append(t.iquote, val); return nil })
@@ -237,6 +236,9 @@ func (t *Task) Main() (err error) {
 
 	if err := set.Parse(t.args[1:], func(arg string) error {
 		switch {
+		case strings.HasPrefix(arg, "-O"):
+			t.optO = arg[2:]
+			return nil
 		case strings.HasPrefix(arg, "-f"):
 			// all '-f' prefixed flags are ignored
 			return nil
