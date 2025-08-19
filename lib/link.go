@@ -295,7 +295,7 @@ func (t *Task) link() {
 		if fn == "" {
 			fn = "a.out"
 		}
-		args := []string{"-o", fn}
+		args := []string{"-o", fn, "-no-pie"}
 		if t.w {
 			args = append(args, "-w")
 		}

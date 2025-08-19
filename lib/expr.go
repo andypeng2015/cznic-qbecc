@@ -1868,6 +1868,28 @@ func (c *ctx) unaryExpressionDeref(n *cc.UnaryExpression, mode mode, t cc.Type) 
 		return c.expr(n.CastExpression, rvalue, n.CastExpression.Type())
 	case aggRvalue:
 		return c.expr(n.CastExpression, rvalue, n.CastExpression.Type())
+	case constRvalue:
+		defer func() { r = c.convert(n, t, c.ast.PVoid, r) }()
+
+		switch et := n.Type().Undecay(); {
+		case et.Kind() == cc.Ptr:
+			switch x := n.CastExpression.Type().(type) {
+			case *cc.PointerType:
+				switch x.Elem().(type) {
+				case *cc.FunctionType:
+					return c.expr(n.CastExpression, mode, x)
+				}
+			}
+			panic(todo("%v: %T %s", n.Position(), n.CastExpression.Type(), cc.NodeSource(n.CastExpression)))
+		case c.isIntegerType(et) || c.isFloatingPointType(et) || et.Kind() == cc.Ptr:
+			return c.load(n, c.expr(n.CastExpression, rvalue, n.CastExpression.Type()), et)
+		case et.Kind() == cc.Array:
+			return c.expr(n.CastExpression, rvalue, n.CastExpression.Type())
+		case et.Kind() == cc.Function:
+			return c.expr(n.CastExpression, rvalue, et)
+		default:
+			panic(todo("%v: %v %s", n.Position(), et.Kind(), cc.NodeSource(n)))
+		}
 	default:
 		panic(todo("%v: %s %s", n.Position(), mode, cc.NodeSource(n)))
 	}
@@ -2295,11 +2317,32 @@ func (c *ctx) arithmeticOpConstRvalue(n, lhs, rhs cc.ExpressionNode, mode mode, 
 			switch op {
 			case "add":
 				return c.addString(string(lv)[off:])
+			case "sub":
+				return c.addString(strings.Repeat("\x00", int(off)) + string(lv))
 			default:
 				panic(todo("%v: %v %s %s %s %q", lhs.Position(), mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs), op))
 			}
+		case *cc.UnknownValue:
+			switch x := c.expr(lhs, constRvalue, lhs.Type()).(type) {
+			case string: // $.ts.n
+				var off int64
+				switch rv := rhs.Value().(type) {
+				case cc.Int64Value:
+					off = int64(rv)
+				default:
+					panic(todo("%v: %v lv=%q op=%s %s %T", lhs.Position(), mode, x, op, cc.NodeSource(rhs), rv))
+				}
+				switch op {
+				case "add":
+					return fmt.Sprintf("%s+%v", x, off)
+				default:
+					panic(todo("%v: %v %s %s %s %q", lhs.Position(), mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs), op))
+				}
+			default:
+				panic(todo("%v: %s %T", lhs.Position(), cc.NodeSource(lhs), x))
+			}
 		default:
-			panic(todo("%v: %v %s %s %s %T", lhs.Position(), mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs), lv))
+			panic(todo("%v: mode=%v lhs=%s op=%s rhs=%s lv=%T", lhs.Position(), mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs), lv))
 		}
 	case cc.Int64Value:
 		return int64Value(nv)

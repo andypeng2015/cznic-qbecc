@@ -207,6 +207,15 @@ package qbecc // import "modernc.org/qbecc/lib"
 //	all_test.go:222: github.com/vnmakarov/mir/c-tests/new: files=33 gcc fails=4 skipped=4 failed=0 passed=25
 //	all_test.go:222: tcc-0.9.27/tests/tests2: files=88 gcc fails=8 skipped=9 failed=0 passed=71
 
+// 2025-08-19
+//	all_test.go:222: CompCert-3.6/test/c: files=24 gcc fails=1 skipped=1 failed=0 passed=22
+//	all_test.go:222: ccgo/bug: files=44 gcc fails=1 skipped=0 failed=0 passed=43
+//	all_test.go:222: gcc-9.1.0/gcc/testsuite/gcc.c-torture/execute: files=1506 gcc fails=28 skipped=245 failed=0 passed=1233
+//	all_test.go:222: github.com/vnmakarov/mir/c-tests/andrewchambers_c: files=67 gcc fails=0 skipped=1 failed=0 passed=66
+//	all_test.go:222: github.com/vnmakarov/mir/c-tests/lacc: files=215 gcc fails=173 skipped=6 failed=0 passed=36
+//	all_test.go:222: github.com/vnmakarov/mir/c-tests/new: files=33 gcc fails=4 skipped=4 failed=0 passed=25
+//	all_test.go:222: tcc-0.9.27/tests/tests2: files=88 gcc fails=8 skipped=9 failed=0 passed=71
+
 var blacklist = map[string]struct{}{
 	// ----------------------------------------------------- C COMPILE FAIL
 
@@ -443,22 +452,24 @@ var blacklist = map[string]struct{}{
 	"pr24135.c":     {},
 
 	// Won't fix: unsupported type for va_arg
-	"73_arm64.c":       {},
-	"920625-1.c":       {},
-	"920908-1.c":       {},
-	"931004-10.c":      {},
-	"931004-12.c":      {},
-	"931004-14.c":      {},
-	"931004-2.c":       {},
-	"931004-4.c":       {},
-	"931004-6.c":       {},
-	"931004-8.c":       {},
-	"pr44575.c":        {},
-	"stdarg-3.c":       {},
-	"strct-stdarg-1.c": {},
-	"strct-varg-1.c":   {},
-	"va-arg-22.c":      {},
-	"va-arg-pack-1.c":  {},
+	"73_arm64.c":         {},
+	"920625-1.c":         {},
+	"920908-1.c":         {},
+	"931004-10.c":        {},
+	"931004-12.c":        {},
+	"931004-14.c":        {},
+	"931004-2.c":         {},
+	"931004-4.c":         {},
+	"931004-6.c":         {},
+	"931004-8.c":         {},
+	"pr44575.c":          {},
+	"stdarg-3.c":         {},
+	"strct-stdarg-1.c":   {},
+	"strct-varg-1.c":     {},
+	"va-arg-22.c":        {},
+	"va-arg-pack-1.c":    {},
+	"vararg-complex-1.c": {},
+	"vararg.c":           {},
 
 	// Won't fix: gcc-specific extension
 	"20010605-2.c": {},
@@ -489,65 +500,27 @@ var blacklist = map[string]struct{}{
 	// -------------------------------------------------------- C EXEC FAIL
 
 	// Won't fix
-	"20021127-1.c":    {}, // linker specific resolution order
-	"20031003-1.c":    {}, // platform specific floating point handling
-	"20090113-2.c":    {}, // https://g.co/gemini/share/bcd5c858c626
-	"bitfld-3.c":      {}, // gcc-specific bit field arithmetic
-	"pr32244-1.c":     {}, // https://g.co/gemini/share/46d2317fe36d
-	"pr34971.c":       {}, // https://g.co/gemini/share/46d2317fe36d
-	"string-opt-18.c": {}, // gcc specific optimization of memcpy with overlapping memory areas.
+	"20021127-1.c":     {}, // linker specific resolution order
+	"20031003-1.c":     {}, // platform specific floating point handling
+	"20090113-2.c":     {}, // https://g.co/gemini/share/bcd5c858c626
+	"bitfield-basic.c": {}, // gcc specific (implementation-defined) union layout/size
+	"bitfld-3.c":       {}, // gcc-specific bit field arithmetic
+	"pr32244-1.c":      {}, // https://g.co/gemini/share/46d2317fe36d
+	"pr34971.c":        {}, // https://g.co/gemini/share/46d2317fe36d
+	"string-opt-18.c":  {}, // gcc specific optimization of memcpy with overlapping memory areas.
 
 	// ------------------------------------------------------- GO EXEC FAIL
 
 	// Won't fix
-	"20101011-1.c": {}, // unsupported signal handling
-	"va-arg-14.c":  {}, // artificially complex variadics, not seen in the wild
+	"20101011-1.c":  {}, // unsupported signal handling
+	"macro-paste.c": {}, // puts particular nonnegative return value is not POSIX-defined.
+	"setjmp.c":      {}, // not supported
+	"setjmp2.c":     {}, // not supported
+	"va-arg-14.c":   {}, // artificially complex variadics, not seen in the wild
+	"whitespace.c":  {}, // puts particular nonnegative return value is not POSIX-defined.
 
 	//TODO
-	"0028-inits06.c":          {},
-	"0028-inits07.c":          {},
-	"0028-inits08.c":          {},
-	"0028-inits11.c":          {},
-	"0028-inits12.c":          {},
-	"bitfield-basic.c":        {},
-	"conversion.c":            {}, //dtoui fails
-	"function-pointer-call.c": {},
-	"function-pointer.c":      {},
-	"macro-paste.c":           {},
-	"pr34456.c":               {}, //rework func ptrs
-	"qsort.c":                 {}, //rework func ptrs
-	"setjmp.c":                {},
-	"setjmp2.c":               {},
-	"strings.c":               {},
-	"typedef-function.c":      {},
-	"vararg-complex-1.c":      {},
-	"vararg.c":                {},
-	"whitespace.c":            {},
-
-	// ~/src/modernc.org/ccorpus2/assets/github.com/vnmakarov/mir/c-tests/andrewchambers_c/0015-calls13.c
-	// ~/src/modernc.org/ccorpus2/assets/github.com/vnmakarov/mir/c-tests/andrewchambers_c/0028-inits06.c
-	// ~/src/modernc.org/ccorpus2/assets/github.com/vnmakarov/mir/c-tests/andrewchambers_c/0028-inits07.c
-	// ~/src/modernc.org/ccorpus2/assets/github.com/vnmakarov/mir/c-tests/andrewchambers_c/0028-inits08.c
-	// ~/src/modernc.org/ccorpus2/assets/github.com/vnmakarov/mir/c-tests/andrewchambers_c/0028-inits11.c
-	// ~/src/modernc.org/ccorpus2/assets/github.com/vnmakarov/mir/c-tests/andrewchambers_c/0028-inits12.c
-	// ~/src/modernc.org/ccorpus2/assets/github.com/vnmakarov/mir/c-tests/lacc/bitfield-basic.c
-	// ~/src/modernc.org/ccorpus2/assets/github.com/vnmakarov/mir/c-tests/lacc/function-pointer-call.c
-	// ~/src/modernc.org/ccorpus2/assets/github.com/vnmakarov/mir/c-tests/lacc/function-pointer.c
-	// ~/src/modernc.org/ccorpus2/assets/github.com/vnmakarov/mir/c-tests/lacc/long-double-load.c
-	// ~/src/modernc.org/ccorpus2/assets/github.com/vnmakarov/mir/c-tests/lacc/macro-paste.c
-	// ~/src/modernc.org/ccorpus2/assets/github.com/vnmakarov/mir/c-tests/lacc/strings.c
-	// ~/src/modernc.org/ccorpus2/assets/github.com/vnmakarov/mir/c-tests/lacc/typedef-function.c
-	// ~/src/modernc.org/ccorpus2/assets/github.com/vnmakarov/mir/c-tests/lacc/vararg-complex-1.c
-	// ~/src/modernc.org/ccorpus2/assets/github.com/vnmakarov/mir/c-tests/lacc/vararg.c
-	// ~/src/modernc.org/ccorpus2/assets/github.com/vnmakarov/mir/c-tests/lacc/whitespace.c
-	// ~/src/modernc.org/ccorpus2/assets/github.com/vnmakarov/mir/c-tests/new/issue117.c
-	// ~/src/modernc.org/ccorpus2/assets/github.com/vnmakarov/mir/c-tests/new/issue142.c
-	// ~/src/modernc.org/ccorpus2/assets/github.com/vnmakarov/mir/c-tests/new/setjmp.c
-	// ~/src/modernc.org/ccorpus2/assets/github.com/vnmakarov/mir/c-tests/new/setjmp2.c
-
-	// all_test.go:459: GO EXEC FAIL: ~/src/modernc.org/ccorpus2/assets/github.com/vnmakarov/mir/c-tests/lacc/macro-paste.c
-	// all_test.go:459: GO EXEC FAIL: ~/src/modernc.org/ccorpus2/assets/github.com/vnmakarov/mir/c-tests/lacc/whitespace.c
-	// all_test.go:459: GO EXEC FAIL: ~/src/modernc.org/ccorpus2/assets/github.com/vnmakarov/mir/c-tests/new/setjmp.c
-	// all_test.go:459: GO EXEC FAIL: ~/src/modernc.org/ccorpus2/assets/github.com/vnmakarov/mir/c-tests/new/setjmp2.c
-
+	"conversion.c": {}, // dtoui fails
+	"pr34456.c":    {}, // rework func ptrs
+	"qsort.c":      {}, // rework func ptrs
 }

@@ -237,7 +237,7 @@ func (t *Task) Main() (err error) {
 	if err := set.Parse(t.args[1:], func(arg string) error {
 		switch {
 		case strings.HasPrefix(arg, "-O"):
-			t.optO = arg[2:]
+			t.optO = arg
 			return nil
 		case strings.HasPrefix(arg, "-f"):
 			// all '-f' prefixed flags are ignored

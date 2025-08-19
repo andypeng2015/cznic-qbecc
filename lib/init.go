@@ -6,6 +6,7 @@ package qbecc // import "modernc.org/qbecc/lib"
 
 import (
 	"fmt"
+	"math"
 	"slices"
 	"sort"
 	"strings"
@@ -570,9 +571,12 @@ func (c *ctx) initComplit(n cc.Node, v *complitVar, t cc.Type, m *initItems, off
 // Outer
 func (c *ctx) initializerList(n *cc.InitializerList, v variable, t cc.Type) {
 	if dbgInit {
-		trc("==== %v: t=%v(%v)", n.Position(), t, t.Size())
+		trc("==== %v (IN): t=%v(%v)", n.Position(), t, t.Size())
 		indent++
-		defer func() { indent-- }()
+		defer func() {
+			indent--
+			trc("%v: (OUT): t=%v(%v)", n.Position(), t, t.Size())
+		}()
 	}
 	c.initializer(
 		&cc.Initializer{
@@ -587,9 +591,12 @@ func (c *ctx) initializerList(n *cc.InitializerList, v variable, t cc.Type) {
 // Outer
 func (c *ctx) initializer(n *cc.Initializer, v variable, t cc.Type) {
 	if dbgInit {
-		trc("==== %v: t=%v(%v)", n.Position(), t, t.Size())
+		trc("==== %v: (IN): t=%v(%v)", n.Position(), t, t.Size())
 		indent++
-		defer func() { indent-- }()
+		defer func() {
+			indent--
+			trc("%v: (OUT): t=%v(%v)", n.Position(), t, t.Size())
+		}()
 	}
 	m := &initItems{m: map[int64][]*initItem{}}
 	c.init(n, 0, t, m, nil)
@@ -627,6 +634,19 @@ func (c *ctx) init(n *cc.Initializer, off int64, t cc.Type, m *initItems, f *cc.
 		if dbgInit {
 			trc("%v: case=%v off=%v t=%v(%v): %s", n.Position(), n.Case, off, t, t.Size(), cc.NodeSource(n))
 		}
+		switch x := unparen(n.AssignmentExpression).(type) {
+		case *cc.PostfixExpression:
+			switch x.Case {
+			case cc.PostfixExpressionComplit:
+				r := newInitListReader(x.InitializerList)
+				c.initList(n, r, off, t, m, f)
+				if n := r.peek(); n != nil {
+					c.err(n, "initializer not consumed")
+				}
+				return
+			}
+		}
+
 		m.add(off, f, n.AssignmentExpression, t)
 		if dbgInit {
 			trc("m[%v]=%s", off, cc.NodeSource(n.AssignmentExpression))
@@ -676,6 +696,33 @@ func (c *ctx) initList(n cc.Node, r *initListReader, off int64, t cc.Type, m *in
 	}
 }
 
+func (c *ctx) indexDesignator(n *cc.Designator) (r int64) {
+	r = -1
+	switch n.Case {
+	case cc.DesignatorIndex: // '[' ConstantExpression ']'
+		switch x := c.value(n.ConstantExpression, constRvalue, n.ConstantExpression.Type(), n.ConstantExpression.Value(), false).(type) {
+		case int64Value:
+			r = int64(x)
+		case uint64Value:
+			if x <= math.MaxInt64 {
+				r = int64(x)
+			}
+		case float32Value:
+			if x >= 0 && x <= math.MaxInt64 {
+				r = int64(x)
+			}
+		case float64Value:
+			if x >= 0 && x <= math.MaxInt64 {
+				r = int64(x)
+			}
+		}
+	}
+	if r < 0 {
+		c.err(n, "invalid index designator: %s", cc.NodeSource(n))
+	}
+	return r
+}
+
 func (c *ctx) initArray(n cc.Node, r *initListReader, off int64, t *cc.ArrayType, m *initItems) {
 	if dbgInit {
 		trc("(%s IN) %v: off=%v t=%v(%v): %s", t.Kind(), n.Position(), off, t, t.Size(), cc.NodeSource(r.peek()))
@@ -692,7 +739,7 @@ func (c *ctx) initArray(n cc.Node, r *initListReader, off int64, t *cc.ArrayType
 	}
 
 	et := t.Elem()
-	sz := c.sizeof(n, et)
+	esz := c.sizeof(n, et)
 	ln := r.peek()
 	if ln == nil {
 		return
@@ -709,31 +756,38 @@ func (c *ctx) initArray(n cc.Node, r *initListReader, off int64, t *cc.ArrayType
 			}
 		}
 	}
-	for ix := int64(0); ix < limit; ix++ {
+	for ix := int64(0); ; ix++ {
 		ln := r.peek()
 		if ln == nil {
 			return
 		}
 
-		if d := r.peekDesignator(); d != nil {
+		switch d := r.peekDesignator(); {
+		case d != nil:
+			ix = c.indexDesignator(d)
 			r.consumeDesignator()
-			ix = ln.Initializer.Offset() / sz
+			if ix < 0 || ix >= limit {
+				c.err(d, "invalid designator index %v: out of range [0, %v)", ix, limit)
+				return
+			}
+		case ix >= limit:
+			return
 		}
 
 		switch et.Kind() {
 		case cc.Array, cc.Struct, cc.Union:
 			switch ln.Initializer.Case {
 			case cc.InitializerExpr:
-				c.initList(ln.Initializer, r, off+ix*sz, et, m, nil)
+				c.initList(ln.Initializer, r, off+ix*esz, et, m, nil)
 			case cc.InitializerInitList:
 				r.consume()
-				c.init(ln.Initializer, off+ix*sz, et, m, nil)
+				c.init(ln.Initializer, off+ix*esz, et, m, nil)
 			}
 		default:
 			switch ln.Initializer.Case {
 			case cc.InitializerExpr:
 				r.consume()
-				c.init(ln.Initializer, off+ix*sz, et, m, nil)
+				c.init(ln.Initializer, off+ix*esz, et, m, nil)
 			case cc.InitializerInitList:
 				panic(todo("%v: %s", ln.Initializer.Position(), cc.NodeSource(ln.Initializer)))
 			}
@@ -878,8 +932,13 @@ func (c *ctx) initUnion(n cc.Node, r *initListReader, off int64, t *cc.UnionType
 				continue
 			}
 
-			r.consumeDesignator()
 			ix = f.Index()
+			if pt := f.ParentType(); pt != nil && pt != t && c.isAggType(pt) {
+				c.initList(ln.Initializer, r, off+f.Offset(), pt, m, nil)
+				continue
+			}
+
+			r.consumeDesignator()
 		default:
 			if ln.Initializer.Case == cc.InitializerExpr && c.isAggType(ln.Initializer.AssignmentExpression.Type()) && ln.Initializer.AssignmentExpression.Type().IsCompatible(t) {
 				r.consume()
@@ -890,7 +949,7 @@ func (c *ctx) initUnion(n cc.Node, r *initListReader, off int64, t *cc.UnionType
 			f = t.FieldByIndex(ix)
 			for f.IsBitfield() && f.Name() == "" {
 				ix++
-				if ix == limit {
+				if ix == t.NumFields() {
 					return
 				}
 
