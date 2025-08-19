@@ -1149,6 +1149,32 @@ func (c *ctx) builtinNanf(n *cc.PostfixExpression, mode mode, t cc.Type) (r any)
 }
 
 // PostfixExpression '(' ArgumentExpressionList ')'
+func (c *ctx) builtinHugeValf(n *cc.PostfixExpression, mode mode, t cc.Type) (r any) {
+	switch mode {
+	case rvalue, constRvalue:
+		defer func() { r = c.convertConst(n, t, n.Type(), r) }()
+
+		return float32Value(math.Inf(1))
+	default:
+		panic(todo("%v: %s %s", n.Position(), mode, cc.NodeSource(n)))
+	}
+	return r
+}
+
+// PostfixExpression '(' ArgumentExpressionList ')'
+func (c *ctx) builtinHugeVal(n *cc.PostfixExpression, mode mode, t cc.Type) (r any) {
+	switch mode {
+	case rvalue, constRvalue:
+		defer func() { r = c.convertConst(n, t, n.Type(), r) }()
+
+		return float64Value(math.Inf(1))
+	default:
+		panic(todo("%v: %s %s", n.Position(), mode, cc.NodeSource(n)))
+	}
+	return r
+}
+
+// PostfixExpression '(' ArgumentExpressionList ')'
 func (c *ctx) postfixExpressionCall(n *cc.PostfixExpression, mode mode, t cc.Type) (r any) {
 	if x, ok := unparen(n.PostfixExpression).(*cc.PrimaryExpression); ok {
 		switch x.Case {
@@ -1161,6 +1187,10 @@ func (c *ctx) postfixExpressionCall(n *cc.PostfixExpression, mode mode, t cc.Typ
 				return c.builtinNanf(n, mode, t)
 			case "__builtin_inff":
 				return c.builtinInff(n, mode, t)
+			case "__builtin_huge_val":
+				return c.builtinHugeVal(n, mode, t)
+			case "__builtin_huge_valf":
+				return c.builtinHugeValf(n, mode, t)
 			case "__builtin_va_start":
 				return c.vaStart(n, mode, t)
 			case "__builtin_va_arg":

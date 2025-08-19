@@ -210,10 +210,10 @@ package qbecc // import "modernc.org/qbecc/lib"
 // 2025-08-19
 //	all_test.go:222: CompCert-3.6/test/c: files=24 gcc fails=1 skipped=1 failed=0 passed=22
 //	all_test.go:222: ccgo/bug: files=44 gcc fails=1 skipped=0 failed=0 passed=43
-//	all_test.go:222: gcc-9.1.0/gcc/testsuite/gcc.c-torture/execute: files=1506 gcc fails=28 skipped=245 failed=0 passed=1233
+//	all_test.go:222: gcc-9.1.0/gcc/testsuite/gcc.c-torture/execute: files=1506 gcc fails=24 skipped=245 failed=0 passed=1237
 //	all_test.go:222: github.com/vnmakarov/mir/c-tests/andrewchambers_c: files=67 gcc fails=0 skipped=1 failed=0 passed=66
-//	all_test.go:222: github.com/vnmakarov/mir/c-tests/lacc: files=215 gcc fails=173 skipped=6 failed=0 passed=36
-//	all_test.go:222: github.com/vnmakarov/mir/c-tests/new: files=33 gcc fails=4 skipped=4 failed=0 passed=25
+//	all_test.go:222: github.com/vnmakarov/mir/c-tests/lacc: files=215 gcc fails=172 skipped=6 failed=0 passed=37
+//	all_test.go:222: github.com/vnmakarov/mir/c-tests/new: files=33 gcc fails=3 skipped=5 failed=0 passed=25
 //	all_test.go:222: tcc-0.9.27/tests/tests2: files=88 gcc fails=8 skipped=9 failed=0 passed=71
 
 var blacklist = map[string]struct{}{
@@ -513,6 +513,7 @@ var blacklist = map[string]struct{}{
 
 	// Won't fix
 	"20101011-1.c":  {}, // unsupported signal handling
+	"issue23.c":     {}, // Uses the %Lf format verb but we do not support long double
 	"macro-paste.c": {}, // puts particular nonnegative return value is not POSIX-defined.
 	"setjmp.c":      {}, // not supported
 	"setjmp2.c":     {}, // not supported

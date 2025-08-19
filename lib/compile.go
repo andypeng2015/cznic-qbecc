@@ -568,7 +568,7 @@ func (t *Task) compileOne(in *compilerFile) bool {
 	}
 
 	if t.optE {
-		if err := cc.Preprocess(t.cfg, srcs, t.options.Stderr); err != nil {
+		if err := cc.Preprocess(t.cfg, srcs, t.options.Stdout); err != nil {
 			t.err(fileNode(in.name), "%v", err)
 		}
 		return false
