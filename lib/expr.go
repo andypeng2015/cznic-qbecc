@@ -1932,6 +1932,9 @@ func (c *ctx) unaryExpressionSizeofExpr(n *cc.UnaryExpression, mode mode, t cc.T
 	case rvalue:
 		defer func() { r = c.convert(n, t, n.Type(), r) }()
 
+		// The typechecker in use, cc/v4, does array decay. If the argument of sizeof
+		// is an array, the unary expression will have a pointer type. Using `Undecay' we
+		// can get back the array type and compute the correct value.
 		if x, ok := n.UnaryExpression.Type().(*cc.PointerType); ok {
 			if y, ok := x.Undecay().(*cc.ArrayType); ok {
 				return fmt.Sprint(y.Len() * c.sizeof(n.UnaryExpression, y.Elem()))

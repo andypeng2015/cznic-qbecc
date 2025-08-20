@@ -8,6 +8,7 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"math/bits"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -321,7 +322,12 @@ func walk(n cc.Node, fn func(n cc.Node, mode int)) {
 	fn(n, walkPost)
 }
 
+// round panics if 'to' is <= 0 or not a power of two.
 func round(n, to int64) int64 {
+	if to <= 0 || bits.OnesCount64(uint64(to)) != 1 {
+		panic(todo("round(%v, %v)", n, to))
+	}
+
 	if m := n % to; m != 0 {
 		n += to - m
 	}

@@ -123,6 +123,10 @@
 //
 // Place the primary output in file <file>.
 //
+// # -pedantic: ISO C warnings.
+//
+// Issue all the warnings demanded by strict ISO C. Ignored.
+//
 // # -rdynamic: linker flag
 //
 // Pass the flag -export-dynamic to the ELF linker, on targets that support it. Ignored.
