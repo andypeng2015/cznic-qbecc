@@ -1407,7 +1407,7 @@ func (c *ctx) inline(n *cc.FunctionDefinition, ct *cc.FunctionType) (r any) {
 		c.w("%s\n", c.fn.inlineStack.returnLabel)
 		if rt := c.fn.returns; c.isAggType(rt) {
 			sz := c.sizeof(n, rt)
-			temp := c.temp("%s alloc8 %v\n", c.wordTag, sz)
+			temp := c.temp("%s alloc16 %v\n", c.wordTag, sz)
 			c.w("\tblit %s, %s, %v\n", r, temp, sz)
 			r = temp
 		}
