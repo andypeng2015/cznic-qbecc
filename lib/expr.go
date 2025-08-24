@@ -1398,11 +1398,13 @@ func (c *ctx) inline(n *cc.FunctionDefinition, ct *cc.FunctionType) (r any) {
 	r = fmt.Sprintf("%%.ret%v", c.fn.id())
 	c.fn.inlineStack = &inlineStackItem{
 		outerResult: c.fn.returns,
+		returnLabel: c.label(),
 		returnVar:   r,
 		next:        c.fn.inlineStack,
 	}
 
 	defer func() {
+		c.w("%s\n", c.fn.inlineStack.returnLabel)
 		c.fn.returns = c.fn.inlineStack.outerResult
 		c.fn.inlineStack = c.fn.inlineStack.next
 	}()

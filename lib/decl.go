@@ -278,9 +278,10 @@ type exprStatementCtx struct {
 }
 
 type inlineStackItem struct {
-	outerResult cc.Type
-	returnVar   any
 	next        *inlineStackItem
+	outerResult cc.Type
+	returnLabel string
+	returnVar   any
 }
 
 // Function compile context

@@ -6,9 +6,11 @@ package qbecc // import "modernc.org/qbecc/lib"
 
 import (
 	"bufio"
+	"bytes"
 	"fmt"
 	"io"
 	"os"
+	"sort"
 	"strings"
 	"sync"
 	"time"
@@ -16,6 +18,20 @@ import (
 	"modernc.org/gc/v3"
 	"modernc.org/libqbe"
 	"modernc.org/qbecc/lib/internal/parser"
+)
+
+const (
+	mainGoPrototypeProlog = `package main
+
+import (
+	"modernc.org/libc"
+)
+
+func main() {
+	libc.Start(__qbe_main)
+}
+
+`
 )
 
 var (
@@ -483,4 +499,45 @@ func loadPackage(importPath string) (pkg *gc.Package, err error) {
 		return nil, err
 	}
 	return cfg.NewPackage("", importPath, "", nil, false, gc.TypeCheckNone)
+}
+
+func (task *Task) goPrototypes(prolog string) (b *bytes.Buffer, err error) {
+	b = bytes.NewBuffer([]byte(prolog))
+	for _, v := range task.linkerObjects {
+		var a []string
+		for k := range v.signatures {
+			a = append(a, k)
+		}
+		sort.Strings(a)
+		for _, k := range a {
+			in := v.signatures[k]
+			out := in[len(in)-1]
+			in = in[:len(in)-1]
+			prefix := ""
+			switch v.defines[k] {
+			case symbolExportedData, symbolExportedFunction:
+				prefix = "Y"
+			}
+			switch k {
+			case "main":
+				fmt.Fprintf(b, "func __qbe_main(%s) int32", strings.Join(in, ", "))
+			default:
+				fmt.Fprintf(b, "func %s%s(%s)", prefix, unquote(k), strings.Join(in, ", "))
+				if out != "" {
+					fmt.Fprintf(b, " %s", out)
+				}
+			}
+			fmt.Fprintf(b, "\n")
+		}
+	}
+	return b, nil
+}
+
+func (task *Task) saveGoPrototypes(fn, prolog string) (err error) {
+	b, err := task.goPrototypes(prolog)
+	if err != nil {
+		return err
+	}
+
+	return os.WriteFile(fn, b.Bytes(), 0660)
 }

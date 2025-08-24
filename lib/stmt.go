@@ -68,6 +68,7 @@ func (c *ctx) jumpStatementReturn(n *cc.JumpStatement) {
 		default:
 			c.w("\t%s =%s copy %s\n", c.fn.inlineStack.returnVar, c.baseType(n, c.fn.returns), s)
 		}
+		c.w("\tjmp %s\n", c.fn.inlineStack.returnLabel)
 	default:
 		c.w("\tret %s\n", s)
 		c.w("%s\n", c.label())

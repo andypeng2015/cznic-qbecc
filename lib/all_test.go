@@ -271,7 +271,7 @@ func testExec2(t *testing.T, p *parallelTest, suite, testNm, fn, sid, fsName str
 			"--leak-check=no",
 			"--track-origins=yes",
 			"--error-exitcode=1",
-			"--num-callers=20",
+			"--num-callers=100",
 			//"--verbose",
 			"--track-fds=yes",
 			gccBin,
@@ -337,7 +337,7 @@ func testExec2(t *testing.T, p *parallelTest, suite, testNm, fn, sid, fsName str
 			"--leak-check=no",
 			"--track-origins=yes",
 			"--error-exitcode=1",
-			"--num-callers=20",
+			"--num-callers=100",
 			//"--verbose",
 			"--track-fds=yes",
 			qbeccBin,
@@ -398,48 +398,7 @@ func testExec2(t *testing.T, p *parallelTest, suite, testNm, fn, sid, fsName str
 	}
 
 	mainGo := filepath.Join(dir, fmt.Sprintf("%s.go", base))
-	b := bytes.NewBuffer([]byte(`package main
-
-import (
-	"modernc.org/libc"
-)
-
-func main() {
-	libc.Start(__qbe_main)
-}
-
-`))
-	for _, v := range task.linkerObjects {
-		var a []string
-		for k := range v.signatures {
-			a = append(a, k)
-		}
-		sort.Strings(a)
-		for _, k := range a {
-			in := v.signatures[k]
-			out := renameParam(in[len(in)-1])
-			in = in[:len(in)-1]
-			for i, v := range in {
-				in[i] = renameParam(v)
-			}
-			prefix := ""
-			switch v.defines[k] {
-			case symbolExportedData, symbolExportedFunction:
-				prefix = "Y"
-			}
-			switch k {
-			case "main":
-				fmt.Fprintf(b, "func __qbe_main(%s) int32", strings.Join(in, ", "))
-			default:
-				fmt.Fprintf(b, "func %s%s(%s)", prefix, unquote(k), strings.Join(in, ", "))
-				if out != "" {
-					fmt.Fprintf(b, " %s", out)
-				}
-			}
-			fmt.Fprintf(b, "\n")
-		}
-	}
-	if err = os.WriteFile(mainGo, b.Bytes(), 0660); err != nil {
+	if err := task.saveGoPrototypes(mainGo, mainGoPrototypeProlog); err != nil {
 		t.Logf("GO COMPILE FAIL: %s\nerr=%v", fsName, err)
 		p.failed.Add(1)
 		return err
@@ -472,25 +431,6 @@ func main() {
 	}
 	p.passed.Add(1)
 	return nil
-}
-
-func renameParam(s string) string {
-	a := strings.Fields(s)
-	if len(a) == 0 {
-		return s
-	}
-	const prefix = "__qbe_"
-	switch a[0] {
-	case
-		"g",
-		"map",
-		"type",
-		"var":
-
-		return prefix + s
-	default:
-		return s
-	}
 }
 
 var csmithFixedBugs = []string{
@@ -816,48 +756,7 @@ func execCSmith(t *testing.T, p *parallelTest, dir, csmithBin, csmithArgs string
 	}
 
 	mainGo := filepath.Join(dir, "main.go")
-	buf := bytes.NewBuffer([]byte(`package main
-
-import (
-	"modernc.org/libc"
-)
-
-func main() {
-	libc.Start(__qbe_main)
-}
-
-`))
-	for _, v := range task.linkerObjects {
-		var a []string
-		for k := range v.signatures {
-			a = append(a, k)
-		}
-		sort.Strings(a)
-		for _, k := range a {
-			in := v.signatures[k]
-			out := renameParam(in[len(in)-1])
-			in = in[:len(in)-1]
-			for i, v := range in {
-				in[i] = renameParam(v)
-			}
-			prefix := ""
-			switch v.defines[k] {
-			case symbolExportedData, symbolExportedFunction:
-				prefix = "Y"
-			}
-			switch k {
-			case "main":
-				fmt.Fprintf(buf, "func __qbe_main(%s) int32", strings.Join(in, ", "))
-			default:
-				fmt.Fprintf(buf, "func %s%s(%s)", prefix, unquote(k), strings.Join(in, ", "))
-				if out != "" {
-					fmt.Fprintf(buf, " %s", out)
-				}
-			}
-			fmt.Fprintf(buf, "\n")
-		}
-	}
-	if err = os.WriteFile(mainGo, buf.Bytes(), 0656); err != nil {
+	if err := task.saveGoPrototypes(mainGo, mainGoPrototypeProlog); err != nil {
 		err = fmt.Errorf("GO COMPILE FAIL: args=%s", csmithArgs)
 		p.failed.Add(1)
 		return err
