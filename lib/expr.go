@@ -1405,6 +1405,16 @@ func (c *ctx) inline(n *cc.FunctionDefinition, ct *cc.FunctionType) (r any) {
 
 	defer func() {
 		c.w("%s\n", c.fn.inlineStack.returnLabel)
+		if rt := c.fn.returns; c.isAggType(rt) {
+			sz := c.sizeof(n, rt)
+			if sz <= 0 || sz > 1000 { //TODO-
+				panic(todo("%v: rt=%v sz=%v", n.Position(), rt, sz))
+			}
+
+			temp := c.temp("%s alloc8 %v\n", c.wordTag, sz)
+			c.w("\tblit %s, %s, %v\n", r, temp, sz)
+			r = temp
+		}
 		c.fn.returns = c.fn.inlineStack.outerResult
 		c.fn.inlineStack = c.fn.inlineStack.next
 	}()
