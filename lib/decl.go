@@ -82,7 +82,7 @@ type escapedVar struct {
 }
 
 func (n *escapedVar) String() string {
-	return fmt.Sprintf("%v: %T %s", n.d.Position(), n, n.d.Name())
+	return fmt.Sprintf("%v: %T %s off=%v", n.d.Position(), n, n.d.Name(), n.offset)
 }
 
 type complitVar struct {
@@ -288,12 +288,13 @@ type inlineStackItem struct {
 type fnCtx struct {
 	allocs           int64
 	breakCtx         *breakContinueCtx
-	post             []func()
 	continueCtx      *breakContinueCtx
 	ctx              *ctx
 	exprStatementCtx *exprStatementCtx
 	inlineStack      *inlineStackItem
+	inlinedCallSites map[*cc.PostfixExpression]*escapedVar // For aggregate return result types
 	nextID           int
+	post             []func()
 	returns          cc.Type
 	static           []*cc.InitDeclarator
 	switchCtx        *switchCtx
@@ -302,7 +303,8 @@ type fnCtx struct {
 
 func (c *ctx) newFnCtx(n *cc.FunctionDefinition) (r *fnCtx) {
 	r = &fnCtx{
-		ctx: c,
+		ctx:              c,
+		inlinedCallSites: map[*cc.PostfixExpression]*escapedVar{},
 	}
 	r.fill(c, n, 0)
 	return r
@@ -337,6 +339,11 @@ func (fn *fnCtx) fill(c *ctx, n *cc.FunctionDefinition, inlineLevel int) {
 						fn.variables.register(x, fn, c, inlineLevel)
 					}
 					if d := c.funcDeclarator(x.PostfixExpression); d != nil && d.IsInline() && c.isHeader(d) {
+						if rt := d.Type().(*cc.FunctionType).Result(); c.isAggType(rt) {
+							offset := fn.alloc(x, int64(rt.Align()), c.sizeof(x, rt))
+							esc := &escapedVar{offset: offset}
+							fn.inlinedCallSites[x] = esc
+						}
 						fn.fill(c, c.inlineFns[d], inlineLevel+1)
 					}
 				}

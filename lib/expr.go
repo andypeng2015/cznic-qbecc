@@ -1335,16 +1335,16 @@ func (c *ctx) postfixExpressionCall(n *cc.PostfixExpression, mode mode, t cc.Typ
 		}
 		switch mode {
 		case void:
-			c.inline(ifn, ct)
+			c.inline(n, ifn, ct)
 			return nothing
 		case rvalue:
 			defer func() { r = c.convert(n, t, n.Type(), r) }()
 
-			return c.inline(ifn, ct)
+			return c.inline(n, ifn, ct)
 		case aggRvalue:
-			return c.inline(ifn, ct)
+			return c.inline(n, ifn, ct)
 		case lvalue:
-			return c.inline(ifn, ct)
+			return c.inline(n, ifn, ct)
 		default:
 			panic(todo("%v: %v %s", n.Position(), mode, cc.NodeSource(n)))
 		}
@@ -1394,7 +1394,7 @@ func (c *ctx) postfixExpressionCall(n *cc.PostfixExpression, mode mode, t cc.Typ
 	}
 }
 
-func (c *ctx) inline(n *cc.FunctionDefinition, ct *cc.FunctionType) (r any) {
+func (c *ctx) inline(callSite *cc.PostfixExpression, n *cc.FunctionDefinition, ct *cc.FunctionType) (r any) {
 	r = fmt.Sprintf("%%.ret%v", c.fn.id())
 	c.fn.inlineStack = &inlineStackItem{
 		outerResult: c.fn.returns,
@@ -1407,9 +1407,10 @@ func (c *ctx) inline(n *cc.FunctionDefinition, ct *cc.FunctionType) (r any) {
 		c.w("%s\n", c.fn.inlineStack.returnLabel)
 		if rt := c.fn.returns; c.isAggType(rt) {
 			sz := c.sizeof(n, rt)
-			temp := c.temp("%s alloc16 %v\n", c.wordTag, sz)
-			c.w("\tblit %s, %s, %v\n", r, temp, sz)
-			r = temp
+			esc := c.fn.inlinedCallSites[callSite]
+			dest := c.temp("%s add %%.bp., %v\n", c.wordTag, esc.offset)
+			c.w("\tblit %s, %s, %v\n", r, dest, sz)
+			r = dest
 		}
 		c.fn.returns = c.fn.inlineStack.outerResult
 		c.fn.inlineStack = c.fn.inlineStack.next
