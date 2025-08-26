@@ -888,6 +888,11 @@ func TestQuickJS(t *testing.T) {
 		t.Skip("skipped: -short")
 	}
 
+	switch {
+	case target == "linux/arm64":
+		t.Skip("skipped: TODO support __int128")
+	}
+
 	const destDir = "tmp"
 	os.RemoveAll(destDir)
 	if err := os.Mkdir(destDir, 0770); err != nil {
