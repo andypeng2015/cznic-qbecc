@@ -6,6 +6,7 @@ package qbecc // import "modernc.org/qbecc/lib"
 
 import (
 	"bytes"
+	"context"
 	"flag"
 	"fmt"
 	"io"
@@ -60,7 +61,6 @@ func TestMain(m *testing.M) {
 		panic(todo("host C compiler not found"))
 	}
 
-	oRE := flag.String("re", "", "")
 	flag.BoolVar(&dbg, "dbg", false, "")
 	flag.BoolVar(&dbgInit, "dbginit", false, "")
 	flag.BoolVar(&debugInfo, "g", false, "")
@@ -73,12 +73,17 @@ func TestMain(m *testing.M) {
 	flag.BoolVar(&xtrc, "trc", false, "")
 	flag.DurationVar(&csmithTestTimeLimit, "csmith", 4*time.Hour, "")
 	flag.IntVar(&csmithTestCasesLimit, "csmithn", 4000, "")
+	oNoValgrind := flag.Bool("novalgrind", false, "")
+	oRE := flag.String("re", "", "")
+
 	flag.Parse()
 	if s := *oRE; s != "" {
 		re = regexp.MustCompile(s)
 	}
-	if s, err := exec.LookPath("valgrind"); err == nil {
-		valgrind = s
+	if !*oNoValgrind {
+		if s, err := exec.LookPath("valgrind"); err == nil {
+			valgrind = s
+		}
 	}
 	rc := m.Run()
 	os.Exit(rc)
@@ -813,7 +818,6 @@ func install() error {
 }
 
 func TestZlib(t *testing.T) {
-	//TODO +Go ABI0 test
 	const destDir = "tmp"
 	os.RemoveAll(destDir)
 	if err := os.Mkdir(destDir, 0770); err != nil {
@@ -851,25 +855,94 @@ func TestZlib(t *testing.T) {
 	})
 
 	if err := ccgo.InDir(dir, func() error {
-		out, err := shell(makeTO, "sh", "-c", "CC=qbecc ./configure --static --64 && make test")
+		out, err := shell2(5*time.Minute, "sh", "-c", "CC=qbecc ./configure --static --64 && make test")
 		if err != nil {
-			return fmt.Errorf("FAIL err=%v out=%s", err, out)
+			return fmt.Errorf("FAIL err=%v", err)
 		}
 
 		if s := string(out); !strings.Contains(s, "*** zlib test OK ***") || !strings.Contains(s, "*** zlib 64-bit test OK ***") {
 			return fmt.Errorf("FAIL out=%s", out)
 		}
 
-		t.Logf("%s", out)
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func shell2(timeout time.Duration, cmd string, args ...string) (out []byte, err error) {
+	ctx, cancel := context.WithTimeout(context.Background(), timeout)
+	defer cancel()
+
+	b := bytes.NewBuffer(nil)
+
+	xec := exec.CommandContext(ctx, cmd, args...)
+	xec.Stdout = io.MultiWriter(b, os.Stdout)
+	xec.Stderr = io.MultiWriter(b, os.Stderr)
+	err = xec.Run()
+	return b.Bytes(), err
+}
+
+func TestQuickJS(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skipped: -short")
+	}
+
+	const destDir = "tmp"
+	os.RemoveAll(destDir)
+	if err := os.Mkdir(destDir, 0770); err != nil {
+		t.Fatal(err)
+	}
+
+	if !keep {
+		defer os.RemoveAll(destDir)
+	}
+
+	dir := filepath.Join(destDir, "quickjs")
+	if _, _, err := fileutil.CopyDir(ccorpus2.FS, dir, "assets/github.com/bellard/quickjs", nil); err != nil {
+		t.Fatal(err)
+	}
+
+	installOnce.Do(func() {
+		if err := install(); err != nil {
+			t.Fatal(err)
+		}
+	})
+
+	if err := ccgo.InDir(dir, func() error {
+		if _, err := shell2(time.Minute, "sed", "-i", `s/DIRECT_DISPATCH \+1/DIRECT_DISPATCH 0/`, "quickjs.c"); err != nil {
+			return fmt.Errorf("FAIL err=%v", err)
+		}
+
+		if _, err := shell2(10*time.Minute, "sh", "-c", "make CC=qbecc qjs"); err != nil {
+			return fmt.Errorf("FAIL err=%v", err)
+		}
+
+		switch {
+		case valgrind != "":
+			if _, err := shell2(30*time.Minute,
+				valgrind,
+				"--tool=memcheck",
+				"--leak-check=full",
+				"--track-origins=yes",
+				"--error-exitcode=1",
+				"./qjs", "--std", "tests/microbench.js",
+			); err != nil {
+				return fmt.Errorf("FAIL err=%v", err)
+			}
+		default:
+			if _, err := shell2(10*time.Minute, "./qjs", "--std", "tests/microbench.js"); err != nil {
+				return fmt.Errorf("FAIL err=%v", err)
+			}
+		}
 		return nil
 	}); err != nil {
 		t.Fatal(err)
 	}
 
-}
+	if skipGoABI0 {
+		return
+	}
 
-//TODO func TestQuickJS(t *testing.T) {
-//TODO 	if testing.Short() {
-//TODO 		t.Skip("skipped: -short")
-//TODO 	}
-//TODO }
+	//TODO +Go ABI0 test
+}

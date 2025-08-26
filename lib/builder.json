@@ -2,5 +2,5 @@
 	"autogen": "<none>",
 	"autoupdate": ".",
 	"autotag": ".",
-	"test": "linux/(amd64|arm64|riscv64)"
+	"test": "linux/(amd64|arm64)"
 }
