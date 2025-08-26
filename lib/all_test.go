@@ -73,7 +73,7 @@ func TestMain(m *testing.M) {
 	flag.BoolVar(&xtrc, "trc", false, "")
 	flag.DurationVar(&csmithTestTimeLimit, "csmith", 4*time.Hour, "")
 	flag.IntVar(&csmithTestCasesLimit, "csmithn", 4000, "")
-	oNoValgrind := flag.Bool("novalgrind", false, "")
+	oNoValgrind := flag.Bool("no-valgrind", false, "")
 	oRE := flag.String("re", "", "")
 
 	flag.Parse()
@@ -884,10 +884,6 @@ func shell2(timeout time.Duration, cmd string, args ...string) (out []byte, err 
 }
 
 func TestQuickJS(t *testing.T) {
-	if testing.Short() {
-		t.Skip("skipped: -short")
-	}
-
 	switch {
 	case target == "linux/arm64":
 		t.Skip("skipped: TODO support __int128")
@@ -919,12 +915,12 @@ func TestQuickJS(t *testing.T) {
 			return fmt.Errorf("FAIL err=%v", err)
 		}
 
-		if _, err := shell2(10*time.Minute, "sh", "-c", "make CC=qbecc qjs"); err != nil {
+		if _, err := shell2(10*time.Minute, "sh", "-c", "QBECCFLAGS=--keep-ssa make CC=qbecc qjs"); err != nil {
 			return fmt.Errorf("FAIL err=%v", err)
 		}
 
 		switch {
-		case valgrind != "":
+		case valgrind != "" && !testing.Short():
 			if _, err := shell2(30*time.Minute,
 				valgrind,
 				"--tool=memcheck",

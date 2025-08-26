@@ -1174,6 +1174,22 @@ func (c *ctx) builtinHugeVal(n *cc.PostfixExpression, mode mode, t cc.Type) (r a
 	return r
 }
 
+// int __builtin_constant_p (exp)
+func (c *ctx) builtinConstantP(n cc.ExpressionNode, mode mode, t cc.Type) (r any) {
+	ret := 0
+	if isConstExpr(n) {
+		ret = 1
+	}
+	switch mode {
+	case rvalue:
+		defer func() { r = c.convert(n, t, c.ast.Int, r) }()
+
+		return ret
+	default:
+		panic(todo("%v: %v %s", n.Position(), mode, cc.NodeSource(n)))
+	}
+}
+
 // PostfixExpression '(' ArgumentExpressionList ')'
 func (c *ctx) postfixExpressionCall(n *cc.PostfixExpression, mode mode, t cc.Type) (r any) {
 	if x, ok := unparen(n.PostfixExpression).(*cc.PrimaryExpression); ok {
@@ -1183,6 +1199,8 @@ func (c *ctx) postfixExpressionCall(n *cc.PostfixExpression, mode mode, t cc.Typ
 			switch nm {
 			case "alloca", "__builtin_alloca":
 				return c.builtinAlloca(n, mode, t)
+			case "__builtin_constant_p":
+				return c.builtinConstantP(n.ArgumentExpressionList.AssignmentExpression, mode, t)
 			case "__builtin_nanf":
 				return c.builtinNanf(n, mode, t)
 			case "__builtin_inff":

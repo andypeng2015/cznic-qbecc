@@ -416,7 +416,7 @@ func (c *ctx) directive(s string, args ...any) {
 		id = len(c.directives)
 		c.directives[s] = id
 	}
-	c.w("\tstorew %v, $__qbe_directive\n", id)
+	c.w("\tstorew %v, $__qbe_directive.%x\n", id, c.t.uid)
 }
 
 func (c *ctx) pos(n cc.Node) {
@@ -449,7 +449,7 @@ func (c *ctx) addString(s string) (r string) {
 		c.strings = map[string]string{}
 	}
 	if r = c.strings[s]; r == "" {
-		r = fmt.Sprintf("$\".ts.%d\"", c.id())
+		r = fmt.Sprintf("$\".ts.%x.%d\"", c.t.uid, c.id())
 		c.strings[s] = r
 	}
 	return r
@@ -602,7 +602,7 @@ func (t *Task) compileOne(in *compilerFile) bool {
 
 	c.emitComplits()
 	if len(c.directives) != 0 {
-		c.w("\ndata $__qbe_directive = { w 0 }\n")
+		c.w("\ndata $__qbe_directive.%x = { w 0 }\n", c.t.uid)
 	}
 	if t.dumpSSA {
 		fmt.Fprintf(os.Stderr, "# ==== SSA\n%s", c.buf.b.Bytes())

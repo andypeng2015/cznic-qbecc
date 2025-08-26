@@ -15,6 +15,7 @@ package qbecc // import "modernc.org/qbecc/lib"
 import (
 	_ "embed"
 	"fmt"
+	"hash/crc32"
 	"io"
 	"os"
 	"os/exec"
@@ -22,6 +23,7 @@ import (
 	"runtime"
 	"strings"
 
+	"github.com/google/uuid"
 	"modernc.org/cc/v4"
 	"modernc.org/opt"
 )
@@ -149,8 +151,9 @@ type Task struct {
 	ssaHeader      string   // --ssa-header=<string>, injected into SSA
 	std            string   // -std
 	target         string   // --target=<string>, QBE target string, like amd64_sysv.
-	unsignedEnums  bool     // --unsigned-enums
-	w              bool     // --w
+	uid            uint32
+	unsignedEnums  bool // --unsigned-enums
+	w              bool // --w
 }
 
 // NewTask returns a newly created Task. args[0] is the command name. For example
@@ -168,12 +171,14 @@ func NewTask(options *Options, args ...string) (r *Task, err error) {
 		return nil, err
 	}
 
+	uid := uuid.New()
 	return &Task{
 		args:    args,
 		cc:      gcc,
 		goarch:  goarch,
 		goos:    goos,
 		options: options,
+		uid:     crc32.ChecksumIEEE(uid[:]),
 	}, nil
 }
 

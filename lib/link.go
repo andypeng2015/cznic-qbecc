@@ -189,7 +189,7 @@ func (l *linkerObject) goabi0(w io.Writer, ssa []byte, nm string, externs map[st
 	for _, v := range a {
 		// storew 0, $__qbe_directive
 		switch f := strings.Fields(v); {
-		case len(f) == 3 && f[0] == "storew" && f[2] == "$__qbe_directive":
+		case len(f) == 3 && f[0] == "storew" && strings.HasPrefix(f[2], "$__qbe_directive"):
 			// nop
 		default:
 			a[wi] = v

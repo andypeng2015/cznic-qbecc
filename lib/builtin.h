@@ -214,10 +214,6 @@ void __builtin_exit(int status);
 void __builtin_free(void *ptr);
 void __buitin_abort(void);
 
-#ifndef __builtin_constant_p
-#define __builtin_constant_p(x) (1)
-#endif
-
 #ifndef __builtin_prefetch
 #define __builtin_prefetch(e, ...) ({ __auto_type _e = (e); })
 #endif
