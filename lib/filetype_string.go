@@ -11,15 +11,17 @@ func _() {
 	_ = x[fileInvalid-0]
 	_ = x[fileC-1]
 	_ = x[fileELF-2]
-	_ = x[fileH-3]
-	_ = x[fileHostAsm-4]
-	_ = x[fileLib-5]
-	_ = x[fileQbeSSA-6]
+	_ = x[fileGo-3]
+	_ = x[fileGoAsm-4]
+	_ = x[fileH-5]
+	_ = x[fileHostAsm-6]
+	_ = x[fileLib-7]
+	_ = x[fileQbeSSA-8]
 }
 
-const _fileType_name = "fileInvalidfileCfileELFfileHfileHostAsmfileLibfileQbeSSA"
+const _fileType_name = "fileInvalidfileCfileELFfileGofileGoAsmfileHfileHostAsmfileLibfileQbeSSA"
 
-var _fileType_index = [...]uint8{0, 11, 16, 23, 28, 39, 46, 56}
+var _fileType_index = [...]uint8{0, 11, 16, 23, 29, 38, 43, 54, 61, 71}
 
 func (i fileType) String() string {
 	if i < 0 || i >= fileType(len(_fileType_index)-1) {

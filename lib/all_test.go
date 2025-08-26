@@ -22,6 +22,8 @@ import (
 	"time"
 
 	"modernc.org/ccorpus2"
+	"modernc.org/fileutil"
+	"modernc.org/fileutil/ccgo"
 )
 
 const (
@@ -29,23 +31,24 @@ const (
 	gccBinTO   = 60 * time.Second
 	gccTO      = 40 * time.Second
 	goTO       = 4 * gccBinTO
+	makeTO     = 10 * time.Minute
 	valgrindTO = 10 * gccTO
 )
 
 var (
-	csmithTestLimit int
-	csmithTimeLimit time.Duration
-	dbg             bool
-	debugInfo       bool
-	disableVet      bool
-	dumpSSA         bool
-	extendedErrors  bool
-	keep            bool
-	re              *regexp.Regexp
-	skipGoABI0      bool
-	trcOutput       bool
-	valgrind        string
-	xtrc            bool
+	csmithTestCasesLimit int
+	csmithTestTimeLimit  time.Duration
+	dbg                  bool
+	debugInfo            bool
+	disableVet           bool
+	dumpSSA              bool
+	extendedErrors       bool
+	keep                 bool
+	re                   *regexp.Regexp
+	skipGoABI0           bool
+	trcOutput            bool
+	valgrind             string
+	xtrc                 bool
 
 	enableGoABI0 = map[string]bool{
 		"linux/amd64": true,
@@ -68,8 +71,8 @@ func TestMain(m *testing.M) {
 	flag.BoolVar(&skipGoABI0, "skipgoabi0", !enableGoABI0[target], "")
 	flag.BoolVar(&trcOutput, "trco", false, "")
 	flag.BoolVar(&xtrc, "trc", false, "")
-	flag.DurationVar(&csmithTimeLimit, "csmith", 4*time.Hour, "")
-	flag.IntVar(&csmithTestLimit, "csmithn", 4000, "")
+	flag.DurationVar(&csmithTestTimeLimit, "csmith", 4*time.Hour, "")
+	flag.IntVar(&csmithTestCasesLimit, "csmithn", 4000, "")
 	flag.Parse()
 	if s := *oRE; s != "" {
 		re = regexp.MustCompile(s)
@@ -539,8 +542,8 @@ func TestCSmith(t *testing.T) {
 	t0 := time.Now()
 	fixedBugs := csmithFixedBugs
 	var stop atomic.Bool
-	for id := 0; !stop.Load() && id < csmithTestLimit; id++ {
-		if time.Since(t0) > csmithTimeLimit {
+	for id := 0; !stop.Load() && id < csmithTestCasesLimit; id++ {
+		if time.Since(t0) > csmithTestTimeLimit {
 			break
 		}
 
@@ -798,3 +801,75 @@ func execCSmith(t *testing.T, p *parallelTest, dir, csmithBin, csmithArgs string
 	p.passed.Add(1)
 	return nil
 }
+
+var installOnce sync.Once
+
+func install() error {
+	if out, err := shell(goTO, "go", "install", "-v", ".."); err != nil {
+		return fmt.Errorf("FAIL err=%v out=%s", err, out)
+	}
+
+	return nil
+}
+
+func TestZlib(t *testing.T) {
+	//TODO +Go ABI0 test
+	const destDir = "tmp"
+	os.RemoveAll(destDir)
+	if err := os.Mkdir(destDir, 0770); err != nil {
+		t.Fatal(err)
+	}
+
+	if !keep {
+		defer os.RemoveAll(destDir)
+	}
+
+	dir := filepath.Join(destDir, "zlib")
+	if _, _, err := fileutil.CopyDir(ccorpus2.FS, dir, "assets/github.com/madler/zlib", nil); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := os.Chmod(filepath.Join(dir, "configure"), 0755); err != nil {
+		t.Fatal(err)
+	}
+
+	for _, v := range []string{
+		"Makefile",
+		"configure.log",
+		"zconf.h",
+		"zlib.pc",
+	} {
+		if err := os.Chmod(filepath.Join(dir, v), 0660); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	installOnce.Do(func() {
+		if err := install(); err != nil {
+			t.Fatal(err)
+		}
+	})
+
+	if err := ccgo.InDir(dir, func() error {
+		out, err := shell(makeTO, "sh", "-c", "CC=qbecc ./configure --static --64 && make test")
+		if err != nil {
+			return fmt.Errorf("FAIL err=%v out=%s", err, out)
+		}
+
+		if s := string(out); !strings.Contains(s, "*** zlib test OK ***") || !strings.Contains(s, "*** zlib 64-bit test OK ***") {
+			return fmt.Errorf("FAIL out=%s", out)
+		}
+
+		t.Logf("%s", out)
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+}
+
+//TODO func TestQuickJS(t *testing.T) {
+//TODO 	if testing.Short() {
+//TODO 		t.Skip("skipped: -short")
+//TODO 	}
+//TODO }

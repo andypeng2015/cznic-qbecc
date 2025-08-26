@@ -5,7 +5,8 @@ go 1.23.0
 require (
 	modernc.org/ace v1.1.0
 	modernc.org/cc/v4 v4.26.4
-	modernc.org/ccorpus2 v1.5.2
+	modernc.org/ccorpus2 v1.5.4
+	modernc.org/fileutil v1.3.15
 	modernc.org/gc/v3 v3.1.0
 	modernc.org/libqbe v0.3.20
 	modernc.org/opt v0.1.4

@@ -35,6 +35,8 @@ const (
 
 	fileC       // .c
 	fileELF     // a.out, ...
+	fileGo      // .go
+	fileGoAsm   // .s for go(1)
 	fileH       // .h
 	fileHostAsm // .s for as(1)
 	fileLib     // .o, .so

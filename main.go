@@ -26,7 +26,7 @@
 //
 // This target passes some tests, but still needs some major changes.
 //
-// # Compiler flags: CC compatible
+// # CC compatible flags
 //
 // These flags are recognized. Some are passed to the host C compiler for
 // configuration. Some are used by QBECC, and many others are ignored. Passing
@@ -146,7 +146,7 @@
 //
 // Inhibit all warning messages.
 //
-// # Compiler flags: QBECC specific
+// # QBECC specific flags
 //
 // These flags are used only by QBECC.
 //
