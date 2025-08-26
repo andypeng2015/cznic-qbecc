@@ -6,6 +6,7 @@ package qbecc // import "modernc.org/qbecc/lib"
 
 import (
 	"fmt"
+	"path/filepath"
 	"sort"
 	"strings"
 
@@ -102,6 +103,10 @@ type staticVar struct {
 	name string
 }
 
+func (n *staticVar) String() string {
+	return fmt.Sprintf("%v: %T@%p %s %s", n.d.Position(), n, n, n.d.Name(), n.name)
+}
+
 func shortName(prefix, nm string, id int) (r string) {
 	var suffix string
 	if id >= 0 {
@@ -135,6 +140,18 @@ func (v *variables) register(n cc.Node, f *fnCtx, c *ctx, inlineLevel int) {
 	case nil:
 		return
 	case *cc.Declarator:
+		// trc("%v: %s (REG renameStatic[%s]=%s k=%v link=%v base=%s)", x.Position(), x.Name(), x.Name(), c.renameStatic[x.Name()], x.Type().Kind(), x.Linkage(), c.file.base)
+		defer func() {
+			if sv, ok := m[x].(*staticVar); ok {
+				if s := c.renameStatic[x.Name()]; s != "" {
+					sv.name = s
+				}
+			}
+			// if x != nil {
+			// 	trc("%v: %s->%v (REG defer ctx=%p)", x.Position(), x.Name(), m[x], c)
+			// }
+		}()
+
 		if x == nil || m[x] != nil {
 			return
 		}
@@ -148,6 +165,11 @@ func (v *variables) register(n cc.Node, f *fnCtx, c *ctx, inlineLevel int) {
 		k := dt.Kind()
 		switch x.StorageDuration() {
 		case cc.Static:
+			if k == cc.Function && x.Linkage() == cc.Internal && filepath.Base(x.Position().Filename) == c.file.base {
+				c.renameStatic[x.Name()] = fmt.Sprintf("$%q", c.rename(x.Name())+fmt.Sprintf("_%x", c.t.uid))
+				//trc("renameStatic[%s]=%s (REG)", x.Name(), fmt.Sprintf("$%q", c.renameStatic[x.Name()]))
+			}
+
 			switch sc := x.ResolvedIn(); sc {
 			case nil:
 				if strings.HasPrefix(x.Name(), "__builtin_") {
@@ -237,10 +259,6 @@ func (c *ctx) rename(s string) (r string) {
 	}
 
 	return "__qbe__" + s
-}
-
-func (n *staticVar) String() string {
-	return fmt.Sprintf("%v: %T %s %s", n.d.Position(), n, n.d.Name(), n.name)
 }
 
 type breakContinueCtx struct {

@@ -115,18 +115,19 @@ func (o *Options) setDefaults() (r *Options, err error) {
 type Task struct {
 	args          []string // from NewTask
 	cfg           *cc.Config
+	cfgArgs       []string
 	compilerFiles []*compilerFile
 	errs          errList
 	linkerObjects []*linkerObject
 	options       *Options // from NewTask
 	parallel      *parallel
+	uid           uint32
 	wordSize      int64  // 32b: 4, 64b: 8
 	wordTag       string // 32b: "w", 64b: "l"
 
-	ansi           bool   // -ansi
-	c              bool   // -c, compile or assemble the source files, but do not link.
-	cc             string // --cc=<string>, C compiler to use for linking.
-	cfgArgs        []string
+	ansi           bool     // -ansi
+	c              bool     // -c, compile or assemble the source files, but do not link.
+	cc             string   // --cc=<string>, C compiler to use for linking.
 	dbgKeepHostAsm bool     // --dbg-keep-host-asm
 	dumpSSA        bool     // --dump-ssa
 	fnoAsm         bool     // -fno-asm
@@ -151,9 +152,8 @@ type Task struct {
 	ssaHeader      string   // --ssa-header=<string>, injected into SSA
 	std            string   // -std
 	target         string   // --target=<string>, QBE target string, like amd64_sysv.
-	uid            uint32
-	unsignedEnums  bool // --unsigned-enums
-	w              bool // --w
+	unsignedEnums  bool     // --unsigned-enums
+	w              bool     // --w
 }
 
 // NewTask returns a newly created Task. args[0] is the command name. For example

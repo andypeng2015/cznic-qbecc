@@ -83,8 +83,9 @@ import (
 
 // Compiler input.
 type compilerFile struct {
-	inType  fileType
+	base    string // from 'name'
 	in      []byte // nil: read from disk
+	inType  fileType
 	name    string
 	out     any // string: disk file name
 	outType fileType
@@ -110,6 +111,7 @@ type ctx struct {
 	fn               *fnCtx
 	inlineFns        map[*cc.Declarator]*cc.FunctionDefinition
 	nextID           int
+	renameStatic     map[string]string
 	strings          map[string]string // value: name
 	t                *Task
 	typeID2Name      map[string]string // id: name
@@ -126,18 +128,20 @@ type ctx struct {
 }
 
 func (t *Task) newCtx(ast *cc.AST, file *compilerFile) (r *ctx) {
+	file.base = filepath.Base(file.name)
 	r = &ctx{
-		ast:         ast,
-		directives:  map[string]int{},
-		file:        file,
-		files:       map[string]int{},
-		inlineFns:   map[*cc.Declarator]*cc.FunctionDefinition{},
-		t:           t,
-		typeID2Name: map[string]string{},
-		typesByID:   map[string]*qtype{},
-		typesByName: map[string]*qtype{},
-		wordSize:    t.wordSize,
-		wordTag:     t.wordTag,
+		ast:          ast,
+		directives:   map[string]int{},
+		file:         file,
+		files:        map[string]int{},
+		inlineFns:    map[*cc.Declarator]*cc.FunctionDefinition{},
+		renameStatic: map[string]string{},
+		t:            t,
+		typeID2Name:  map[string]string{},
+		typesByID:    map[string]*qtype{},
+		typesByName:  map[string]*qtype{},
+		wordSize:     t.wordSize,
+		wordTag:      t.wordTag,
 	}
 	for _, v := range ast.Scope.Nodes {
 		for _, w := range v {

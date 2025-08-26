@@ -47,7 +47,7 @@ func origin(skip int) string {
 			}
 		}
 	}
-	return fmt.Sprintf("%8s:%4d:%25s", filepath.Base(fn), fl, fns)
+	return fmt.Sprintf("%8s:%4d:%50s", filepath.Base(fn), fl, fns)
 }
 
 // todo prints and return caller's position and an optional message tagged with TODO. Output goes to stderr.

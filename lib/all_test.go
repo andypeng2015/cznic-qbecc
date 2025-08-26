@@ -915,7 +915,7 @@ func TestQuickJS(t *testing.T) {
 			return fmt.Errorf("FAIL err=%v", err)
 		}
 
-		if _, err := shell2(10*time.Minute, "sh", "-c", "QBECCFLAGS=--keep-ssa make CC=qbecc qjs"); err != nil {
+		if _, err := shell2(10*time.Minute, "sh", "-c", "QBECCFLAGS=--keep-ssa,--extended-errors make CC=qbecc qjs"); err != nil {
 			return fmt.Errorf("FAIL err=%v", err)
 		}
 
