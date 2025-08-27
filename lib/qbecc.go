@@ -147,6 +147,7 @@ type Task struct {
 	optO           string   // -O
 	optS           bool     // -S, stop after the stage of compilation proper; do not assemble.
 	optU           []string // -U
+	packageName    string   // --package-name
 	pedantic       bool     // -pedantic
 	shared         bool     // -shared
 	ssaHeader      string   // --ssa-header=<string>, injected into SSA
@@ -173,12 +174,13 @@ func NewTask(options *Options, args ...string) (r *Task, err error) {
 
 	uid := uuid.New()
 	return &Task{
-		args:    args,
-		cc:      gcc,
-		goarch:  goarch,
-		goos:    goos,
-		options: options,
-		uid:     crc32.ChecksumIEEE(uid[:]),
+		args:        args,
+		cc:          gcc,
+		goarch:      goarch,
+		goos:        goos,
+		options:     options,
+		packageName: "main",
+		uid:         crc32.ChecksumIEEE(uid[:]),
 	}, nil
 }
 
@@ -207,6 +209,7 @@ func (t *Task) Main() (err error) {
 	set.Arg("-goarch", false, func(opt, arg string) error { t.goarch = arg; return nil })
 	set.Arg("-goos", false, func(opt, arg string) error { t.goos = arg; return nil })
 	set.Arg("o", false, func(opt, arg string) error { t.o = arg; return nil })
+	set.Arg("-package-name", false, func(opt, arg string) error { t.packageName = arg; return nil })
 	set.Arg("std", true, func(arg, val string) error { t.std = fmt.Sprintf("%s=%s", arg, val); return nil })
 	// set.Arg("-positions", false, func(opt, arg string) error {
 	// 	switch arg {

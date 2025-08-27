@@ -405,13 +405,6 @@ func testExec2(t *testing.T, p *parallelTest, suite, testNm, fn, sid, fsName str
 		return err
 	}
 
-	mainGo := filepath.Join(dir, fmt.Sprintf("%s.go", base))
-	if err := task.saveGoPrototypes(mainGo, mainGoPrototypeProlog); err != nil {
-		t.Logf("GO COMPILE FAIL: %s\nerr=%v", fsName, err)
-		p.failed.Add(1)
-		return err
-	}
-
 	if !disableVet {
 		goOut, err := shell(goTO, "go", "vet", "./"+dir)
 		if err != nil {
@@ -898,13 +891,6 @@ func execCSmith(t *testing.T, p *parallelTest, dir, csmithBin, csmithArgs string
 	}
 
 	if err = task.Main(); err != nil {
-		err = fmt.Errorf("GO COMPILE FAIL: args=%s", csmithArgs)
-		p.failed.Add(1)
-		return err
-	}
-
-	mainGo := filepath.Join(dir, "main.go")
-	if err := task.saveGoPrototypes(mainGo, mainGoPrototypeProlog); err != nil {
 		err = fmt.Errorf("GO COMPILE FAIL: args=%s", csmithArgs)
 		p.failed.Add(1)
 		return err

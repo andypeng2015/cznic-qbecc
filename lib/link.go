@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 	"sort"
 	"strings"
 	"sync"
@@ -18,20 +19,6 @@ import (
 	"modernc.org/gc/v3"
 	"modernc.org/libqbe"
 	"modernc.org/qbecc/lib/internal/parser"
-)
-
-const (
-	mainGoPrototypeProlog = `package main
-
-import (
-	"modernc.org/libc"
-)
-
-func main() {
-	libc.Start(__qbe_main)
-}
-
-`
 )
 
 var (
@@ -358,9 +345,20 @@ func (t *Task) linkGoABI0() {
 		panic(todo(""))
 	}
 
-	fn := t.o
-	if fn == "" {
-		fn = "a.s"
+	asmFn := t.o
+	var goFn string
+	if asmFn == "" {
+		asmFn = "a.s"
+	}
+	switch ext := filepath.Ext(asmFn); ext {
+	case ".s":
+		goFn = asmFn[:len(asmFn)-len(ext)] + ".go"
+	case ".go":
+		goFn = asmFn
+		asmFn = goFn[:len(goFn)-len(ext)] + ".s"
+	default:
+		goFn = asmFn + ".go"
+		asmFn += ".s"
 	}
 	externs := map[string]*linkerObject{} // cname: defined in
 	for _, lo := range t.linkerObjects {
@@ -394,15 +392,18 @@ func (t *Task) linkGoABI0() {
 		}
 	}
 
-	f, err := os.Create(fn)
+	if dir, _ := filepath.Split(goFn); dir != "" {
+		os.MkdirAll(dir, 0770)
+	}
+	f, err := os.Create(asmFn)
 	if err != nil {
-		t.err(fileNode(fn), "%v", err)
+		t.err(fileNode(asmFn), "%v", err)
 		return
 	}
 
 	defer func() {
 		if err := f.Close(); err != nil {
-			t.err(fileNode(fn), "%v", err)
+			t.err(fileNode(asmFn), "%v", err)
 		}
 	}()
 
@@ -410,7 +411,7 @@ func (t *Task) linkGoABI0() {
 
 	defer func() {
 		if err := w.Flush(); err != nil {
-			t.err(fileNode(fn), "%v", err)
+			t.err(fileNode(asmFn), "%v", err)
 		}
 	}()
 
@@ -426,6 +427,9 @@ func (t *Task) linkGoABI0() {
 		default:
 			panic(todo("", cf.outType))
 		}
+	}
+	if err := t.saveGoPrototypes(goFn, ""); err != nil {
+		t.err(fileNode(goFn), "%v", err)
 	}
 }
 
@@ -502,6 +506,16 @@ func loadPackage(importPath string) (pkg *gc.Package, err error) {
 }
 
 func (task *Task) goPrototypes(prolog string) (b *bytes.Buffer, err error) {
+	if prolog == "" {
+		prolog = fmt.Sprintf(`package %s
+
+import (
+	"modernc.org/libc"
+)
+
+`, task.packageName)
+	}
+	hasMain := false
 	b = bytes.NewBuffer([]byte(prolog))
 	for _, v := range task.linkerObjects {
 		var a []string
@@ -510,6 +524,7 @@ func (task *Task) goPrototypes(prolog string) (b *bytes.Buffer, err error) {
 		}
 		sort.Strings(a)
 		for _, k := range a {
+			fmt.Fprintf(b, "//go:noescape\n")
 			in := v.signatures[k]
 			out := in[len(in)-1]
 			in = in[:len(in)-1]
@@ -521,6 +536,7 @@ func (task *Task) goPrototypes(prolog string) (b *bytes.Buffer, err error) {
 			switch k {
 			case "main":
 				fmt.Fprintf(b, "func __qbe_main(%s) int32", strings.Join(in, ", "))
+				hasMain = true
 			default:
 				fmt.Fprintf(b, "func %s%s(%s)", prefix, unquote(k), strings.Join(in, ", "))
 				if out != "" {
@@ -529,6 +545,14 @@ func (task *Task) goPrototypes(prolog string) (b *bytes.Buffer, err error) {
 			}
 			fmt.Fprintf(b, "\n")
 		}
+	}
+
+	if hasMain {
+		fmt.Fprintf(b, `
+func main() {
+	libc.Start(__qbe_main)
+}
+`)
 	}
 	return b, nil
 }

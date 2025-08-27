@@ -179,6 +179,10 @@
 // Preserve the IR in the object/executable files so they can be later used
 // with --goabi0.
 //
+// # --package-name <string>: Set Go package name
+//
+// Set the Go package name when linking using --goabi0. Defaults to "main".
+//
 // # --ssa-header <string>: Set SSA header
 //
 // The string is injected into the SSA verbatim.
