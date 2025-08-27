@@ -545,7 +545,7 @@ func TestQuickJS(t *testing.T) {
 	})
 
 	if err := ccgo.InDir(dir, func() error {
-		if _, err := shell2(time.Minute, "sed", "-i", `s/DIRECT_DISPATCH \+1/DIRECT_DISPATCH 0/`, "quickjs.c"); err != nil {
+		if _, err := shell2(time.Minute, "sed", "-i", "-e", `s/DIRECT_DISPATCH \+1/DIRECT_DISPATCH 0/`, "-e", `s/#define CONFIG_STACK_CHECK/#define NO_CONFIG_STACK_CHECK/`, "quickjs.c"); err != nil {
 			return fmt.Errorf("FAIL err=%v", err)
 		}
 
@@ -649,7 +649,7 @@ func TestCSmith(t *testing.T) {
 	switch {
 	case testing.Short():
 		t.Skip("skipped: -short")
-	case target  == "linux/amd64":
+	case target == "linux/amd64":
 		// ok
 	default:
 		t.Skipf("skipped: -not supported on %s", target)
