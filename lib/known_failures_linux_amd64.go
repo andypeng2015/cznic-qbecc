@@ -521,7 +521,6 @@ var blacklist = map[string]struct{}{
 	"whitespace.c":  {}, // puts particular nonnegative return value is not POSIX-defined.
 
 	//TODO
-	"conversion.c": {}, // dtoui fails
-	"pr34456.c":    {}, // rework func ptrs
-	"qsort.c":      {}, // rework func ptrs
+	"pr34456.c": {}, // rework func ptrs
+	"qsort.c":   {}, // rework func ptrs
 }

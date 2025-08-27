@@ -262,6 +262,9 @@ func (t *Task) Main() (err error) {
 		case ".c":
 			t.compilerFiles = append(t.compilerFiles, &compilerFile{name: arg, inType: fileC})
 			return nil
+		case ".ssa":
+			t.compilerFiles = append(t.compilerFiles, &compilerFile{name: arg, inType: fileQbeSSA})
+			return nil
 		case "":
 			fallthrough
 		default:

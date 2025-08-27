@@ -672,6 +672,21 @@ func (t *Task) compile() (ok bool) {
 					fail.Store(true)
 				}
 			})
+		case fileQbeSSA:
+			b, err := os.ReadFile(v.name)
+			if err != nil {
+				t.err(fileNode(v.name), "%v", err)
+				fail.Store(true)
+				return false
+			}
+
+			c := &ctx{file: v}
+			c.b.Write(b)
+			if err := t.asmFile(v.name, c); err != nil {
+				t.err(fileNode(v.name), "%v", err)
+				fail.Store(true)
+				return false
+			}
 		case fileELF:
 			if t.optE {
 				break
@@ -923,7 +938,7 @@ func (t *Task) recover(fail *atomic.Bool) {
 
 func stripExtCH(s string) (r string) {
 	switch ext := filepath.Ext(s); ext {
-	case ".c", ".h":
+	case ".c", ".h", ".ssa":
 		return s[:len(s)-len(ext)]
 	}
 
