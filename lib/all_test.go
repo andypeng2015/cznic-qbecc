@@ -441,372 +441,6 @@ func testExec2(t *testing.T, p *parallelTest, suite, testNm, fn, sid, fsName str
 	return nil
 }
 
-var csmithFixedBugs = []string{
-	// ccgo/v4
-	"--bitfields --max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid -s 1110506964",
-	"--bitfields --max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid -s 1338573550",
-	"--bitfields --max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid -s 1416441494",
-	"--bitfields --max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid -s 15739796933983044010",
-	"--bitfields --max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid -s 169375684",
-	"--bitfields --max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid -s 1833258637",
-	"--bitfields --max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid -s 1885311141",
-	"--bitfields --max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid -s 2205128324",
-	"--bitfields --max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid -s 2273393378",
-	"--bitfields --max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid -s 241244373",
-	"--bitfields --max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid -s 2517344771",
-	"--bitfields --max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid -s 2648215054",
-	"--bitfields --max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid -s 2876930815",
-	"--bitfields --max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid -s 2877850218",
-	"--bitfields --max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid -s 2949258094",
-	"--bitfields --max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid -s 3043990076",
-	"--bitfields --max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid -s 3100949894",
-	"--bitfields --max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid -s 3126091077",
-	"--bitfields --max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid -s 3130410542",
-	"--bitfields --max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid -s 3329111231",
-	"--bitfields --max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid -s 3363122597",
-	"--bitfields --max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid -s 3365074920",
-	"--bitfields --max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid -s 3578720023",
-	"--bitfields --max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid -s 3645367888",
-	"--bitfields --max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid -s 3919255949",
-	"--bitfields --max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid -s 3980073540",
-	"--bitfields --max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid -s 4058772172",
-	"--bitfields --max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid -s 4101947480",
-	"--bitfields --max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid -s 4130344133",
-	"--bitfields --max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid -s 4146870674",
-	"--bitfields --max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid -s 424465590",
-	"--bitfields --max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid -s 517639208",
-	"--bitfields --max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid -s 56498550",
-	"--bitfields --max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid -s 890611563",
-	"--bitfields --max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid -s 963985971",
-	"--bitfields --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid --max-nested-struct-level 10 -s 1236173074",
-	"--bitfields --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid --max-nested-struct-level 10 -s 1906742816",
-	"--bitfields --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid --max-nested-struct-level 10 -s 3629008936",
-	"--bitfields --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid --max-nested-struct-level 10 -s 612971101",
-	"--max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid --bitfields -s 1701143130",
-	"--max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid --bitfields -s 1714958724",
-	"--max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid --bitfields -s 20004725738999789",
-	"--max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid --bitfields -s 3088696074888013",
-	"--max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid --bitfields -s 3654957324",
-	"--max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid --bitfields -s 8032246412188002",
-	"--no-bitfields --max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid -s 1302111308",
-	"--no-bitfields --max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid -s 3285852464",
-	"--no-bitfields --max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid -s 3609090094",
-	"--no-bitfields --max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid -s 3720922579",
-	"--no-bitfields --max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid -s 4263172072",
-	"--no-bitfields --max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid -s 572192313",
-
-	// qbecc
-	"--max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid -s 15024275419590464623",
-	"--max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid -s 16158483724416576105",
-	"--max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid -s 5230333844509866022",
-	"--max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid -s 5230333844509866022",
-	"--max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid -s 92087308333874441",
-}
-
-func TestCSmith(t *testing.T) {
-	t.Logf("using C compiler at %s", gcc)
-	t.Logf("valgrind: %s", valgrind)
-	if testing.Short() {
-		t.Skip("skipped: -short")
-	}
-
-	switch target {
-	case "linux/amd64":
-		// ok
-	default:
-		t.Skipf("skipped: -not supported on %s", target)
-	}
-
-	csmithBin, err := exec.LookPath("csmith")
-	if err != nil {
-		t.Skip("csmith not found in $PATH")
-	}
-
-	p := newParalelTest(-1)
-
-	const destDir = "tmp"
-	os.RemoveAll(destDir)
-	if err := os.Mkdir(destDir, 0770); err != nil {
-		t.Fatal(err)
-	}
-
-	if !keep {
-		defer os.RemoveAll(destDir)
-	}
-
-	csmithDefaultArgs := strings.Join([]string{
-		"--max-nested-struct-level", "10", // --max-nested-struct-level <num>: limit maximum nested level of structs to <num>(default 0). Only works in the exhaustive mode.
-		"--no-const-pointers",    // --const-pointers | --no-const-pointers: enable | disable const pointers (enabled by default).
-		"--no-consts",            // --consts | --no-consts: enable | disable const qualifier (enabled by default).
-		"--no-packed-struct",     // --packed-struct | --no-packed-struct: enable | disable packed structs by adding #pragma pack(1) before struct definition (disabled by default).
-		"--no-volatile-pointers", // --volatile-pointers | --no-volatile-pointers: enable | disable volatile pointers (enabled by default).
-		"--no-volatiles",         // --volatiles | --no-volatiles: enable | disable volatiles (enabled by default).
-		"--paranoid",             // --paranoid | --no-paranoid: enable | disable pointer-related assertions (disabled by default).
-	}, " ")
-
-	t0 := time.Now()
-	fixedBugs := csmithFixedBugs
-	var stop atomic.Bool
-	for id := 0; !stop.Load() && id < csmithTestCasesLimit; id++ {
-		if time.Since(t0) > csmithTestTimeLimit {
-			break
-		}
-
-		hasSeed := false
-		var csmithArgs string
-		switch {
-		case len(fixedBugs) != 0:
-			csmithArgs = fixedBugs[0]
-			fixedBugs = fixedBugs[1:]
-			hasSeed = true
-		default:
-			csmithArgs = csmithDefaultArgs
-		}
-
-		if re != nil {
-			if !re.MatchString(csmithArgs) {
-				continue
-			}
-
-			stop.Store(true) // single shot, eg. -re 1110506964 to run the fixed bugs '... -s 1110506964'
-		}
-
-		func(id int) {
-			p.exec(func() (err error) {
-				dir := filepath.Join(destDir, fmt.Sprintf("csmith%v", id))
-				if err := os.MkdirAll(dir, 0770); err != nil {
-					t.Fatal(err)
-				}
-
-				if !keep {
-					defer os.RemoveAll(dir)
-				}
-				if err = execCSmith(t, p, dir, csmithBin, csmithArgs, hasSeed, fmt.Sprintf("%06d", id)); err != nil {
-					stop.Store(true)
-				}
-				return err
-			})
-		}(id)
-	}
-	for _, v := range p.wait() {
-		t.Error(v)
-	}
-	t.Logf("files=%v gcc fails=%v skipped=%v failed=%v passed=%v",
-		p.files.Load(), p.gccFails.Load(), p.skipped.Load(), p.failed.Load(), p.passed.Load())
-}
-
-var (
-	seed = []byte("* Seed:")
-)
-
-func execCSmith(t *testing.T, p *parallelTest, dir, csmithBin, csmithArgs string, hasSeed bool, sid string) (err error) {
-	if dbg {
-		trc("%s: run csmith", time.Now().Format(time.DateTime))
-	}
-	csOut, err := exec.Command(csmithBin, strings.Split(csmithArgs, " ")...).Output()
-	if err != nil {
-		p.gccFails.Add(1)
-		return fmt.Errorf("csmith: %s", err)
-	}
-
-	if !hasSeed {
-		x := bytes.Index(csOut, seed)
-		b := csOut[x+len(seed):]
-		x = bytes.IndexByte(b, '\n')
-		csmithArgs += " -s " + strings.TrimSpace(string(b[:x])) + " #"
-	}
-
-	if dbg {
-		trc("%s: write main.c", time.Now().Format(time.DateTime))
-	}
-	cfile := filepath.Join(dir, "main.c")
-	b := []byte("//go:build ingore\n\n")
-	if err := os.WriteFile(cfile, append(b, csOut...), 0660); err != nil {
-		p.gccFails.Add(1)
-		return fmt.Errorf("os.WriteFile: %s", err)
-	}
-
-	if dbg {
-		trc("%s: run gcc", time.Now().Format(time.DateTime))
-	}
-	gccBin := binPath(filepath.Join(dir, "gcc.out"))
-	csp := fmt.Sprintf("-I%s", filepath.FromSlash("/usr/include/csmith"))
-	if s := os.Getenv("CSMITH_PATH"); s != "" {
-		csp = fmt.Sprintf("-I%s", s)
-	}
-	args := []string{gcc, cfile, csp, "-O0", "-o", gccBin, "-lm", "-lpthread"}
-	if _, err = shell(gccTO, args[0], args[1:]...); err != nil {
-		p.gccFails.Add(1)
-		return nil
-	}
-
-	if dbg {
-		trc("%s: run gcc bin", time.Now().Format(time.DateTime))
-	}
-	gccBinOut, err := shell(gccBinTO, gccBin)
-	if err != nil {
-		p.gccFails.Add(1)
-		return nil
-	}
-
-	if valgrind != "" {
-		if _, err := shell(valgrindTO, valgrind,
-			"--tool=memcheck",
-			"--leak-check=no",
-			"--track-origins=yes",
-			"--error-exitcode=1",
-			"--num-callers=20",
-			//"--verbose",
-			"--track-fds=yes",
-			gccBin,
-		); err != nil {
-			p.gccFails.Add(1)
-			return nil
-		}
-	}
-
-	qbeccBin := binPath(filepath.Join(dir, "qbecc.out"))
-	args = []string{
-		os.Args[0],
-		"-o", qbeccBin,
-		"--keep-ssa",
-		cfile,
-		csp,
-		"-lm",
-		//TODO "-lpthread",
-	}
-	task, err := NewTask(&Options{
-		Stdout:     io.Discard,
-		Stderr:     io.Discard,
-		GOMAXPROCS: 1, // Test is already parallel
-	}, args...)
-	if err != nil {
-		err = fmt.Errorf("C COMPILE FAIL: args=%s err=%v", csmithArgs, err)
-		p.failed.Add(1)
-		return err
-	}
-
-	if dbg {
-		trc("%s: run qbecc", time.Now().Format(time.DateTime))
-	}
-	if err = task.Main(); err != nil {
-		err = fmt.Errorf("C COMPILE FAIL: args=%s err=%v", csmithArgs, err)
-		p.failed.Add(1)
-		return err
-	}
-
-	if dbg {
-		trc("%s: run qbecc bin", time.Now().Format(time.DateTime))
-	}
-	qbeccBinOut, err := shell(gccBinTO, qbeccBin)
-	if err != nil {
-		err = fmt.Errorf("C EXEC FAIL: args=%s err=%v", csmithArgs, err)
-		p.failed.Add(1)
-		return err
-	}
-
-	if !bytes.Equal(gccBinOut, qbeccBinOut) {
-		err = fmt.Errorf("C EQUAL FAIL: args=%s", csmithArgs)
-		p.failed.Add(1)
-		return err
-	}
-
-	if valgrind != "" {
-		valgrindOut, err := shell(valgrindTO, valgrind,
-			"--tool=memcheck",
-			"--leak-check=no",
-			"--track-origins=yes",
-			"--error-exitcode=1",
-			"--num-callers=20",
-			//"--verbose",
-			"--track-fds=yes",
-			qbeccBin,
-		)
-		if err != nil {
-			t.Logf("VALGRIND FAIL: %s", csmithArgs)
-			p.failed.Add(1)
-			return fmt.Errorf("err=%v out=%s", err, valgrindOut)
-		}
-	}
-
-	if skipGoABI0 {
-		if xtrc {
-			trc("%s: %s %s", sid, dir, csmithArgs)
-		}
-		p.passed.Add(1)
-		return nil
-	}
-
-	if dbg {
-		trc("%s: run qbecc --goabi0", time.Now().Format(time.DateTime))
-	}
-	qbeccAsm := filepath.Join(dir, "main.s")
-	args = []string{
-		os.Args[0],
-		"-o", qbeccAsm,
-		"--goabi0",
-		qbeccBin,
-	}
-	if task, err = NewTask(&Options{
-		Stdout:     io.Discard,
-		Stderr:     io.Discard,
-		GOMAXPROCS: 1, // Test is already parallel
-	}, args...); err != nil {
-		err = fmt.Errorf("GO COMPILE FAIL: args=%s", csmithArgs)
-		p.failed.Add(1)
-		return err
-	}
-
-	if err = task.Main(); err != nil {
-		err = fmt.Errorf("GO COMPILE FAIL: args=%s", csmithArgs)
-		p.failed.Add(1)
-		return err
-	}
-
-	mainGo := filepath.Join(dir, "main.go")
-	if err := task.saveGoPrototypes(mainGo, mainGoPrototypeProlog); err != nil {
-		err = fmt.Errorf("GO COMPILE FAIL: args=%s", csmithArgs)
-		p.failed.Add(1)
-		return err
-	}
-
-	if dbg {
-		trc("%s: run go vet", time.Now().Format(time.DateTime))
-	}
-	if !disableVet {
-		if _, err := shell(goTO, "go", "vet", "./"+dir); err != nil {
-			err = fmt.Errorf("GO VET FAIL: args=%s", csmithArgs)
-			p.failed.Add(1)
-			return err
-		}
-	}
-
-	if dbg {
-		trc("%s: run go run ./dir", time.Now().Format(time.DateTime))
-	}
-	goOut, err := shell(goTO, "go", "run", "./"+dir)
-	if err != nil {
-		err = fmt.Errorf("GO EXEC FAIL: args=%s\ndir=%s err=%s", csmithArgs, dir, err)
-		p.failed.Add(1)
-		return err
-	}
-
-	if !bytes.Equal(gccBinOut, goOut) {
-		err = fmt.Errorf("GO EQUAL FAIL: args=%s", csmithArgs)
-		p.failed.Add(1)
-		return err
-	}
-
-	if dbg {
-		trc("%s: done", time.Now().Format(time.DateTime))
-	}
-	if xtrc {
-		trc("%s: %s %s", sid, dir, csmithArgs)
-	}
-	p.passed.Add(1)
-	return nil
-}
-
 var installOnce sync.Once
 
 func install() error {
@@ -946,4 +580,369 @@ func TestQuickJS(t *testing.T) {
 	}
 
 	//TODO +Go ABI0 test
+}
+
+var csmithFixedBugs = []string{
+	// ccgo/v4
+	"--bitfields --max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid -s 1110506964",
+	"--bitfields --max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid -s 1338573550",
+	"--bitfields --max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid -s 1416441494",
+	"--bitfields --max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid -s 15739796933983044010",
+	"--bitfields --max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid -s 169375684",
+	"--bitfields --max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid -s 1833258637",
+	"--bitfields --max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid -s 1885311141",
+	"--bitfields --max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid -s 2205128324",
+	"--bitfields --max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid -s 2273393378",
+	"--bitfields --max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid -s 241244373",
+	"--bitfields --max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid -s 2517344771",
+	"--bitfields --max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid -s 2648215054",
+	"--bitfields --max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid -s 2876930815",
+	"--bitfields --max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid -s 2877850218",
+	"--bitfields --max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid -s 2949258094",
+	"--bitfields --max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid -s 3043990076",
+	"--bitfields --max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid -s 3100949894",
+	"--bitfields --max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid -s 3126091077",
+	"--bitfields --max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid -s 3130410542",
+	"--bitfields --max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid -s 3329111231",
+	"--bitfields --max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid -s 3363122597",
+	"--bitfields --max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid -s 3365074920",
+	"--bitfields --max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid -s 3578720023",
+	"--bitfields --max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid -s 3645367888",
+	"--bitfields --max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid -s 3919255949",
+	"--bitfields --max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid -s 3980073540",
+	"--bitfields --max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid -s 4058772172",
+	"--bitfields --max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid -s 4101947480",
+	"--bitfields --max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid -s 4130344133",
+	"--bitfields --max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid -s 4146870674",
+	"--bitfields --max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid -s 424465590",
+	"--bitfields --max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid -s 517639208",
+	"--bitfields --max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid -s 56498550",
+	"--bitfields --max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid -s 890611563",
+	"--bitfields --max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid -s 963985971",
+	"--bitfields --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid --max-nested-struct-level 10 -s 1236173074",
+	"--bitfields --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid --max-nested-struct-level 10 -s 1906742816",
+	"--bitfields --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid --max-nested-struct-level 10 -s 3629008936",
+	"--bitfields --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid --max-nested-struct-level 10 -s 612971101",
+	"--max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid --bitfields -s 1701143130",
+	"--max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid --bitfields -s 1714958724",
+	"--max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid --bitfields -s 20004725738999789",
+	"--max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid --bitfields -s 3088696074888013",
+	"--max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid --bitfields -s 3654957324",
+	"--max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid --bitfields -s 8032246412188002",
+	"--no-bitfields --max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid -s 1302111308",
+	"--no-bitfields --max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid -s 3285852464",
+	"--no-bitfields --max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid -s 3609090094",
+	"--no-bitfields --max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid -s 3720922579",
+	"--no-bitfields --max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid -s 4263172072",
+	"--no-bitfields --max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid -s 572192313",
+
+	// qbecc
+	"--max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid -s 10063486911929202209", // needed enlarged timeouts
+	"--max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid -s 15024275419590464623",
+	"--max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid -s 16158483724416576105",
+	"--max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid -s 5230333844509866022",
+	"--max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid -s 5230333844509866022",
+	"--max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid -s 92087308333874441",
+}
+
+func TestCSmith(t *testing.T) {
+	switch {
+	case testing.Short():
+		t.Skip("skipped: -short")
+	case target  == "linux/amd64":
+		// ok
+	default:
+		t.Skipf("skipped: -not supported on %s", target)
+	}
+
+	t.Logf("using C compiler at %s", gcc)
+	t.Logf("valgrind: %s", valgrind)
+	csmithBin, err := exec.LookPath("csmith")
+	if err != nil {
+		t.Skip("csmith not found in $PATH")
+	}
+
+	p := newParalelTest(-1)
+
+	const destDir = "tmp"
+	os.RemoveAll(destDir)
+	if err := os.Mkdir(destDir, 0770); err != nil {
+		t.Fatal(err)
+	}
+
+	if !keep {
+		defer os.RemoveAll(destDir)
+	}
+
+	csmithDefaultArgs := strings.Join([]string{
+		"--max-nested-struct-level", "10", // --max-nested-struct-level <num>: limit maximum nested level of structs to <num>(default 0). Only works in the exhaustive mode.
+		"--no-const-pointers",    // --const-pointers | --no-const-pointers: enable | disable const pointers (enabled by default).
+		"--no-consts",            // --consts | --no-consts: enable | disable const qualifier (enabled by default).
+		"--no-packed-struct",     // --packed-struct | --no-packed-struct: enable | disable packed structs by adding #pragma pack(1) before struct definition (disabled by default).
+		"--no-volatile-pointers", // --volatile-pointers | --no-volatile-pointers: enable | disable volatile pointers (enabled by default).
+		"--no-volatiles",         // --volatiles | --no-volatiles: enable | disable volatiles (enabled by default).
+		"--paranoid",             // --paranoid | --no-paranoid: enable | disable pointer-related assertions (disabled by default).
+	}, " ")
+
+	t0 := time.Now()
+	fixedBugs := csmithFixedBugs
+	var stop atomic.Bool
+	for id := 0; !stop.Load() && id < csmithTestCasesLimit; id++ {
+		if time.Since(t0) > csmithTestTimeLimit {
+			break
+		}
+
+		hasSeed := false
+		var csmithArgs string
+		switch {
+		case len(fixedBugs) != 0:
+			csmithArgs = fixedBugs[0]
+			fixedBugs = fixedBugs[1:]
+			hasSeed = true
+		default:
+			csmithArgs = csmithDefaultArgs
+		}
+
+		if re != nil {
+			if !re.MatchString(csmithArgs) {
+				continue
+			}
+
+			stop.Store(true) // single shot, eg. -re 1110506964 to run the fixed bugs '... -s 1110506964'
+		}
+
+		func(id int) {
+			p.exec(func() (err error) {
+				dir := filepath.Join(destDir, fmt.Sprintf("csmith%v", id))
+				if err := os.MkdirAll(dir, 0770); err != nil {
+					t.Fatal(err)
+				}
+
+				if !keep {
+					defer os.RemoveAll(dir)
+				}
+				if err = execCSmith(t, p, dir, csmithBin, csmithArgs, hasSeed, fmt.Sprintf("%06d", id)); err != nil {
+					stop.Store(true)
+				}
+				return err
+			})
+		}(id)
+	}
+	for _, v := range p.wait() {
+		t.Error(v)
+	}
+	t.Logf("files=%v gcc fails=%v skipped=%v failed=%v passed=%v",
+		p.files.Load(), p.gccFails.Load(), p.skipped.Load(), p.failed.Load(), p.passed.Load())
+}
+
+var (
+	seed = []byte("* Seed:")
+)
+
+func execCSmith(t *testing.T, p *parallelTest, dir, csmithBin, csmithArgs string, hasSeed bool, sid string) (err error) {
+	if dbg {
+		trc("%s: run csmith", time.Now().Format(time.DateTime))
+	}
+	csOut, err := exec.Command(csmithBin, strings.Split(csmithArgs, " ")...).Output()
+	if err != nil {
+		p.gccFails.Add(1)
+		return fmt.Errorf("csmith: %s", err)
+	}
+
+	if !hasSeed {
+		x := bytes.Index(csOut, seed)
+		b := csOut[x+len(seed):]
+		x = bytes.IndexByte(b, '\n')
+		csmithArgs += " -s " + strings.TrimSpace(string(b[:x])) + " #"
+	}
+
+	if dbg {
+		trc("%s: write main.c", time.Now().Format(time.DateTime))
+	}
+	cfile := filepath.Join(dir, "main.c")
+	b := []byte("//go:build ingore\n\n")
+	if err := os.WriteFile(cfile, append(b, csOut...), 0660); err != nil {
+		p.gccFails.Add(1)
+		return fmt.Errorf("os.WriteFile: %s", err)
+	}
+
+	if dbg {
+		trc("%s: run gcc", time.Now().Format(time.DateTime))
+	}
+	gccBin := binPath(filepath.Join(dir, "gcc.out"))
+	csp := fmt.Sprintf("-I%s", filepath.FromSlash("/usr/include/csmith"))
+	if s := os.Getenv("CSMITH_PATH"); s != "" {
+		csp = fmt.Sprintf("-I%s", s)
+	}
+	args := []string{gcc, cfile, csp, "-O0", "-o", gccBin, "-lm", "-lpthread"}
+	if _, err = shell(gccTO, args[0], args[1:]...); err != nil {
+		p.gccFails.Add(1)
+		return nil
+	}
+
+	if dbg {
+		trc("%s: run gcc bin", time.Now().Format(time.DateTime))
+	}
+	gccBinOut, err := shell(gccBinTO, gccBin)
+	if err != nil {
+		p.gccFails.Add(1)
+		return nil
+	}
+
+	if valgrind != "" {
+		if _, err := shell(10*time.Minute, valgrind,
+			"--tool=memcheck",
+			"--leak-check=no",
+			"--track-origins=yes",
+			"--error-exitcode=1",
+			"--num-callers=20",
+			//"--verbose",
+			"--track-fds=yes",
+			gccBin,
+		); err != nil {
+			p.gccFails.Add(1)
+			return nil
+		}
+	}
+
+	qbeccBin := binPath(filepath.Join(dir, "qbecc.out"))
+	args = []string{
+		os.Args[0],
+		"-o", qbeccBin,
+		"--keep-ssa",
+		cfile,
+		csp,
+		"-lm",
+		//TODO "-lpthread",
+	}
+	task, err := NewTask(&Options{
+		Stdout:     io.Discard,
+		Stderr:     io.Discard,
+		GOMAXPROCS: 1, // Test is already parallel
+	}, args...)
+	if err != nil {
+		err = fmt.Errorf("C COMPILE FAIL: args=%s err=%v", csmithArgs, err)
+		p.failed.Add(1)
+		return err
+	}
+
+	if dbg {
+		trc("%s: run qbecc", time.Now().Format(time.DateTime))
+	}
+	if err = task.Main(); err != nil {
+		err = fmt.Errorf("C COMPILE FAIL: args=%s err=%v", csmithArgs, err)
+		p.failed.Add(1)
+		return err
+	}
+
+	if dbg {
+		trc("%s: run qbecc bin", time.Now().Format(time.DateTime))
+	}
+	qbeccBinOut, err := shell(gccBinTO, qbeccBin)
+	if err != nil {
+		err = fmt.Errorf("C EXEC FAIL: args=%s err=%v", csmithArgs, err)
+		p.failed.Add(1)
+		return err
+	}
+
+	if !bytes.Equal(gccBinOut, qbeccBinOut) {
+		err = fmt.Errorf("C EQUAL FAIL: args=%s", csmithArgs)
+		p.failed.Add(1)
+		return err
+	}
+
+	if valgrind != "" {
+		valgrindOut, err := shell(20*time.Minute, valgrind,
+			"--tool=memcheck",
+			"--leak-check=no",
+			"--track-origins=yes",
+			"--error-exitcode=1",
+			"--num-callers=20",
+			//"--verbose",
+			"--track-fds=yes",
+			qbeccBin,
+		)
+		if err != nil {
+			t.Logf("VALGRIND FAIL: %s", csmithArgs)
+			p.failed.Add(1)
+			return fmt.Errorf("err=%v out=%s", err, valgrindOut)
+		}
+	}
+
+	if skipGoABI0 {
+		if xtrc {
+			trc("%s: %s %s", sid, dir, csmithArgs)
+		}
+		p.passed.Add(1)
+		return nil
+	}
+
+	if dbg {
+		trc("%s: run qbecc --goabi0", time.Now().Format(time.DateTime))
+	}
+	qbeccAsm := filepath.Join(dir, "main.s")
+	args = []string{
+		os.Args[0],
+		"-o", qbeccAsm,
+		"--goabi0",
+		qbeccBin,
+	}
+	if task, err = NewTask(&Options{
+		Stdout:     io.Discard,
+		Stderr:     io.Discard,
+		GOMAXPROCS: 1, // Test is already parallel
+	}, args...); err != nil {
+		err = fmt.Errorf("GO COMPILE FAIL: args=%s", csmithArgs)
+		p.failed.Add(1)
+		return err
+	}
+
+	if err = task.Main(); err != nil {
+		err = fmt.Errorf("GO COMPILE FAIL: args=%s", csmithArgs)
+		p.failed.Add(1)
+		return err
+	}
+
+	mainGo := filepath.Join(dir, "main.go")
+	if err := task.saveGoPrototypes(mainGo, mainGoPrototypeProlog); err != nil {
+		err = fmt.Errorf("GO COMPILE FAIL: args=%s", csmithArgs)
+		p.failed.Add(1)
+		return err
+	}
+
+	if dbg {
+		trc("%s: run go vet", time.Now().Format(time.DateTime))
+	}
+	if !disableVet {
+		if _, err := shell(goTO, "go", "vet", "./"+dir); err != nil {
+			err = fmt.Errorf("GO VET FAIL: args=%s", csmithArgs)
+			p.failed.Add(1)
+			return err
+		}
+	}
+
+	if dbg {
+		trc("%s: run go run ./dir", time.Now().Format(time.DateTime))
+	}
+	goOut, err := shell(goTO, "go", "run", "./"+dir)
+	if err != nil {
+		err = fmt.Errorf("GO EXEC FAIL: args=%s\ndir=%s err=%s", csmithArgs, dir, err)
+		p.failed.Add(1)
+		return err
+	}
+
+	if !bytes.Equal(gccBinOut, goOut) {
+		err = fmt.Errorf("GO EQUAL FAIL: args=%s", csmithArgs)
+		p.failed.Add(1)
+		return err
+	}
+
+	if dbg {
+		trc("%s: done", time.Now().Format(time.DateTime))
+	}
+	if xtrc {
+		trc("%s: %s %s", sid, dir, csmithArgs)
+	}
+	p.passed.Add(1)
+	return nil
 }
