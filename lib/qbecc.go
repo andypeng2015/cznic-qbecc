@@ -126,6 +126,7 @@ type Task struct {
 	wordTag       string // 32b: "w", 64b: "l"
 
 	ansi           bool     // -ansi
+	abi0Wrap       string   // --asmwrap
 	c              bool     // -c, compile or assemble the source files, but do not link.
 	cc             string   // --cc=<string>, C compiler to use for linking.
 	dbgKeepHostAsm bool     // --dbg-keep-host-asm
@@ -205,12 +206,14 @@ func (t *Task) Main() (err error) {
 		t.compilerFiles = append(t.compilerFiles, &compilerFile{name: arg, inType: fileLib, outType: fileLib})
 		return nil
 	})
+	set.Arg("o", false, func(opt, arg string) error { t.o = arg; return nil })
+	set.Arg("std", true, func(arg, val string) error { t.std = fmt.Sprintf("%s=%s", arg, val); return nil })
+
+	set.Arg("-abi0wrap", false, func(opt, arg string) error { t.abi0Wrap = arg; return nil })
 	set.Arg("-cc", false, func(opt, arg string) error { t.cc = arg; return nil })
 	set.Arg("-goarch", false, func(opt, arg string) error { t.goarch = arg; return nil })
 	set.Arg("-goos", false, func(opt, arg string) error { t.goos = arg; return nil })
-	set.Arg("o", false, func(opt, arg string) error { t.o = arg; return nil })
 	set.Arg("-package-name", false, func(opt, arg string) error { t.packageName = arg; return nil })
-	set.Arg("std", true, func(arg, val string) error { t.std = fmt.Sprintf("%s=%s", arg, val); return nil })
 	// set.Arg("-positions", false, func(opt, arg string) error {
 	// 	switch arg {
 	// 	case "base":
@@ -223,6 +226,14 @@ func (t *Task) Main() (err error) {
 	set.Arg("-ssa-header", false, func(opt, arg string) error { t.ssaHeader = arg; return nil })
 	set.Arg("-target", false, func(opt, arg string) error { t.target = arg; return nil })
 
+	set.Opt("E", func(string) error { t.optE = true; return nil })
+	set.Opt("S", func(string) error { t.optS = true; return nil })
+	set.Opt("ansi", func(arg string) error { t.ansi = true; return nil })
+	set.Opt("fno-asm", func(arg string) error { t.fnoAsm = true; return nil })
+	set.Opt("pedantic", func(arg string) error { t.pedantic = true; return nil })
+	set.Opt("shared", func(arg string) error { t.shared = true; return nil })
+	set.Opt("w", func(arg string) error { t.w = true; return nil })
+
 	set.Opt("-dbg-keep-host-asm", func(string) error { t.dbgKeepHostAsm = true; return nil })
 	set.Opt("-dump-ssa", func(string) error { t.dumpSSA = true; return nil })
 	set.Opt("-extended-errors", func(string) error { t.errs.extendedErrors = true; return nil })
@@ -230,14 +241,7 @@ func (t *Task) Main() (err error) {
 	set.Opt("-keep-ssa", func(string) error { t.keepSSA = true; return nil })
 	set.Opt("-panic", func(arg string) error { t.errs.panic = true; return nil })
 	set.Opt("-unsigned-enums", func(string) error { t.unsignedEnums = true; return nil })
-	set.Opt("E", func(string) error { t.optE = true; return nil })
-	set.Opt("S", func(string) error { t.optS = true; return nil })
-	set.Opt("ansi", func(arg string) error { t.ansi = true; return nil })
 	set.Opt("c", func(string) error { t.c = true; return nil })
-	set.Opt("fno-asm", func(arg string) error { t.fnoAsm = true; return nil })
-	set.Opt("pedantic", func(arg string) error { t.pedantic = true; return nil })
-	set.Opt("shared", func(arg string) error { t.shared = true; return nil })
-	set.Opt("w", func(arg string) error { t.w = true; return nil })
 
 	// Ignored
 	set.Arg("MF", false, func(arg, val string) error { return nil })
@@ -278,6 +282,10 @@ func (t *Task) Main() (err error) {
 		default:
 			return fmt.Errorf("parsing argument %v: %v", t.args[1:], err)
 		}
+	}
+
+	if t.abi0Wrap != "" {
+		return (&abi0wrap{}).run(t.abi0Wrap)
 	}
 
 	switch t.goarch {

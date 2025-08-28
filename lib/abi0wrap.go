@@ -1,0 +1,384 @@
+// Copyright 2025 The qbecc Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+
+package qbecc // import "modernc.org/qbecc/lib"
+
+import (
+	"fmt"
+	"go/ast"
+	"go/printer"
+	"go/types"
+	"os"
+	"path/filepath"
+	"sort"
+	"strings"
+
+	"golang.org/x/tools/go/packages"
+	"modernc.org/goabi0"
+)
+
+const (
+	// https://github.com/golang/go/issues/41196
+	//
+	// ^// Code generated .* DO NOT EDIT.$
+	generatedFilePrefix = "Code generated"
+	generatedFileSuffix = ", DO NOT EDIT."
+)
+
+var (
+	_ goabi0.Param = (*abi0Param)(nil)
+	_ goabi0.Slot  = (*abi0Slot)(nil)
+	_ goabi0.Type  = (*abi0Typ)(nil)
+
+	wordSize = int64(8) // QBE sigil 'l'
+)
+
+type abi0wrap struct {
+	pkg *packages.Package
+}
+
+type abi0Param struct {
+	*abi0Typ
+	name string
+}
+
+func (p *abi0Param) Name() string {
+	return p.name
+}
+
+func (p *abi0Param) GetType() goabi0.Type {
+	return p.abi0Typ
+}
+
+type abi0Slot struct {
+	*abi0Param
+	offset int64
+}
+
+func (s *abi0Slot) Offset() int64 {
+	return s.offset
+}
+
+type abi0Typ struct {
+	alignof int64
+	elem    *abi0Typ
+	fields  []goabi0.Slot
+	len     int64
+	sizeof  int64
+}
+
+func (t *abi0Typ) Alignof() int64 {
+	return t.alignof
+}
+
+func (t *abi0Typ) Kind() goabi0.Kind {
+	return goabi0.Kindof(t)
+}
+
+func (t *abi0Typ) Elem() goabi0.Type {
+	return t.elem
+}
+
+func (t *abi0Typ) Fields() []goabi0.Slot {
+	return t.fields
+}
+
+func (t *abi0Typ) Len() int64 {
+	return t.len
+}
+
+func (t *abi0Typ) Sizeof() int64 {
+	return t.sizeof
+}
+
+func (aw *abi0wrap) run(importPath string) (err error) {
+	if importPath == "" {
+		importPath = "."
+	}
+	switch goarch {
+	case "386", "arm":
+		wordSize = 4
+	}
+	cfg := &packages.Config{
+		Mode: packages.NeedName | // Package name
+			packages.NeedFiles | // Go source files for the package
+			packages.NeedCompiledGoFiles | // Augmented list of files for LoadFiles mode
+			packages.NeedImports | // Direct imports of the package
+			packages.NeedDeps | // Transitive dependencies
+			packages.NeedTypes | // Go type data ([*types.Package])
+			packages.NeedSyntax | // ASTs ([*ast.File])
+			packages.NeedTypesInfo | // Type information for expressions ([*types.Info])
+			packages.NeedTypesSizes, // Sizes of types (types.Sizes)
+	}
+	pkgs, err := packages.Load(cfg, importPath)
+	if err != nil || len(pkgs) != 1 {
+		return fmt.Errorf("failed to load package: %v", err)
+	}
+
+	pkg := pkgs[0]
+	aw.pkg = pkg
+	if len(pkg.Errors) != 0 {
+		return fmt.Errorf("%v", pkg.Errors)
+	}
+
+	if len(pkg.TypeErrors) != 0 {
+		return fmt.Errorf("%v", pkg.Errors)
+	}
+
+	nodes := map[string]*ast.FuncDecl{}
+	var names []string
+	for _, w := range pkg.Syntax {
+		for _, x := range w.Decls {
+			switch y := x.(type) {
+			case *ast.FuncDecl:
+				nm := y.Name.Name
+				switch {
+				case
+					strings.HasPrefix(nm, "X__sync_add_and_fetch"),
+					strings.HasPrefix(nm, "X__sync_sub_and_fetch"):
+
+					continue // generics
+				case strings.HasPrefix(nm, "X"):
+					// ok
+				default:
+					continue
+				}
+
+				l := y.Type.Params.List
+				if len(l) == 0 {
+					continue
+				}
+
+				switch z := l[0].Type.(type) {
+				case *ast.StarExpr:
+					switch a := z.X.(type) {
+					case *ast.Ident:
+						if a.Name != "TLS" {
+							continue
+						}
+					default:
+						panic(todo("%T", a))
+					}
+				default:
+					continue
+				}
+
+				names = append(names, nm)
+				nodes[nm] = y
+			}
+		}
+	}
+	sort.Strings(names)
+	y := &buf{} // abi0_os_arch.go
+	a := &buf{} // abi0_os_arch.s
+	args := strings.Join(os.Args[1:], " ")
+	if args != "" {
+		args = " " + args
+	}
+	header := fmt.Sprintf("// %s for %s/%s by '%s%v'%s\n",
+		generatedFilePrefix, goos, goarch, filepath.Base(os.Args[0]), args, generatedFileSuffix)
+	y.w("%s\npackage %s\n\n", header, pkg.Name)
+	a.w("%s\n", header)
+	a.w("#include \"funcdata.h\"\n")
+	a.w("#include \"textflag.h\"\n")
+	for _, nm := range names {
+		fdn := nodes[nm]
+		y.w("//go:noescape\n")
+		y.w("func Y%s", nm[1:])
+		aw.signature(y, fdn.Type)
+		y.w("\n")
+		in, out := aw.inout(fdn.Type)
+		if in == nil {
+			continue
+		}
+
+		frame, args, stackIn, stackOut := goabi0.StackLayout(wordSize, in, out)
+		a.w("\n// func Y%s", nm[1:])
+		aw.signature(a, fdn.Type)
+		a.w("\nTEXT ·Y%s(SB),$%v-%v\n", nm[1:], frame, args)
+		a.w("\tGO_ARGS\n")
+		a.w("\tNO_LOCAL_POINTERS\n")
+		for _, v := range stackIn {
+			moves, err := goabi0.Cp(wordSize, v)
+			if err != nil {
+				return fmt.Errorf("%v", err)
+			}
+
+			for _, w := range moves {
+				a.w("\tMOV%s %s+%v(FP), AX\n", abi0Suffices[w.Size], w.Name, w.Offset)
+				a.w("\tMOV%s AX, %v(SP)\n", abi0Suffices[w.Size], w.Offset)
+			}
+		}
+		a.w("\tCALL ·%s(SB)\n", nm)
+		for _, v := range stackOut {
+			moves, err := goabi0.Cp(wordSize, v)
+			if err != nil {
+				return fmt.Errorf("%v", err)
+			}
+
+			for _, w := range moves {
+				a.w("\tMOV%s %v(SP), AX\n", abi0Suffices[w.Size], w.Offset)
+				a.w("\tMOV%s AX, %s+%v(FP)\n", abi0Suffices[w.Size], w.Name, w.Offset)
+			}
+		}
+		a.w("\tRET\n")
+	}
+	if err := os.WriteFile(fmt.Sprintf("abi0_%s_%s.go", goos, goarch), y.b.Bytes(), 0660); err != nil {
+		return fmt.Errorf("%v", err)
+	}
+
+	if err := os.WriteFile(fmt.Sprintf("abi0_%s_%s.s", goos, goarch), a.b.Bytes(), 0660); err != nil {
+		return fmt.Errorf("%v", err)
+	}
+
+	return nil
+}
+
+var abi0Suffices = [...]string{
+	1: "B",
+	2: "W",
+	4: "L",
+	8: "Q",
+}
+
+func (aw *abi0wrap) inout(n *ast.FuncType) (in, out []goabi0.Param) {
+	return aw.params(n.Params, "arg"), aw.params(n.Results, "ret")
+}
+
+func (aw *abi0wrap) params(n *ast.FieldList, defaultNm string) (r []goabi0.Param) {
+	if n == nil {
+		return nil
+	}
+
+	for _, v := range n.List {
+		t := aw.typeof(v.Type)
+		if t == nil {
+			return nil
+		}
+
+		switch tn := fmt.Sprint(v.Type); tn {
+		case "complex64":
+			ft := &abi0Typ{alignof: 4, sizeof: 4, len: -1}
+			t.fields = []goabi0.Slot{
+				&abi0Slot{offset: 0, abi0Param: &abi0Param{name: "real", abi0Typ: ft}},
+				&abi0Slot{offset: 4, abi0Param: &abi0Param{name: "imag", abi0Typ: ft}},
+			}
+		case "complex128":
+			ft := &abi0Typ{alignof: wordSize, sizeof: 8, len: -1}
+			t.fields = []goabi0.Slot{
+				&abi0Slot{offset: 0, abi0Param: &abi0Param{name: "real", abi0Typ: ft}},
+				&abi0Slot{offset: 8, abi0Param: &abi0Param{name: "imag", abi0Typ: ft}},
+			}
+		}
+		switch {
+		case len(v.Names) == 0:
+			r = append(r, &abi0Param{abi0Typ: t, name: defaultNm})
+		default:
+			for _, v := range v.Names {
+				r = append(r, &abi0Param{abi0Typ: t, name: abi0Rename(v.Name)})
+			}
+		}
+	}
+	return r
+}
+
+func (aw *abi0wrap) typeof(t any) (r *abi0Typ) {
+	pkg := aw.pkg
+	switch x := t.(type) {
+	case *ast.StarExpr:
+		return &abi0Typ{alignof: wordSize, sizeof: wordSize, len: -1}
+	case *ast.Ident:
+		t := pkg.TypesInfo.Types[x].Type.Underlying()
+		switch x := t.(type) {
+		case *types.Basic:
+			return aw.typeof(x)
+		case *types.Struct:
+			r = &abi0Typ{alignof: pkg.TypesSizes.Alignof(t), sizeof: pkg.TypesSizes.Sizeof(t), len: -1}
+			var flds []*types.Var
+			for i := 0; i < x.NumFields(); i++ {
+				f := x.Field(i)
+				sz := pkg.TypesSizes.Sizeof(f.Type())
+				if sz != 0 {
+					flds = append(flds, x.Field(i))
+				}
+			}
+			offs := pkg.TypesSizes.Offsetsof(flds)
+			for i, f := range flds {
+				r.fields = append(r.fields, &abi0Slot{offset: offs[i], abi0Param: &abi0Param{name: f.Name(), abi0Typ: aw.typeof(f.Type())}})
+			}
+			return r
+		default:
+			return nil
+		}
+	case *types.Basic:
+		return &abi0Typ{alignof: pkg.TypesSizes.Alignof(x), sizeof: pkg.TypesSizes.Sizeof(x), len: -1}
+	case *types.Alias:
+		return aw.typeof(x.Underlying())
+	case *types.Array:
+		return &abi0Typ{alignof: pkg.TypesSizes.Alignof(x), sizeof: pkg.TypesSizes.Sizeof(x), len: x.Len(), elem: aw.typeof(x.Elem())}
+	default:
+		return nil
+	}
+}
+
+func (aw *abi0wrap) signature(b *buf, n *ast.FuncType) {
+	aw.fieldList(b, n.Params, true)
+	if n.Results != nil {
+		b.w(" ")
+		aw.fieldList(b, n.Results, false)
+	}
+}
+
+func abi0Rename(nm string) string {
+	switch nm {
+	case "g":
+		return "g_"
+	default:
+		return nm
+	}
+}
+
+func (aw *abi0wrap) fieldList(b *buf, n *ast.FieldList, parens bool) {
+	if n == nil {
+		return
+	}
+
+	if !parens {
+		parens = abi0MustParens(n)
+	}
+	if parens {
+		b.w("(")
+		defer b.w(")")
+	}
+	for i, v := range n.List {
+		if i != 0 {
+			b.w(", ")
+		}
+		for j, w := range v.Names {
+			if j != 0 {
+				b.w(", ")
+			}
+			b.w("%s", abi0Rename(w.Name))
+		}
+		if len(v.Names) != 0 {
+			b.w(" ")
+		}
+		printer.Fprint(b, aw.pkg.Fset, v.Type)
+	}
+}
+
+func abi0MustParens(l *ast.FieldList) bool {
+	if l == nil {
+		return false
+	}
+
+	switch len(l.List) {
+	case 0:
+		return false
+	case 1:
+		return len(l.List[0].Names) != 0
+	default:
+		return true
+	}
+}

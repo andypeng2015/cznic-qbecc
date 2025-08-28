@@ -906,6 +906,10 @@ func (b *buf) w(s string, args ...any) (r []byte) {
 	return b.b.Bytes()[n:b.b.Len()]
 }
 
+func (b *buf) Write(p []byte) (int, error) {
+	return b.b.Write(p)
+}
+
 func (t *Task) recover(fail *atomic.Bool) {
 	var err error
 	switch x := recover().(type) {

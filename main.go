@@ -150,6 +150,17 @@
 //
 // These flags are used only by QBECC.
 //
+// # --abi0wrap <importPath>: Generate ABI0 wrappers
+//
+// This flags invokes a helper tool for interoperatbility with [ccgo/v4]
+// generated code.  When this flag is present, all other flags and arguments
+// are ignored. The tool generates abi0_goos_goarch.{go,s} in the current
+// directory. The .go file declarers Go prototypes for the assembler wrappers
+// in the .s file.  The assembler wrappers are created for functions in the Go
+// package <importPath>, which have the ccgo/v4 signature
+//
+//	func X.*(tls *libc.TLS, ...).
+//
 // # --cc=<string>: Select host C compiler
 //
 // Name the C compiler to use for system headers discovery and linking.
@@ -214,6 +225,7 @@
 // [ABI0]: https://tip.golang.org/doc/asm
 // [QBE]: https://c9x.me/compile/
 // [TCC]: https://bellard.org/tcc/
+// [ccgo/v4]: https://pkg.go.dev/modernc.org/ccgo/v4
 package main // import "modernc.org/qbecc"
 
 import (
