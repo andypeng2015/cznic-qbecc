@@ -216,6 +216,15 @@ package qbecc // import "modernc.org/qbecc/lib"
 //	all_test.go:222: github.com/vnmakarov/mir/c-tests/new: files=33 gcc fails=3 skipped=5 failed=0 passed=25
 //	all_test.go:222: tcc-0.9.27/tests/tests2: files=88 gcc fails=8 skipped=9 failed=0 passed=71
 
+// 2025-08-29
+//	all_test.go:230: CompCert-3.6/test/c: files=24 gcc fails=1 skipped=0 failed=0 passed=23
+//	all_test.go:230: ccgo/bug: files=44 gcc fails=1 skipped=0 failed=0 passed=43
+//	all_test.go:230: gcc-9.1.0/gcc/testsuite/gcc.c-torture/execute: files=1506 gcc fails=29 skipped=243 failed=0 passed=1234
+//	all_test.go:230: github.com/vnmakarov/mir/c-tests/andrewchambers_c: files=67 gcc fails=0 skipped=1 failed=0 passed=66
+//	all_test.go:230: github.com/vnmakarov/mir/c-tests/lacc: files=215 gcc fails=173 skipped=6 failed=0 passed=36
+//	all_test.go:230: github.com/vnmakarov/mir/c-tests/new: files=33 gcc fails=3 skipped=5 failed=0 passed=25
+//	all_test.go:230: tcc-0.9.27/tests/tests2: files=88 gcc fails=8 skipped=9 failed=0 passed=71
+
 var blacklist = map[string]struct{}{
 	// ----------------------------------------------------- C COMPILE FAIL
 
@@ -518,9 +527,5 @@ var blacklist = map[string]struct{}{
 	"setjmp.c":      {}, // not supported
 	"setjmp2.c":     {}, // not supported
 	"va-arg-14.c":   {}, // artificially complex variadics, not seen in the wild
-	"whitespace.c":  {}, // puts particular nonnegative return value is not POSIX-defined.
-
-	//TODO
-	"pr34456.c": {}, // rework func ptrs
-	"qsort.c":   {}, // rework func ptrs
+	"whitespace.c":  {}, // puts particular non-negative return value is not POSIX-defined.
 }
