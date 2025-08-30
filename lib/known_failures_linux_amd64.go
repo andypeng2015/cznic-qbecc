@@ -225,6 +225,27 @@ package qbecc // import "modernc.org/qbecc/lib"
 //	all_test.go:230: github.com/vnmakarov/mir/c-tests/new: files=33 gcc fails=3 skipped=5 failed=0 passed=25
 //	all_test.go:230: tcc-0.9.27/tests/tests2: files=88 gcc fails=8 skipped=9 failed=0 passed=71
 
+// ============================================================== microbench.js
+
+// jnml@3900x:~/src/github.com/bellard/quickjs$ git log -1
+// commit 19abf1888db5884a5758036ff6e7fa2b340acedc (HEAD -> wips, ok)
+// Author: Fabrice Bellard <fabrice@bellard.org>
+// Date:   Sat Apr 26 12:30:26 2025 +0200
+//
+//     new release
+// jnml@3900x:~/src/github.com/bellard/quickjs$
+
+// 2025-08-30, AMD Ryzen 9 3900X, gcc (Debian 12.2.0-14+deb12u1) 12.2.0
+//                 total              7596.66	# -O2
+//                 total              9278.71	# -O1
+//                 total             19088.63	# -O0
+
+// linux/amd64 AMD Ryzen 9 3900X, qbecc/C
+//
+//                                   ------ vs gcc ------
+//	date         total           -O0     -O1    -O2      benchmark branch commit
+//	2025-08-30   28319.05        x1.48   x3.05  x3.73    d08e3e8
+
 var blacklist = map[string]struct{}{
 	// ----------------------------------------------------- C COMPILE FAIL
 
