@@ -75,6 +75,14 @@ func (v *symbolValue) String() string {
 
 type ptr struct{ any }
 
+func (c *ctx) constBool(b bool) (r any) {
+	if b {
+		return int64Value(1)
+	}
+
+	return int64Value(0)
+}
+
 func (c *ctx) convertConst(n cc.Node, dstType, srcType cc.Type, v any) (r any) {
 	switch dstType.Kind() {
 	case cc.Enum:
@@ -91,6 +99,19 @@ func (c *ctx) convertConst(n cc.Node, dstType, srcType cc.Type, v any) (r any) {
 	dstSize := c.sizeof(n, dstType)
 	srcSize := c.sizeof(n, srcType)
 	switch {
+	case dstType.Kind() == cc.Bool:
+		switch x := v.(type) {
+		case int64Value:
+			return c.constBool(x != 0)
+		case uint64Value:
+			return c.constBool(x != 0)
+		case float32Value:
+			return c.constBool(x != 0)
+		case float64Value:
+			return c.constBool(x != 0)
+		default:
+			panic(todo("%v: %s(%v, %v) <- %s(%v, %v) %v %T", n.Position(), dstType, dstType.Kind(), dstSize, srcType, srcType.Kind(), srcSize, cc.NodeSource(n), x))
+		}
 	case dstType == srcType:
 		return v
 	case dstType.Kind() == srcType.Kind():
@@ -177,6 +198,19 @@ func (c *ctx) convert(n cc.Node, dstType, srcType cc.Type, v any) (r any) {
 	// 	trc("%v: %s(%v, %v) <- %s(%v, %v) '%v': %v", n.Position(), dstType, dstType.Kind(), dstSize, srcType, srcType.Kind(), srcSize, cc.NodeSource(n), r)
 	// }()
 	switch {
+	case dstType.Kind() == cc.Bool:
+		switch x := v.(type) {
+		case int64Value:
+			return c.constBool(x != 0)
+		case uint64Value:
+			return c.constBool(x != 0)
+		case float32Value:
+			return c.constBool(x != 0)
+		case float64Value:
+			return c.constBool(x != 0)
+		default:
+			return c.temp("w cne%s %s, 0\n", c.baseType(n, srcType), v)
+		}
 	case dstType == srcType:
 		return v
 	case dstType.Kind() == srcType.Kind():
@@ -1477,17 +1511,20 @@ func (c *ctx) postfixExpressionIncDec(n *cc.PostfixExpression, mode mode, t cc.T
 		switch x := info.(type) {
 		case *localVar:
 			r = c.expr(n.PostfixExpression, rvalue, n.PostfixExpression.Type())
-			s := c.expr(n.PostfixExpression, lvalue, n.PostfixExpression.Type())
-			c.w("\t%s =%s %s %[1]s, %[4]v\n", s, c.baseType(n, n.PostfixExpression.Type()), op, delta)
+			v1 := c.temp("%s %s %s, %v\n", c.baseType(n, n.PostfixExpression.Type()), op, r, delta)
+			v2 := c.convert(n, n.PostfixExpression.Type(), n.PostfixExpression.Type(), v1)
+			c.w("\t%s =%s copy %s\n", x.name, c.baseType(n, n.PostfixExpression.Type()), v2)
 		case *staticVar:
 			r = c.expr(n.PostfixExpression, rvalue, n.PostfixExpression.Type())
-			v := c.temp("%s %s %s, %v\n", c.baseType(n, n.PostfixExpression.Type()), op, r, delta)
-			c.store(n, x.d.Type(), v, x.name)
+			v1 := c.temp("%s %s %s, %v\n", c.baseType(n, n.PostfixExpression.Type()), op, r, delta)
+			v2 := c.convert(n, n.PostfixExpression.Type(), n.PostfixExpression.Type(), v1)
+			c.store(n, x.d.Type(), v2, x.name)
 		case nil, *escapedVar:
 			p := c.expr(n.PostfixExpression, lvalue, n.PostfixExpression.Type())
 			r = c.load(n, p, n.PostfixExpression.Type())
-			v := c.temp("%s %s %s, %v\n", c.baseType(n, n.PostfixExpression.Type()), op, r, delta)
-			c.store(n, n.PostfixExpression.Type(), v, p)
+			v1 := c.temp("%s %s %s, %v\n", c.baseType(n, n.PostfixExpression.Type()), op, r, delta)
+			v2 := c.convert(n, n.PostfixExpression.Type(), n.PostfixExpression.Type(), v1)
+			c.store(n, n.PostfixExpression.Type(), v2, p)
 		default:
 			panic(todo("%v: %T", n.Position(), x))
 		}
@@ -2033,20 +2070,23 @@ func (c *ctx) unaryExpressionIncDec(n *cc.UnaryExpression, mode mode, t cc.Type,
 	case void:
 		switch x := info.(type) {
 		case *localVar:
-			v := c.expr(n.UnaryExpression, rvalue, n.UnaryExpression.Type())
-			c.w("\t%s =%s %s %s, %v\n", x.name, c.baseType(n, n.UnaryExpression.Type()), op, v, delta)
-			return c.expr(n.UnaryExpression, rvalue, n.UnaryExpression.Type())
+			v1 := c.expr(n.UnaryExpression, rvalue, n.UnaryExpression.Type())
+			v2 := c.temp("%s %s %s, %v\n", c.baseType(n, n.UnaryExpression.Type()), op, v1, delta)
+			r = c.convert(n, n.UnaryExpression.Type(), n.UnaryExpression.Type(), v2)
+			c.w("\t%s =%s copy %s\n", x.name, c.baseType(n, n.UnaryExpression.Type()), r)
 		case *staticVar:
-			v := c.load(n, x.name, x.d.Type())
-			v = c.temp("%s %s %s, %v\n", c.baseType(n, n.UnaryExpression.Type()), op, v, delta)
-			c.store(n, x.d.Type(), v, x.name)
-			return c.expr(n.UnaryExpression, rvalue, n.UnaryExpression.Type())
+			v1 := c.load(n, x.name, x.d.Type())
+			v2 := c.convert(n, n.UnaryExpression.Type(), n.UnaryExpression.Type(), v1)
+			v3 := c.temp("%s %s %s, %v\n", c.baseType(n, n.UnaryExpression.Type()), op, v2, delta)
+			r = c.convert(n, n.UnaryExpression.Type(), n.UnaryExpression.Type(), v3)
+			c.store(n, x.d.Type(), r, x.name)
 		case nil, *escapedVar:
 			p := c.expr(n.UnaryExpression, lvalue, n.UnaryExpression.Type())
-			v := c.load(n, p, n.UnaryExpression.Type())
-			v = c.temp("%s %s %s, %v\n", c.baseType(n, n.UnaryExpression.Type()), op, v, delta)
-			c.store(n, n.UnaryExpression.Type(), v, p)
-			r = v
+			v1 := c.load(n, p, n.UnaryExpression.Type())
+			v2 := c.convert(n, n.UnaryExpression.Type(), n.UnaryExpression.Type(), v1)
+			v3 := c.temp("%s %s %s, %v\n", c.baseType(n, n.UnaryExpression.Type()), op, v2, delta)
+			r = c.convert(n, n.UnaryExpression.Type(), n.UnaryExpression.Type(), v3)
+			c.store(n, n.UnaryExpression.Type(), r, p)
 		default:
 			panic(todo("%v: %T", n.Position(), x))
 		}
