@@ -18,7 +18,7 @@ import (
 type mode int
 
 const (
-	void mode = iota //TODO remove void mode
+	void mode = iota
 	lvalue
 	rvalue
 	aggRvalue

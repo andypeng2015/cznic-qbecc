@@ -598,7 +598,7 @@ func (t *Task) compileOne(in *compilerFile) bool {
 		return false
 	}
 
-	c.w(t.ssaHeader)
+	c.w("%s", t.ssaHeader)
 	c.emitTypes()
 	if !c.translationUnit(ast.TranslationUnit) {
 		return false
@@ -700,7 +700,7 @@ func (t *Task) compile() (ok bool) {
 			t.parallel.exec(func() {
 				ssa, err := t.ssaFromELF(v.name)
 				if err != nil {
-					t.err(fileNode(v.name), err.Error())
+					t.err(fileNode(v.name), "%s", err.Error())
 					fail.Store(true)
 					return
 				}

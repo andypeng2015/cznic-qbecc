@@ -8,10 +8,12 @@ import (
 	"fmt"
 	"go/ast"
 	"go/printer"
+	"go/token"
 	"go/types"
 	"os"
 	"path/filepath"
 	"sort"
+	"strconv"
 	"strings"
 
 	"golang.org/x/tools/go/packages"
@@ -100,6 +102,13 @@ func (aw *abi0wrap) run(importPath string) (err error) {
 	case "386", "arm":
 		wordSize = 4
 	}
+	switch goarch {
+	case "amd64":
+		// ok
+	default:
+		return fmt.Errorf("not supported on %s", target)
+	}
+
 	cfg := &packages.Config{
 		Mode: packages.NeedName | // Package name
 			packages.NeedFiles | // Go source files for the package
@@ -127,6 +136,7 @@ func (aw *abi0wrap) run(importPath string) (err error) {
 	}
 
 	nodes := map[string]*ast.FuncDecl{}
+	fnParams := map[string][]*ast.FuncType{}
 	var names []string
 	for _, w := range pkg.Syntax {
 		for _, x := range w.Decls {
@@ -166,6 +176,56 @@ func (aw *abi0wrap) run(importPath string) (err error) {
 
 				names = append(names, nm)
 				nodes[nm] = y
+			case *ast.GenDecl:
+				const prefix = "t__ccgo_fp__"
+
+				if y.Tok != token.TYPE { // Not a type decl
+					break
+				}
+
+				for _, spec := range y.Specs {
+					ts, ok := spec.(*ast.TypeSpec)
+					if !ok {
+						continue
+					}
+
+					// Looking for type specs like
+					//
+					// type t__ccgo_fp__Xqsort_r_3 = func(*TLS, uintptr, uintptr, uintptr) int32
+					nm := ts.Name.Name
+					if !strings.HasPrefix(nm, prefix) {
+						break
+					}
+
+					nm = nm[len(prefix):]            // now Xqsort_r_3
+					if !strings.HasPrefix(nm, "X") { // not exported
+						break
+					}
+
+					ix := strings.LastIndexByte(nm, '_')
+					if ix <= 0 { // missing _<num> suffix
+						break
+					}
+
+					num := nm[ix+1:] // "3"
+					nm = nm[:ix]     //  Xqsort
+					n, err := strconv.ParseUint(num, 10, 0)
+					if err != nil { // NaN
+						break
+					}
+
+					ft, ok := ts.Type.(*ast.FuncType)
+					if !ok {
+						break
+					}
+
+					ex := fnParams[nm]
+					for len(ex) <= int(n) {
+						ex = append(ex, nil)
+					}
+					ex[n] = ft
+					fnParams[nm] = ex
+				}
 			}
 		}
 	}
@@ -179,50 +239,220 @@ func (aw *abi0wrap) run(importPath string) (err error) {
 	header := fmt.Sprintf("// %s for %s/%s by '%s%v'%s\n",
 		generatedFilePrefix, goos, goarch, filepath.Base(os.Args[0]), args, generatedFileSuffix)
 	y.w("%s\npackage %s\n\n", header, pkg.Name)
+	y.w("\nimport \"unsafe\"\n")
+	if pkg.PkgPath != "modernc.org/libc" {
+		y.w(`
+import "modernc.org/libc"
+
+type TLS = libc.TLS
+
+`)
+	}
+	y.w("\nvar _ unsafe.Pointer\n")
 	a.w("%s\n", header)
 	a.w("#include \"funcdata.h\"\n")
 	a.w("#include \"textflag.h\"\n")
-	for _, nm := range names {
-		fdn := nodes[nm]
-		y.w("//go:noescape\n")
-		y.w("func Y%s", nm[1:])
-		aw.signature(y, fdn.Type)
+	for _, name := range names {
+		fdn := nodes[name]
+		y.w("\n//go:noescape\n")
+		cname := name[1:]
+		y.w("func Y%s", cname)
+		aw.signature(y, fdn.Type, false)
 		y.w("\n")
+
+		xName := "X" + cname
+		nFnParams := 0
+		for i, v := range fnParams[xName] {
+			if v == nil {
+				continue
+			}
+
+			nFnParams++
+			y.w("\n//go:noescape\n")
+			abi0Name := fmt.Sprintf("__ccgo_abi0_%s_%v", cname, i)
+			y.w("func %s", abi0Name)
+			aw.signature(y, v, true)
+			abiInternalName := fmt.Sprintf("__ccgo_abiInternal_%s_%v", cname, i)
+			y.w(`
+
+func %s(tls *TLS, dest, abi0CodePtr uintptr) {
+	f := func`, abiInternalName)
+			cnt := aw.signature(y, v, false)
+			ret := ""
+			if v.Results != nil {
+				ret = "return "
+			}
+			args := ""
+			for i := 0; i < cnt; i++ {
+				args += fmt.Sprintf("_%v, ", i)
+			}
+			y.w(` {
+		 %s%s(%sabi0CodePtr)
+	}
+	*(*[2]uintptr)(unsafe.Pointer(dest)) = *(*[2]uintptr)(unsafe.Pointer(*(*uintptr)(unsafe.Pointer(&f))))
+}
+`, ret, abi0Name, args)
+		}
+
 		in, out := aw.inout(fdn.Type)
 		if in == nil {
 			continue
 		}
 
-		frame, args, stackIn, stackOut := goabi0.StackLayout(wordSize, in, out)
-		a.w("\n// func Y%s", nm[1:])
-		aw.signature(a, fdn.Type)
-		a.w("\nTEXT ·Y%s(SB),$%v-%v\n", nm[1:], frame, args)
-		a.w("\tGO_ARGS\n")
-		a.w("\tNO_LOCAL_POINTERS\n")
-		for _, v := range stackIn {
-			moves, err := goabi0.Cp(wordSize, v)
-			if err != nil {
-				return fmt.Errorf("%v", err)
-			}
+		switch {
+		case nFnParams != 0:
+			frame, args, stackIn, stackOut := goabi0.StackLayout(wordSize, in, out)
+			a.w("\n// func Y%s", cname)
+			aw.signature(a, fdn.Type, false)
+			a.w("\nTEXT ·Y%s(SB),$%v-%v\n", cname, frame+8, args)
+			a.w("\tGO_ARGS\n")
+			a.w("\tNO_LOCAL_POINTERS\n")
 
-			for _, w := range moves {
-				a.w("\tMOV%s %s+%v(FP), AX\n", abi0Suffices[w.Size], w.Name, w.Offset)
-				a.w("\tMOV%s AX, %v(SP)\n", abi0Suffices[w.Size], w.Offset)
-			}
-		}
-		a.w("\tCALL ·%s(SB)\n", nm)
-		for _, v := range stackOut {
-			moves, err := goabi0.Cp(wordSize, v)
-			if err != nil {
-				return fmt.Errorf("%v", err)
-			}
+			a.w(`	MOVQ tls+0(FP), AX	// alloc all ABI trampolines
+	MOVQ AX, 0(SP)
+	MOVQ $%v, 8(SP)	// 16*(number of func ptrs in signature)
+	CALL modernc·org∕libc·TLSAlloc(SB)
+	MOVQ 16(SP), AX
+	MOVQ AX, -8(BP) // Trampolines[0]
+`, 16*nFnParams)
+			fnOrd := 0
+			for i, v := range fnParams[xName] {
+				if v == nil {
+					continue
+				}
 
-			for _, w := range moves {
-				a.w("\tMOV%s %v(SP), AX\n", abi0Suffices[w.Size], w.Offset)
-				a.w("\tMOV%s AX, %s+%v(FP)\n", abi0Suffices[w.Size], w.Name, w.Offset)
+				off := stackIn[i+1].Offset()
+
+				a.w(`	MOVQ tls+0(FP), AX
+	MOVQ AX, 0(SP)
+	MOVQ -8(BP), AX
+	ADDQ $%v, AX	// 16*(0-based ordinal number of the func ptr in signature)
+	MOVQ AX, 8(SP)
+	MOVQ %s+%v(FP), AX	// ABI0 code ptr
+	MOVQ AX, 16(SP)
+	CALL ·__ccgo_abiInternal_%s_%v(SB)	// Create the closure for calling %[2]s
+`, 16*fnOrd, in[i+1].Name(), off, cname, i)
+				fnOrd++
 			}
+			fnp := fnParams[xName]
+			fnOrd = 0
+			for i, v := range stackIn {
+				if i != 0 && len(fnp) > i-1 && fnp[i-1] != nil {
+					a.w(`	MOVQ -8(BP), AX // Trampolines[0]
+	ADDQ $%v, AX	// 16*(0-based ordinal number of the func ptr in signature)
+	MOVQ AX, %v(SP)
+`, 16*fnOrd, 8*i)
+					fnOrd++
+					continue
+				}
+
+				moves, err := goabi0.Cp(wordSize, v)
+				if err != nil {
+					return fmt.Errorf("%v", err)
+				}
+
+				for _, w := range moves {
+					a.w("\tMOV%s %s+%v(FP), AX\n", abi0Suffices[w.Size], w.Name, w.Offset)
+					a.w("\tMOV%s AX, %v(SP)\n", abi0Suffices[w.Size], w.Offset)
+				}
+			}
+			a.w("\tCALL ·%s(SB)\n", name)
+			for _, v := range stackOut {
+				moves, err := goabi0.Cp(wordSize, v)
+				if err != nil {
+					return fmt.Errorf("%v", err)
+				}
+
+				for _, w := range moves {
+					a.w("\tMOV%s %v(SP), AX\n", abi0Suffices[w.Size], w.Offset)
+					a.w("\tMOV%s AX, %s+%v(FP)\n", abi0Suffices[w.Size], w.Name, w.Offset)
+				}
+			}
+			a.w(`	MOVQ tls+0(FP), AX
+	MOVQ AX, 0(SP)
+	MOVQ $0, 8(SP)
+	CALL modernc·org∕libc·TLSFree(SB)
+`)
+			a.w("\tRET\n")
+
+			for i, v := range fnParams[xName] {
+				if v == nil {
+					continue
+				}
+
+				abi0Name := fmt.Sprintf("__ccgo_abi0_%s_%v", cname, i)
+				in, out := aw.inout(v)
+				in = append(in, &abi0Param{name: "__ccgo_fp", abi0Typ: &abi0Typ{alignof: wordSize, sizeof: wordSize, len: -1}})
+				frame, args, stackIn, _ := goabi0.StackLayout(wordSize, in, out)
+				a.w("\nTEXT ·%s(SB),$%v-%v\n", abi0Name, frame, args)
+				a.w("\tGO_ARGS\n")
+				a.w("\tNO_LOCAL_POINTERS\n")
+				for i, v := range stackIn {
+					moves, err := goabi0.Cp(wordSize, v)
+					if err != nil {
+						return fmt.Errorf("%v", err)
+					}
+
+					for _, w := range moves {
+						pn := w.Name
+						if pn == "" || pn == "arg" {
+							pn = fmt.Sprintf("_%v", i)
+						}
+						a.w("\tMOV%s %v+%v(FP), AX\n", abi0Suffices[w.Size], pn, w.Offset)
+						switch {
+						case i == len(stackIn)-1:
+							a.w("\tCALL *AX\t// Call the ABI0 code ptr\n")
+						default:
+							a.w("\tMOV%s AX, %v(SP)\n", abi0Suffices[w.Size], w.Offset)
+						}
+					}
+				}
+				_, _, _, stackOut := goabi0.StackLayout(wordSize, in, out)
+				for _, v := range stackOut {
+					moves, err := goabi0.Cp(wordSize, v)
+					if err != nil {
+						return fmt.Errorf("%v", err)
+					}
+
+					for _, w := range moves {
+						a.w("\tMOV%s %v(SP), AX\n", abi0Suffices[w.Size], w.Offset-8)
+						a.w("\tMOV%s AX, %s+%v(FP)\n", abi0Suffices[w.Size], w.Name, w.Offset)
+					}
+				}
+				a.w("\tRET\n")
+			}
+		default:
+			frame, args, stackIn, stackOut := goabi0.StackLayout(wordSize, in, out)
+			a.w("\n// func Y%s", cname)
+			aw.signature(a, fdn.Type, false)
+			a.w("\nTEXT ·Y%s(SB),$%v-%v\n", cname, frame, args)
+			a.w("\tGO_ARGS\n")
+			a.w("\tNO_LOCAL_POINTERS\n")
+			for _, v := range stackIn {
+				moves, err := goabi0.Cp(wordSize, v)
+				if err != nil {
+					return fmt.Errorf("%v", err)
+				}
+
+				for _, w := range moves {
+					a.w("\tMOV%s %s+%v(FP), AX\n", abi0Suffices[w.Size], w.Name, w.Offset)
+					a.w("\tMOV%s AX, %v(SP)\n", abi0Suffices[w.Size], w.Offset)
+				}
+			}
+			a.w("\tCALL ·%s(SB)\n", name)
+			for _, v := range stackOut {
+				moves, err := goabi0.Cp(wordSize, v)
+				if err != nil {
+					return fmt.Errorf("%v", err)
+				}
+
+				for _, w := range moves {
+					a.w("\tMOV%s %v(SP), AX\n", abi0Suffices[w.Size], w.Offset)
+					a.w("\tMOV%s AX, %s+%v(FP)\n", abi0Suffices[w.Size], w.Name, w.Offset)
+				}
+			}
+			a.w("\tRET\n")
 		}
-		a.w("\tRET\n")
 	}
 	if err := os.WriteFile(fmt.Sprintf("abi0_%s_%s.go", goos, goarch), y.b.Bytes(), 0660); err != nil {
 		return fmt.Errorf("%v", err)
@@ -243,7 +473,7 @@ var abi0Suffices = [...]string{
 }
 
 func (aw *abi0wrap) inout(n *ast.FuncType) (in, out []goabi0.Param) {
-	return aw.params(n.Params, "arg"), aw.params(n.Results, "ret")
+	return aw.params(n.Params, "arg"), aw.params(n.Results, fmt.Sprintf("_%v", len(n.Params.List)))
 }
 
 func (aw *abi0wrap) params(n *ast.FieldList, defaultNm string) (r []goabi0.Param) {
@@ -322,12 +552,13 @@ func (aw *abi0wrap) typeof(t any) (r *abi0Typ) {
 	}
 }
 
-func (aw *abi0wrap) signature(b *buf, n *ast.FuncType) {
-	aw.fieldList(b, n.Params, true)
+func (aw *abi0wrap) signature(b *buf, n *ast.FuncType, addFuncArg bool) (r int) {
+	r = aw.fieldList(b, n.Params, true, addFuncArg, 0)
 	if n.Results != nil {
 		b.w(" ")
-		aw.fieldList(b, n.Results, false)
+		aw.fieldList(b, n.Results, true, false, r)
 	}
+	return r
 }
 
 func abi0Rename(nm string) string {
@@ -339,7 +570,7 @@ func abi0Rename(nm string) string {
 	}
 }
 
-func (aw *abi0wrap) fieldList(b *buf, n *ast.FieldList, parens bool) {
+func (aw *abi0wrap) fieldList(b *buf, n *ast.FieldList, parens, addFuncArg bool, argN int) (r int) {
 	if n == nil {
 		return
 	}
@@ -361,11 +592,17 @@ func (aw *abi0wrap) fieldList(b *buf, n *ast.FieldList, parens bool) {
 			}
 			b.w("%s", abi0Rename(w.Name))
 		}
-		if len(v.Names) != 0 {
-			b.w(" ")
+		if len(v.Names) == 0 {
+			b.w("_%v", argN+i)
 		}
+		b.w(" ")
 		printer.Fprint(b, aw.pkg.Fset, v.Type)
+		r++
 	}
+	if addFuncArg {
+		b.w(", __ccgo_fp uintptr")
+	}
+	return r
 }
 
 func abi0MustParens(l *ast.FieldList) bool {
