@@ -7,8 +7,8 @@ require (
 	golang.org/x/tools v0.37.0
 	modernc.org/ace v1.1.1
 	modernc.org/cc/v4 v4.26.5
-	modernc.org/ccorpus2 v1.5.5
-	modernc.org/fileutil v1.3.33
+	modernc.org/ccorpus2 v1.5.6
+	modernc.org/fileutil v1.3.40
 	modernc.org/gc/v3 v3.1.1
 	modernc.org/goabi0 v0.2.0
 	modernc.org/libqbe v0.3.23
