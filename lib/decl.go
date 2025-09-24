@@ -32,6 +32,7 @@ var renamed = map[string]struct{}{
 	"map":       {},
 	"package":   {},
 	"range":     {},
+	"ret":       {},
 	"select":    {},
 	"type":      {},
 	"var":       {},

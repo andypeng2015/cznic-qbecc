@@ -245,15 +245,36 @@ package qbecc // import "modernc.org/qbecc/lib"
 // jnml@3900x:~/src/github.com/bellard/quickjs$
 
 // 2025-08-30, AMD Ryzen 9 3900X, gcc (Debian 12.2.0-14+deb12u1) 12.2.0
-//                 total              7596.66	# -O2
-//                 total              9278.71	# -O1
-//                 total             19088.63	# -O0
+//	total     7596.66    # -O2
+//	total     9278.71    # -O1
+//	total    19088.63    # -O0
 
-// linux/amd64 AMD Ryzen 9 3900X, qbecc/C
+// linux/amd64, AMD Ryzen 9 3900X, qbecc/C
 //
-//                                   ------ vs gcc ------
-//	date         total           -O0     -O1    -O2      benchmark branch commit
-//	2025-08-30   28319.05        x1.48   x3.05  x3.73    d08e3e8
+//                                ------- vs gcc --------
+//	date          total       -O0      -O1      -O2      benchmark branch commit
+//	2025-08-30    28319.05    x1.48    x3.05    x3.73    d08e3e8
+
+// jnml@e5-1650:~/src/github.com/bellard/quickjs$ git log -1
+// commit fa628f8c523ecac8ce560c081411e91fcaba2d20 (HEAD -> wips, ok)
+// Author: Fabrice Bellard <fabrice@bellard.org>
+// Date:   Sat Sep 13 10:51:18 2025 +0200
+//
+//     new release
+// jnml@e5-1650:~/src/github.com/bellard/quickjs$
+
+// ============================================================================
+
+// 2025-09-24, Intel® Xeon(R) CPU E5-1650 v2, gcc (Debian 12.2.0-14+deb12u1) 12.2.0
+//	total    11454.70    # -O2
+//	total    12907.17    # -O1
+//	total    32259.24    # -O0
+
+// linux/amd64 Intel® Xeon(R) CPU E5-1650 v2, qbecc/C
+//
+//                                ------- vs gcc --------
+//	date          total       -O0      -O1      -O2      benchmark branch commit
+//	2025-09-24    46498.68    x1.44    x3.60    x4.06
 
 var blacklist = map[string]struct{}{
 	// ----------------------------------------------------- C COMPILE FAIL
