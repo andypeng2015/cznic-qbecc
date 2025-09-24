@@ -274,7 +274,7 @@ package qbecc // import "modernc.org/qbecc/lib"
 //
 //                                ------- vs gcc --------
 //	date          total       -O0      -O1      -O2      benchmark branch commit
-//	2025-09-24    46498.68    x1.44    x3.60    x4.06
+//	2025-09-24    46498.68    x1.44    x3.60    x4.06    c660d434
 
 var blacklist = map[string]struct{}{
 	// ----------------------------------------------------- C COMPILE FAIL
