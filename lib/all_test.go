@@ -538,7 +538,30 @@ func TestQuickJS(t *testing.T) {
 	})
 
 	if err := ccgo.InDir(dir, func() error {
-		if _, err := shell2(time.Minute, "sed", "-i", "-e", `s/DIRECT_DISPATCH \+1/DIRECT_DISPATCH 0/`, "-e", `s/#define CONFIG_STACK_CHECK/#define NO_CONFIG_STACK_CHECK/`, "quickjs.c"); err != nil {
+		if _, err := shell2(time.Minute,
+			"sed",
+			"-i",
+			"-e", `s/DIRECT_DISPATCH \+1/DIRECT_DISPATCH 0/`,
+			"-e", `s/DEFINES+=-DHAVE_CLOSEFROM/# DEFINES+=-DHAVE_CLOSEFROM/`,
+			"Makefile",
+		); err != nil {
+			return fmt.Errorf("FAIL err=%v", err)
+		}
+		if _, err := shell2(time.Minute,
+			"sed",
+			"-i",
+			"-e", `s/DIRECT_DISPATCH \+1/DIRECT_DISPATCH 0/`,
+			"-e", `s/#define CONFIG_STACK_CHECK/#define NO_CONFIG_STACK_CHECK/`,
+			"quickjs.c",
+		); err != nil {
+			return fmt.Errorf("FAIL err=%v", err)
+		}
+		if _, err := shell2(time.Minute,
+			"sed",
+			"-i",
+			"-e", `s/ret = select(fd_max.*/ret = 0;/`,
+			"quickjs-libc.c",
+		); err != nil {
 			return fmt.Errorf("FAIL err=%v", err)
 		}
 
@@ -559,20 +582,39 @@ func TestQuickJS(t *testing.T) {
 				return fmt.Errorf("FAIL err=%v", err)
 			}
 		default:
-			if _, err := shell2(10*time.Minute, "./qjs", "--std", "tests/microbench.js"); err != nil {
-				return fmt.Errorf("FAIL err=%v", err)
+			out, err := shell2(10*time.Minute, "./qjs", "--std", filepath.Join("tests", "microbench.js"))
+			if err != nil {
+				return fmt.Errorf("FAIL/C err=%v", err)
+			}
+
+			if strings.Contains(strings.ToLower(string(out)), "error") {
+				return fmt.Errorf("FAIL/C error(s) detected")
 			}
 		}
+
+		if skipGoABI0 {
+			return nil
+		}
+
+		return nil //TODO https://gitlab.com/cznic/qbecc/-/issues/2
+
+		if _, err := shell2(10*time.Minute, "qbecc", "--goabi0", "-o", filepath.Join("goabi0", "qjs.go"), "qjs"); err != nil {
+			return fmt.Errorf("FAIL err=%v", err)
+		}
+
+		out, err := shell2(10*time.Minute, "go", "run", "./goabi0", "--", filepath.Join("tests", "microbench.js"))
+		if err != nil {
+			return fmt.Errorf("FAIL/GOAB0 err=%v", err)
+		}
+
+		if strings.Contains(strings.ToLower(string(out)), "error") {
+			return fmt.Errorf("FAIL/GOABI0 error(s) detected")
+		}
+
 		return nil
 	}); err != nil {
 		t.Fatal(err)
 	}
-
-	if skipGoABI0 {
-		return
-	}
-
-	//TODO +Go ABI0 test
 }
 
 var csmithFixedBugs = []string{
