@@ -4,11 +4,111 @@
 
 package qbecc // import "modernc.org/qbecc/lib"
 
+//TODO jump tables
+/*
+
+jnml@e5-1650:~/tmp/jumptable$ cat main.go
+package main
+
+// int switch_func(int op) {
+//     int result;
+//     switch (op) {
+//         case 0:
+//             result = 100;
+//             break;
+//         case 1:
+//             result = 200;
+//             break;
+//         case 2:
+//             result = 300;
+//             break;
+//         default:
+//             result = -1;
+//             break;
+//     }
+//     return result;
+// }
+
+func switch_func(op int64) int64
+
+func main() {
+	for i := int64(0); i < 4; i++ {
+		println(i, switch_func(i))
+	}
+}
+jnml@e5-1650:~/tmp/jumptable$ cat main.s
+#include "funcdata.h"
+#include "textflag.h"
+
+TEXT ·switch_func(SB), $0-16
+	GO_ARGS
+	NO_LOCAL_POINTERS
+	JMP over
+	JMP case0
+	JMP case1
+	JMP case2
+	QUAD $0
+	QUAD $0
+	QUAD $0
+	QUAD $0
+	QUAD $0
+	QUAD $0
+	QUAD $0
+	QUAD $0
+	QUAD $0
+	QUAD $0
+	QUAD $0
+	QUAD $0
+	QUAD $0
+	QUAD $0
+	QUAD $0
+	QUAD $0
+over:
+	MOVQ op+0(FP), AX
+	CMPQ AX, $2
+	JA   dflt
+	LEAQ ·switch_func+5(SB), CX
+	IMULQ $5, AX
+	ADDQ AX, CX
+	JMP CX
+
+case0:
+	MOVQ $100, AX
+	JMP  done
+
+case1:
+	MOVQ $200, AX
+	JMP  done
+
+case2:
+	MOVQ $300, AX
+	JMP  done
+
+dflt:
+	MOVQ $-1, AX
+done:
+	MOVQ AX, ret+8(FP)
+	RET
+jnml@e5-1650:~/tmp/jumptable$ go run .
+0 100
+1 200
+2 300
+3 -1
+jnml@e5-1650:~/tmp/jumptable$
+
+
+*/
+
 import (
 	"fmt"
 	"math/big"
 
 	"modernc.org/cc/v4"
+)
+
+const (
+	minimalJumpTableDensity = 1. / 3 //TODO benchmark tune
+	minimalJumpTableItems   = 8      //TODO benchmark tune
 )
 
 // ExpressionList ';'
@@ -224,9 +324,12 @@ func (c *ctx) selectionStatementSwitch(n *cc.SelectionStatement) {
 	el := n.ExpressionList
 	et := el.Type()
 
-	ctx := c.fn.newSwitchCtx(c.expr(el, rvalue, et), et, n.LabeledStatements())
+	ctx := c.fn.newSwitchCtx(c.expr(el, rvalue, et), et, n.LabeledStatements(), n)
 	c.fn.newBreakCtx(c.fn.ctx.label())
 
+	// if ctx.nCases >= minimalJumpTableItems && ctx.density >= minimalJumpTableDensity {
+	// 	trc("%v: JUMPTABLE nCases=%v density=%v", n.Position(), ctx.nCases, ctx.density)
+	// }
 	defer func() {
 		c.fn.restoreBreakCtx()
 		c.fn.switchCtx = c.fn.switchCtx.prev

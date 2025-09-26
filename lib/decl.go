@@ -6,6 +6,7 @@ package qbecc // import "modernc.org/qbecc/lib"
 
 import (
 	"fmt"
+	"math"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -281,16 +282,22 @@ type switchCase struct {
 }
 
 type switchCtx struct {
-	defaultCase *switchCase
-	case2index  map[*cc.LabeledStatement]int // index into the sorted cases slice
-	cases       []*switchCase
-	expr        any
-	prev        *switchCtx
-	sign        string // "s" or "u"
-	suff        string // "w" or "l"
-	typ         cc.Type
+	case2index   map[*cc.LabeledStatement]int // index into the sorted cases slice
+	cases        []*switchCase
+	defaultCase  *switchCase
+	density      float64
+	expr         any
+	first        int64
+	jumpTableOff int64
+	last         int64
+	nCases       int
+	prev         *switchCtx
+	sign         string // "s" or "u"
+	suff         string // "w" or "l"
+	typ          cc.Type
 
-	isSigned bool
+	isJumpTable bool
+	isSigned    bool
 }
 
 // ({ stmt; ... expr; })
@@ -316,6 +323,7 @@ type fnCtx struct {
 	exprStatementCtx *exprStatementCtx
 	inlineStack      *inlineStackItem
 	inlinedCallSites map[*cc.PostfixExpression]*escapedVar // For aggregate return result types
+	jumpTables       map[*cc.SelectionStatement]*switchCtx
 	nextID           int
 	post             []func()
 	returns          cc.Type
@@ -328,6 +336,7 @@ func (c *ctx) newFnCtx(n *cc.FunctionDefinition) (r *fnCtx) {
 	r = &fnCtx{
 		ctx:              c,
 		inlinedCallSites: map[*cc.PostfixExpression]*escapedVar{},
+		jumpTables:       map[*cc.SelectionStatement]*switchCtx{},
 	}
 	r.fill(c, n, 0)
 	return r
@@ -340,6 +349,7 @@ func (fn *fnCtx) fill(c *ctx, n *cc.FunctionDefinition, inlineLevel int) {
 	}
 
 	ignore := 0
+	var jumpTableOff int64
 	walk(n, func(n cc.Node, mode int) {
 		switch mode {
 		case walkPre:
@@ -389,6 +399,7 @@ func (fn *fnCtx) fill(c *ctx, n *cc.FunctionDefinition, inlineLevel int) {
 						fn.variables.register(x, fn, c, inlineLevel)
 					}
 				}
+
 			case
 				*cc.MultiplicativeExpression,
 				*cc.AdditiveExpression,
@@ -400,6 +411,17 @@ func (fn *fnCtx) fill(c *ctx, n *cc.FunctionDefinition, inlineLevel int) {
 			case *cc.CastExpression: // '(' TypeName ')' CastExpression
 				if c.isAggType(x.TypeName.Type()) && !c.isAggType(x.CastExpression.Type()) {
 					fn.variables.register(x, fn, c, inlineLevel)
+				}
+			case *cc.SelectionStatement:
+				switch x.Case {
+				case cc.SelectionStatementSwitch: // "switch" '(' ExpressionList ')' Statement
+					el := x.ExpressionList
+					et := el.Type()
+					if ctx := fn.newSwitchCtx(el, et, x.LabeledStatements(), x); ctx.isJumpTable {
+						ctx.jumpTableOff = jumpTableOff
+						fn.jumpTables[x] = ctx
+						jumpTableOff += ctx.last - ctx.first + 1
+					}
 				}
 			}
 		case walkPost:
@@ -439,7 +461,7 @@ func (f *fnCtx) restoreContinueCtx() {
 	f.continueCtx = f.continueCtx.prev
 }
 
-func (f *fnCtx) newSwitchCtx(expr any, typ cc.Type, cases0 []*cc.LabeledStatement) *switchCtx {
+func (f *fnCtx) newSwitchCtx(expr any, typ cc.Type, cases0 []*cc.LabeledStatement, n cc.Node) *switchCtx {
 	isSigned := cc.IsSignedInteger(typ)
 	defaultCase := &switchCase{
 		isDefault: true,
@@ -480,6 +502,17 @@ func (f *fnCtx) newSwitchCtx(expr any, typ cc.Type, cases0 []*cc.LabeledStatemen
 			return uint64(cases1[i].val) < uint64(cases1[j].val)
 		}
 	})
+	first := int64(math.MaxInt64)
+	last := int64(math.MinInt64)
+	for _, v := range cases {
+		if v.isDefault {
+			continue
+		}
+
+		first = min(first, v.val)
+		last = max(last, v.val)
+	}
+	density := float64(len(cases1)) / float64(last-first+1)
 	cases2index := map[*cc.LabeledStatement]int{}
 	for i, v := range cases {
 		cases2index[v.LabeledStatement] = i
@@ -490,11 +523,16 @@ func (f *fnCtx) newSwitchCtx(expr any, typ cc.Type, cases0 []*cc.LabeledStatemen
 		sign = "s"
 	}
 	f.switchCtx = &switchCtx{
-		defaultCase: defaultCase,
 		case2index:  cases2index,
 		cases:       cases,
+		defaultCase: defaultCase,
+		density:     density,
 		expr:        expr,
+		first:       first,
+		isJumpTable: len(cases1) >= minimalJumpTableItems && density >= minimalJumpTableDensity,
 		isSigned:    isSigned,
+		last:        last,
+		nCases:      len(cases1),
 		prev:        f.switchCtx,
 		sign:        sign,
 		suff:        f.ctx.baseType(nil, typ),
