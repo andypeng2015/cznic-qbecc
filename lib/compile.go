@@ -1199,3 +1199,41 @@ func pos(n cc.Node) string {
 func unquote(s string) string {
 	return strings.Trim(s, `"`)
 }
+
+// QuickJS sizes 8-60
+func (c *ctx) blit(n cc.Node, src, dest any, size int64) {
+	if size <= 0 {
+		c.err(n, "invalid blit size: %v", size)
+		return
+	}
+
+	switch {
+	case size <= maxBlit:
+		c.w("\tblit %v, %v, %v\n", src, dest, size)
+	default:
+		c.w("\tcall $memcpy(%s %v, %[1]s %[3]v, %[1]s %[4]v)\n", c.wordTag, dest, src, size)
+	}
+}
+
+// QuickJS sizes 2-232
+func (c *ctx) memzero(n cc.Node, p any, size int64) {
+	switch {
+	case size <= 0:
+		c.err(n, "invalid memzero size: %v", size)
+	case size == 1:
+		c.w("\tstoreb 0, %v\n", p)
+	case size == 2:
+		c.w("\tstoreh 0, %v\n", p)
+	case size == 4:
+		c.w("\tstorew 0, %v\n", p)
+	case size == 8:
+		c.w("\tstorel 0, %v\n", p)
+	case size == 16:
+		c.w("\tstorel 0, %v\n", p)
+		p = c.temp("%s add %v, 8\n", c.wordTag, p)
+		c.w("\tstorel 0, %v\n", p)
+	default:
+		c.w("\tcall $memset(%s %s, w 0, %[1]s %[3]v)\n", c.wordTag, p, size)
+	}
+
+}

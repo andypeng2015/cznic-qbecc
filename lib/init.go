@@ -181,6 +181,45 @@ func (c *ctx) initEscapedVarConst(n cc.Node, v *escapedVar, t cc.Type, m *initIt
 	})
 }
 
+func (c *ctx) initSize(items []*initItem) (r int64) {
+	for _, v := range items {
+		if v.t.Kind() == cc.Array {
+			return -1
+		}
+	}
+
+	switch len(items) {
+	case 0:
+		return 0
+	case 1:
+		return items[0].t.Size()
+	default:
+		a := append([]*initItem(nil), items...)
+		slices.SortFunc(a, func(a, b *initItem) int {
+			if a.off < b.off {
+				return -1
+			}
+
+			if a.off == b.off {
+				return 0
+			}
+
+			return 1
+		})
+		prev := a[0]
+		r = prev.t.Size()
+		for _, v := range a[1:] {
+			if prev.off+c.sizeof(nil, prev.t) != v.off {
+				return -1
+			}
+
+			r += c.sizeof(nil, v.t)
+			prev = v
+		}
+		return r
+	}
+}
+
 func (c *ctx) initEscapedVar(n cc.Node, v *escapedVar, t cc.Type, m *initItems, offs []int64) {
 	if len(offs) != 0 && m.isConst() {
 		switch item := m.m[offs[0]][0]; {
@@ -212,8 +251,12 @@ func (c *ctx) initEscapedVar(n cc.Node, v *escapedVar, t cc.Type, m *initItems, 
 	zeroed := false
 	switch t.Kind() {
 	case cc.Struct, cc.Union, cc.Array:
+		if c.initSize(m.s) == c.sizeof(n, t) {
+			break
+		}
+
 		p := c.temp("%s add %%.bp., %v\n", c.wordTag, v.offset)
-		c.w("\tcall $memset(%s %s, w 0, %[1]s %[3]v)\n", c.wordTag, p, c.sizeof(n, t))
+		c.memzero(n, p, c.sizeof(n, t))
 		zeroed = true
 	}
 	for _, item := range m.s {
@@ -287,7 +330,7 @@ func (c *ctx) initEscapedVar(n cc.Node, v *escapedVar, t cc.Type, m *initItems, 
 			switch {
 			case c.isAggType(item.t):
 				e := c.expr(item.n, aggRvalue, item.t)
-				c.w("\tblit %s, %s, %v\n", e, p, item.t.Size())
+				c.blit(n, e, p, item.t.Size())
 			default:
 				e := c.expr(item.n, rvalue, item.t)
 				c.w("\tstore%s %s, %s\n", c.extType(n, item.t), e, p)
@@ -524,8 +567,12 @@ func (c *ctx) initComplit(n cc.Node, v *complitVar, t cc.Type, m *initItems, off
 	zeroed := false
 	switch t.Kind() {
 	case cc.Struct, cc.Union, cc.Array:
+		if c.initSize(m.s) == c.sizeof(n, t) {
+			break
+		}
+
 		p := c.temp("%s add %%.bp., %v\n", c.wordTag, v.offset)
-		c.w("\tcall $memset(%s %s, w 0, %[1]s %[3]v)\n", c.wordTag, p, c.sizeof(n, t))
+		c.memzero(n, p, c.sizeof(n, t))
 		zeroed = true
 	}
 	for _, item := range m.s {
@@ -557,10 +604,10 @@ func (c *ctx) initComplit(n cc.Node, v *complitVar, t cc.Type, m *initItems, off
 		switch {
 		case c.isAggType(item.t):
 			e := c.expr(item.n, aggRvalue, item.t)
-			c.w("\tblit %s, %s, %v\n", e, p, item.t.Size())
+			c.blit(n, e, p, item.t.Size())
 		case c.isAggType(item.n.Type()):
 			e := c.expr(item.n, aggRvalue, item.t)
-			c.w("\tblit %s, %s, %v\n", e, p, item.n.Type().Size())
+			c.blit(n, e, p, item.n.Type().Size())
 		default:
 			e := c.expr(item.n, rvalue, item.t)
 			c.w("\tstore%s %s, %s\n", c.extType(n, item.t), e, p)

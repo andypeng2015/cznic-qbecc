@@ -146,7 +146,7 @@ func (c *ctx) jumpStatementReturn(n *cc.JumpStatement) {
 				case *escapedVar:
 					s = c.temp("%s add %%.bp., %v\n", c.wordTag, x.offset)
 					p := c.expr(n.ExpressionList, aggRvalue, c.fn.returns)
-					c.w("\tblit %s, %s, %v\n", p, s, n.ExpressionList.Type().Size())
+					c.blit(n, p, s, n.ExpressionList.Type().Size())
 				default:
 					panic(todo("%v: %T %v", n.Position(), x, cc.NodeSource(n)))
 				}

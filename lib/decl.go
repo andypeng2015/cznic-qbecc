@@ -14,12 +14,6 @@ import (
 	"modernc.org/cc/v4"
 )
 
-const (
-	maxInlineDepth = 10
-	maxQBEName     = nString - 1
-	nString        = 80 // qbe/all.h:43
-)
-
 var renamed = map[string]struct{}{
 	// Go keywords not reserved by C and Go assembler reserved names
 	"chan":      {},
@@ -650,7 +644,7 @@ func (c *ctx) externalDeclarationFuncDef(n *cc.FunctionDefinition) {
 			c.w("\t%%._l =%s add %%.bp., %v\n", c.wordTag, x.offset)
 			switch {
 			case c.isAggType(d.Type()):
-				c.w("\tblit %%%s, %%._l, %v\n", c.rename(d.Name()), d.Type().Size())
+				c.blit(d, "%"+c.rename(d.Name()), "%._l", d.Type().Size())
 			default:
 				c.w("\tstore%s %%%s, %%._l\n", c.extType(d, d.Type()), d.Name())
 			}

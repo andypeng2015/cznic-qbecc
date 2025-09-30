@@ -8,8 +8,6 @@
 package qbecc // import "modernc.org/qbecc/lib"
 
 //TODO use blit for small copies only
-//TODO zero small values without memset
-//TODO do not zero and then set value when the size is equal
 //TODO like .isConst add and use .isZero
 
 import (
@@ -17,6 +15,7 @@ import (
 	"fmt"
 	"hash/crc32"
 	"io"
+	"math"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -46,7 +45,11 @@ const (
 )
 
 const (
-	ssaSection = ".qbecc_ssa"
+	maxInlineDepth = 10
+	maxQBEName     = nString - 1
+	nString        = 80            // qbe/all.h:43
+	maxBlit        = math.MaxInt64 //TODO benchmark tune
+	ssaSection     = ".qbecc_ssa"
 )
 
 var (

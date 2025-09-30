@@ -733,14 +733,14 @@ func (c *ctx) assignmentExpressionAssignAggTypeRhs(n *cc.AssignmentExpression, m
 	switch mode {
 	case void:
 		s := c.expr(n.AssignmentExpression, aggRvalue, n.Type())
-		c.w("\tblit %s, %s, %v\n", s, lhs, n.UnaryExpression.Type().Size())
+		c.blit(n, s, lhs, n.UnaryExpression.Type().Size())
 	case aggRvalue:
 		s := c.expr(n.AssignmentExpression, aggRvalue, n.Type())
-		c.w("\tblit %s, %s, %v\n", s, lhs, n.UnaryExpression.Type().Size())
+		c.blit(n, s, lhs, n.UnaryExpression.Type().Size())
 		return s
 	case lvalue:
 		s := c.expr(n.AssignmentExpression, aggRvalue, n.Type())
-		c.w("\tblit %s, %s, %v\n", s, lhs, n.UnaryExpression.Type().Size())
+		c.blit(n, s, lhs, n.UnaryExpression.Type().Size())
 		return lhs
 	default:
 		panic(todo("%v: %v %v", n.Position(), mode, cc.NodeSource(n)))
@@ -1377,7 +1377,7 @@ func (c *ctx) postfixExpressionCall(n *cc.PostfixExpression, mode mode, t cc.Typ
 				dst := c.temp("%s add %%.bp., %v\n", c.wordTag, x.offset)
 				switch {
 				case c.isAggType(pd.Type()):
-					c.w("\tblit %s, %s, %v\n", expr, dst, pd.Type().Size())
+					c.blit(pd, expr, dst, pd.Type().Size())
 				default:
 					c.store(pd, pd.Type(), expr, dst)
 				}
@@ -1425,7 +1425,7 @@ func (c *ctx) postfixExpressionCall(n *cc.PostfixExpression, mode mode, t cc.Typ
 			case *escapedVar:
 				r = c.temp("%s add %%.bp., %v\n", c.wordTag, x.offset)
 				v := c.temp("%s call %s(", c.abiType(n, ct.Result()), c.expr(callee, rvalue, ct))
-				defer c.w("\tblit %s, %s, %v\n", v, r, ct.Result().Size())
+				defer c.blit(n, v, r, ct.Result().Size())
 			default:
 				panic(todo("%v: %T %s", n.Position(), x, cc.NodeSource(n)))
 			}
@@ -1461,7 +1461,7 @@ func (c *ctx) inline(callSite *cc.PostfixExpression, n *cc.FunctionDefinition, c
 			sz := c.sizeof(n, rt)
 			esc := c.fn.inlinedCallSites[callSite]
 			dest := c.temp("%s add %%.bp., %v\n", c.wordTag, esc.offset)
-			c.w("\tblit %s, %s, %v\n", r, dest, sz)
+			c.blit(callSite, r, dest, sz)
 			r = dest
 		}
 		c.fn.returns = c.fn.inlineStack.outerResult
