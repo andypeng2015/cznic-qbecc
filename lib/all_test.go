@@ -972,3 +972,283 @@ func execCSmith(t *testing.T, p *parallelTest, dir, csmithBin, csmithArgs string
 	p.passed.Add(1)
 	return nil
 }
+
+const (
+	benchmarks     = "CompCert-3.6/test/c"
+	benchmarksCopy = "Results/knucleotide-input.txt"
+)
+
+var benchmarkArgs = map[string]int{
+	"binarytrees.c": 17,
+	"fannkuch.c":    11,
+	"fft.c":         21,
+	"fftsp.c":       16,
+	"fib.c":         43,
+	"integr.c":      1500000000,
+	"lists.c":       15000,
+	"mandelbrot.c":  4000,
+	"nbody.c":       8000000,
+	"nsievebits.c":  12,
+	"nsieve.c":      11,
+	"qsort.c":       1000000,
+	"spectral.c":    2500,
+}
+
+func BenchmarkHostCC(b *testing.B) {
+	const destDir = "tmp"
+	os.RemoveAll(destDir)
+	if err := os.Mkdir(destDir, 0770); err != nil {
+		b.Fatal(err)
+	}
+
+	if !keep {
+		defer os.RemoveAll(destDir)
+	}
+
+	srcDir := "assets/" + benchmarks
+	buf, err := ccorpus2.FS.ReadFile(filepath.Join(srcDir, benchmarksCopy))
+	if err != nil {
+		b.Fatal(err)
+	}
+
+	data := filepath.Join(destDir, benchmarksCopy)
+	os.MkdirAll(filepath.Dir(data), 0770)
+	if err := os.WriteFile(data, buf, 0660); err != nil {
+		b.Fatal(err)
+	}
+
+	files, err := ccorpus2.FS.ReadDir(srcDir)
+	if err != nil {
+		b.Fatal(err)
+	}
+
+	ccgo.InDir(destDir, func() error {
+		for _, v := range files {
+			nm := v.Name()
+			if filepath.Ext(nm) != ".c" {
+				continue
+			}
+
+			fsName := srcDir + "/" + nm
+			buf, err := ccorpus2.FS.ReadFile(fsName)
+			if err != nil {
+				b.Fatal(err)
+			}
+
+			fn := filepath.Base(nm)
+			if err := os.WriteFile(fn, buf, 0660); err != nil {
+				b.Fatal(err)
+			}
+
+			gccBin := binPath(fmt.Sprintf("%s.cc.out", fn))
+			args := []string{gcc, fn, "-O2", "-o", gccBin, "-lm"}
+
+			if _, err = shell(gccTO, args[0], args[1:]...); err != nil {
+				b.Fatal(fn, err)
+			}
+
+			b.Run(fn, func(b *testing.B) {
+				var args []string
+				if n := benchmarkArgs[fn]; n != 0 {
+					args = append(args, fmt.Sprint(n))
+				}
+				for i := 0; i < b.N; i++ {
+					exec.Command(gccBin, args...).Run()
+				}
+			})
+		}
+		return nil
+	})
+}
+
+func BenchmarkQBECC(b *testing.B) {
+	const destDir = "tmp"
+	os.RemoveAll(destDir)
+	if err := os.Mkdir(destDir, 0770); err != nil {
+		b.Fatal(err)
+	}
+
+	if !keep {
+		defer os.RemoveAll(destDir)
+	}
+
+	srcDir := "assets/" + benchmarks
+	buf, err := ccorpus2.FS.ReadFile(filepath.Join(srcDir, benchmarksCopy))
+	if err != nil {
+		b.Fatal(err)
+	}
+
+	data := filepath.Join(destDir, benchmarksCopy)
+	os.MkdirAll(filepath.Dir(data), 0770)
+	if err := os.WriteFile(data, buf, 0660); err != nil {
+		b.Fatal(err)
+	}
+
+	files, err := ccorpus2.FS.ReadDir(srcDir)
+	if err != nil {
+		b.Fatal(err)
+	}
+
+	ccgo.InDir(destDir, func() error {
+		for _, v := range files {
+			nm := v.Name()
+			if filepath.Ext(nm) != ".c" {
+				continue
+			}
+
+			fsName := srcDir + "/" + nm
+			buf, err := ccorpus2.FS.ReadFile(fsName)
+			if err != nil {
+				b.Fatal(err)
+			}
+
+			fn := filepath.Base(nm)
+			if err := os.WriteFile(fn, buf, 0660); err != nil {
+				b.Fatal(err)
+			}
+
+			qbeccBin := binPath(fmt.Sprintf("%s.out", fn))
+			args := []string{
+				os.Args[0],
+				"-o", qbeccBin,
+				fn,
+				"-lm",
+			}
+			task, err := NewTask(&Options{
+				Stdout: io.Discard,
+				Stderr: io.Discard,
+			}, args...)
+			if err != nil {
+				b.Fatal(err)
+			}
+
+			if err = task.Main(); err != nil {
+				b.Fatal(err)
+			}
+
+			b.Run(fn, func(b *testing.B) {
+				var args []string
+				if n := benchmarkArgs[fn]; n != 0 {
+					args = append(args, fmt.Sprint(n))
+				}
+				for i := 0; i < b.N; i++ {
+					exec.Command(qbeccBin, args...).Run()
+				}
+			})
+		}
+		return nil
+	})
+}
+
+func BenchmarkGOABI0(b *testing.B) {
+	if skipGoABI0 {
+		b.Skip()
+	}
+
+	const destDir = "tmp"
+	os.RemoveAll(destDir)
+	if err := os.Mkdir(destDir, 0770); err != nil {
+		b.Fatal(err)
+	}
+
+	if !keep {
+		defer os.RemoveAll(destDir)
+	}
+
+	srcDir := "assets/" + benchmarks
+	buf, err := ccorpus2.FS.ReadFile(filepath.Join(srcDir, benchmarksCopy))
+	if err != nil {
+		b.Fatal(err)
+	}
+
+	data := filepath.Join(destDir, benchmarksCopy)
+	os.MkdirAll(filepath.Dir(data), 0770)
+	if err := os.WriteFile(data, buf, 0660); err != nil {
+		b.Fatal(err)
+	}
+
+	files, err := ccorpus2.FS.ReadDir(srcDir)
+	if err != nil {
+		b.Fatal(err)
+	}
+
+	ccgo.InDir(destDir, func() error {
+		for _, v := range files {
+			nm := v.Name()
+			if filepath.Ext(nm) != ".c" {
+				continue
+			}
+
+			fsName := srcDir + "/" + nm
+			buf, err := ccorpus2.FS.ReadFile(fsName)
+			if err != nil {
+				b.Fatal(err)
+			}
+
+			fn := filepath.Base(nm)
+			if err := os.WriteFile(fn, buf, 0660); err != nil {
+				b.Fatal(err)
+			}
+
+			qbeccBin := binPath(fmt.Sprintf("%s.out", fn))
+			args := []string{
+				os.Args[0],
+				"-o", qbeccBin,
+				"--keep-ssa",
+				fn,
+				"-lm",
+			}
+			task, err := NewTask(&Options{
+				Stdout: io.Discard,
+				Stderr: io.Discard,
+			}, args...)
+			if err != nil {
+				b.Fatal(err)
+			}
+
+			if err = task.Main(); err != nil {
+				b.Fatal(err)
+			}
+
+			dir := fmt.Sprintf("%s.dir", fn)
+			if err = os.Mkdir(dir, 0770); err != nil {
+				b.Fatal(err)
+			}
+
+			qbeccAsm := filepath.Join(dir, fmt.Sprintf("%s.s", fn))
+			args = []string{
+				os.Args[0],
+				"-o", qbeccAsm,
+				"--goabi0",
+				qbeccBin,
+			}
+			if task, err = NewTask(&Options{
+				Stdout: io.Discard,
+				Stderr: io.Discard,
+			}, args...); err != nil {
+				b.Fatal(err)
+			}
+			if err = task.Main(); err != nil {
+				b.Fatal(err)
+			}
+
+			goabi0Bin := binPath(fmt.Sprintf("%s.goabi0.out", fn))
+			goOut, err := shell(goTO, "go", "build", "-o", goabi0Bin, "./"+dir)
+			if err != nil {
+				b.Fatalf("err=%v out=%s", err, goOut)
+				return err
+			}
+
+			b.Run(fn, func(b *testing.B) {
+				var args []string
+				if n := benchmarkArgs[fn]; n != 0 {
+					args = append(args, fmt.Sprint(n))
+				}
+				for i := 0; i < b.N; i++ {
+					exec.Command(goabi0Bin, args...).Run()
+				}
+			})
+		}
+		return nil
+	})
+}

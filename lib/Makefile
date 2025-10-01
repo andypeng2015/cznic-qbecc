@@ -2,7 +2,7 @@
 # Use of this source code is governed by a BSD-style
 # license that can be found in the LICENSE file.
 
-.PHONY:	all asm clean edit editor work test todo review shorttest csmith bgsmith rsync
+.PHONY:	all asm bench clean edit editor work test todo review shorttest csmith bgsmith rsync
 
 GOOS := $(shell go env GOOS)
 GOARCH := $(shell go env GOARCH)
@@ -16,6 +16,9 @@ asm:
 	gcc atomic.c -S
 	cat atomic.s >> atomic_linux_amd64.s
 	rm atomic.s
+
+bench:
+	go test -run @ -bench .
 
 clean:
 	rm -f log-* cpu.test mem.test *.out go.work*
