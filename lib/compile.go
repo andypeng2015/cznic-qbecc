@@ -1211,7 +1211,7 @@ func (c *ctx) blit(n cc.Node, src, dest any, size int64) {
 	case size <= maxBlit:
 		c.w("\tblit %v, %v, %v\n", src, dest, size)
 	default:
-		c.w("\tcall $memcpy(%s %v, %[1]s %[3]v, %[1]s %[4]v)\n", c.wordTag, dest, src, size)
+		c.temp("%s\tcall $memmove(%[1]s %v, %[1]s %[3]v, %[1]s %[4]v)\n", c.wordTag, dest, src, size)
 	}
 }
 
