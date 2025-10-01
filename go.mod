@@ -11,7 +11,7 @@ require (
 	modernc.org/fileutil v1.3.40
 	modernc.org/gc/v3 v3.1.1
 	modernc.org/goabi0 v0.2.0
-	modernc.org/libqbe v0.3.23
+	modernc.org/libqbe v0.3.25
 	modernc.org/opt v0.1.4
 	modernc.org/token v1.1.0
 )
@@ -26,7 +26,7 @@ require (
 	golang.org/x/mod v0.28.0 // indirect
 	golang.org/x/sync v0.17.0 // indirect
 	golang.org/x/sys v0.36.0 // indirect
-	modernc.org/libc v1.66.9 // indirect
+	modernc.org/libc v1.66.10 // indirect
 	modernc.org/mathutil v1.7.1 // indirect
 	modernc.org/memory v1.11.0 // indirect
 	modernc.org/sortutil v1.2.1 // indirect
