@@ -682,7 +682,7 @@ func TestCSmith(t *testing.T) {
 	switch {
 	case testing.Short():
 		t.Skip("skipped: -short")
-	case target == "linux/amd64":
+	case target == "linux/amd64" || target == "linux/arm64":
 		// ok
 	default:
 		t.Skipf("skipped: -not supported on %s", target)
