@@ -11,7 +11,7 @@ require (
 	modernc.org/fileutil v1.3.40
 	modernc.org/gc/v3 v3.1.1
 	modernc.org/goabi0 v0.2.0
-	modernc.org/libqbe v0.3.25
+	modernc.org/libqbe v0.3.26
 	modernc.org/opt v0.1.4
 	modernc.org/token v1.1.0
 )

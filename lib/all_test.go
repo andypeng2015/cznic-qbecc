@@ -596,8 +596,6 @@ func TestQuickJS(t *testing.T) {
 			return nil
 		}
 
-		return nil //TODO https://gitlab.com/cznic/qbecc/-/issues/2
-
 		if _, err := shell2(10*time.Minute, "qbecc", "--goabi0", "-o", filepath.Join("goabi0", "qjs.go"), "qjs"); err != nil {
 			return fmt.Errorf("FAIL err=%v", err)
 		}
