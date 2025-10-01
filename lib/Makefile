@@ -18,7 +18,7 @@ asm:
 	rm atomic.s
 
 bench:
-	go test -run @ -bench .
+	go test -timeout 24h -run @ -bench . -benchtime 5s 2>&1 | go run benchreport.go
 
 clean:
 	rm -f log-* cpu.test mem.test *.out go.work*
@@ -35,6 +35,7 @@ editor: asm
 	stringer -type=fileType,symbolType,mode,refType
 	gofmt -l -s -w .
 	go test -c -o /dev/null
+	go build -o /dev/null benchreport.go
 	go build -o /dev/null logextractor.go
 	go install -v  ..
 	staticcheck 2>&1

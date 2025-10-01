@@ -43,7 +43,7 @@ const (
 const (
 	maxInlineDepth = 10
 	maxQBEName     = nString - 1
-	nString        = 80            // qbe/all.h:43
+	nString        = 80 // qbe/all.h:43
 	maxBlit        = 32
 	ssaSection     = ".qbecc_ssa"
 )

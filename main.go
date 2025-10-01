@@ -7,24 +7,51 @@
 // Note: QBECC uses the host C compiler for finding system include files and
 // for linking executables.
 //
-// # C targets (beta quality)
+// # Performance
 //
-//	linux/amd64
+//	goos: linux
+//	goarch: amd64
+//	pkg: modernc.org/qbecc/lib
+//	cpu: AMD Ryzen 9 3900X 12-Core Processor            
+//	                 arg      HostCC_O2      HostCC_O1          QBECC         GOABI0      HostCC_O0
+//	-----------------------------------------------------------------------------------------------
+//	            aes.c-24          1.000          0.872          1.875          2.012          2.161
+//	      almabench.c-24          1.000          1.017          1.151          3.316          1.294
+//	    binarytrees.c-24          1.000          1.091          1.203          2.886          1.337
+//	         bisect.c-24          1.000          0.962          1.149          1.261          1.623
+//	          chomp.c-24          1.000          1.053          1.088          1.394          1.430
+//	       fannkuch.c-24          1.000          1.051          1.104          1.125          2.541
+//	            fft.c-24          1.000          0.878          1.260          1.718          0.525
+//	          fftsp.c-24          1.000          0.955          1.064          1.661          1.049
+//	           fftw.c-24          1.000          0.992          1.094          1.186          3.075
+//	            fib.c-24          1.000          2.392          3.377          4.096          4.130
+//	         integr.c-24          1.000          3.506          3.533          3.866          3.994
+//	    knucleotide.c-24          1.000          1.026          1.081          1.514          1.357
+//	          lists.c-24          1.000          1.024          0.990          0.970          1.841
+//	     mandelbrot.c-24          1.000          1.024          1.048          1.060          2.030
+//	          nbody.c-24          1.000          0.854          0.859          2.327          1.820
+//	         nsieve.c-24          1.000          0.794          0.989          1.070          2.002
+//	     nsievebits.c-24          1.000          1.022          1.305          1.336          3.057
+//	         perlin.c-24          1.000          1.136          1.806          5.492          2.785
+//	          qsort.c-24          1.000          0.983          1.286          1.849          1.631
+//	           sha1.c-24          1.000          0.693          0.906          1.121          1.666
+//	           sha3.c-24          1.000          1.065         10.569         10.787          5.401
+//	      siphash24.c-24          1.000          1.359          2.275          2.424          3.769
+//	       spectral.c-24          1.000          2.117          4.534          4.538          3.178
+//	          vmach.c-24          1.000          1.104          1.364          1.530          1.614
+//	-----------------------------------------------------------------------------------------------
+//	             geomean          1.000          1.116          1.523          2.022          2.042
 //
-// This target passes all tests.
+// HostCC is gcc (Debian 12.2.0-14+deb12u1) 12.2.0
 //
-// # C targets (alfa quality)
+// # C targets
 //
-//	linux/arm64
-//	linux/riscv64
+//	linux/amd64     Passes all tests
+//	linux/arm64     Passes most tests
 //
-// These targets pass some tests.
+// # Go ABI0 targets
 //
-// # Go ABI0 targets (pre-alfa quality, undocumented)
-//
-//	linux/amd64
-//
-// This target passes some tests, but still needs some major changes.
+//	linux/amd64     Passes all tests
 //
 // # CC compatible flags
 //

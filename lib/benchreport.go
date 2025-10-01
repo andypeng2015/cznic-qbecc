@@ -1,0 +1,103 @@
+// Copyright 2024 The qbecc Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+
+//go:build ignore
+
+package main
+
+import (
+	"bytes"
+	"fmt"
+	"io"
+	"math"
+	"os"
+	"slices"
+	"sort"
+	"strconv"
+	"strings"
+)
+
+func main() {
+	b := bytes.NewBuffer(nil)
+	io.Copy(io.MultiWriter(os.Stdout, b), os.Stdin)
+	m := map[string]map[string]uint64{}
+	a := strings.Split(b.String(), "\n")
+	var args []string
+	for _, v := range a {
+		if !strings.HasPrefix(v, "Benchmark") {
+			continue
+		}
+
+		v = v[len("Benchmark"):]
+		f := strings.Fields(v)
+		k := strings.SplitN(f[0], "/", 2)
+		bench, arg := k[0], k[1]
+		args = append(args, arg)
+		t, _ := strconv.ParseUint(f[2], 10, 64)
+		m2 := m[bench]
+		if m2 == nil {
+			m2 = map[string]uint64{}
+			m[bench] = m2
+		}
+		m2[arg] = t
+	}
+	sums := map[string]uint64{}
+	var benches []string
+	for bench, m2 := range m {
+		benches = append(benches, bench)
+		var sum uint64
+		for _, t := range m2 {
+			sum += t
+		}
+		sums[bench] = sum
+	}
+	sort.Slice(benches, func(i, j int) bool {
+		return sums[benches[i]] < sums[benches[j]]
+	})
+	slices.Sort(args)
+	args = slices.Compact(args)
+	fmt.Printf("%20s", "arg")
+	for _, v := range benches {
+		fmt.Printf("%15s", v)
+	}
+	hr := strings.Repeat("-", 20+15*(len(benches)))
+	fmt.Printf("\n%s\n", hr)
+	nums := map[string][]float64{}
+	for _, arg := range args {
+		fmt.Printf("%20s", arg)
+		var t1 uint64
+		for i, bench := range benches {
+			t := m[bench][arg]
+			if i == 0 {
+				t1 = t
+			}
+			k := float64(t) / float64(t1)
+			nums[bench] = append(nums[bench], k)
+			fmt.Printf("%15.3f", k)
+		}
+		fmt.Println()
+	}
+	fmt.Printf("%s\n%20s", hr, "geomean")
+	for _, bench := range benches {
+		fmt.Printf("%15.3f", geoMean(nums[bench]))
+	}
+	fmt.Println()
+}
+
+func geoMean(s []float64) float64 {
+	if len(s) == 0 {
+		return 0.0
+	}
+
+	logSum := 0.0
+	for _, num := range s {
+		if num == 0 {
+			return 0.0
+		}
+
+		logSum += math.Log(num)
+	}
+
+	return math.Exp(logSum / float64(len(s)))
+}

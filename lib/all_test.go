@@ -979,22 +979,22 @@ const (
 )
 
 var benchmarkArgs = map[string]int{
-	"binarytrees.c": 17,
-	"fannkuch.c":    11,
-	"fft.c":         21,
-	"fftsp.c":       16,
-	"fib.c":         43,
-	"integr.c":      1500000000,
+	"binarytrees.c": 15,
+	"fannkuch.c":    10,
+	"fft.c":         19,
+	"fftsp.c":       14,
+	"fib.c":         40,
+	"integr.c":      300000000,
 	"lists.c":       15000,
-	"mandelbrot.c":  4000,
-	"nbody.c":       8000000,
+	"mandelbrot.c":  3000,
+	"nbody.c":       3000000,
 	"nsievebits.c":  12,
 	"nsieve.c":      11,
-	"qsort.c":       1000000,
-	"spectral.c":    2500,
+	"qsort.c":       500000,
+	"spectral.c":    1750,
 }
 
-func BenchmarkHostCC(b *testing.B) {
+func benchmarkHostCC(b *testing.B, opt string) {
 	const destDir = "tmp"
 	os.RemoveAll(destDir)
 	if err := os.Mkdir(destDir, 0770); err != nil {
@@ -1041,7 +1041,7 @@ func BenchmarkHostCC(b *testing.B) {
 			}
 
 			gccBin := binPath(fmt.Sprintf("%s.cc.out", fn))
-			args := []string{gcc, fn, "-O2", "-o", gccBin, "-lm"}
+			args := []string{gcc, fn, opt, "-o", gccBin, "-lm"}
 
 			if _, err = shell(gccTO, args[0], args[1:]...); err != nil {
 				b.Fatal(fn, err)
@@ -1059,6 +1059,18 @@ func BenchmarkHostCC(b *testing.B) {
 		}
 		return nil
 	})
+}
+
+func BenchmarkHostCC_O0(b *testing.B) {
+	benchmarkHostCC(b, "-O0")
+}
+
+func BenchmarkHostCC_O1(b *testing.B) {
+	benchmarkHostCC(b, "-O1")
+}
+
+func BenchmarkHostCC_O2(b *testing.B) {
+	benchmarkHostCC(b, "-O2")
 }
 
 func BenchmarkQBECC(b *testing.B) {
