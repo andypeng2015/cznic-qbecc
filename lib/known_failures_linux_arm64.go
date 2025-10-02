@@ -4,7 +4,9 @@
 
 package qbecc // import "modernc.org/qbecc/lib"
 
-// all_test.go:322: C EXEC FAIL: ~/src/modernc.org/ccorpus2/assets/github.com/vnmakarov/mir/c-tests/new/mike.c
+var csmithBlacklist = []string{
+	"15024275419590464623", // https://gitlab.com/cznic/qbecc/-/issues/1
+}
 
 var blacklist = map[string]struct{}{
 	// Other
@@ -150,7 +152,6 @@ var blacklist = map[string]struct{}{
 	"issue23.c":                    {},
 	"long-double-load.c":           {},
 	"mandelbrot.c":                 {},
-	"mike.c":                       {},
 	"nest-align-1.c":               {},
 	"nest-stdar-1.c":               {},
 	"nestfunc-1.c":                 {},

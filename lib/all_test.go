@@ -736,12 +736,19 @@ func TestCSmith(t *testing.T) {
 			csmithArgs = csmithDefaultArgs
 		}
 
-		if re != nil {
+		switch {
+		case re != nil:
 			if !re.MatchString(csmithArgs) {
 				continue
 			}
 
 			stop.Store(true) // single shot, eg. -re 1110506964 to run the fixed bugs '... -s 1110506964'
+		default:
+			for _, v := range csmithBlacklist {
+				if strings.Contains(csmithArgs, v) {
+					continue
+				}
+			}
 		}
 
 		func(id int) {

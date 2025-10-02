@@ -2,9 +2,9 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Command qbecc is a [QBE] based C compiler. (WIP)
+// Command qbecc is a [QBE] based C compiler.
 //
-// Note: QBECC uses the host C compiler for finding system include files and
+// Note: qbecc uses the host C compiler for finding system include files and
 // for linking executables.
 //
 // # Performance
@@ -13,6 +13,7 @@
 //	goarch: amd64
 //	pkg: modernc.org/qbecc/lib
 //	cpu: AMD Ryzen 9 3900X 12-Core Processor            
+//	HostCC: gcc (Debian 12.2.0-14+deb12u1) 12.2.0
 //	                 arg      HostCC_O2      HostCC_O1          QBECC         GOABI0      HostCC_O0
 //	-----------------------------------------------------------------------------------------------
 //	            aes.c-24          1.000          0.872          1.875          2.012          2.161
@@ -42,21 +43,80 @@
 //	-----------------------------------------------------------------------------------------------
 //	             geomean          1.000          1.116          1.523          2.022          2.042
 //
-// HostCC is gcc (Debian 12.2.0-14+deb12u1) 12.2.0
+//	goos: linux
+//	goarch: arm64
+//	pkg: modernc.org/qbecc/lib
+//	cpu: Cortex-A76 (Raspberry Pi 5)
+//	HostCC: gcc (Debian 12.2.0-14+deb12u1) 12.2.0
+//	                 arg      HostCC_O2      HostCC_O1          QBECC      HostCC_O0
+//	--------------------------------------------------------------------------------
+//	             aes.c-4          1.000          0.971          3.739          2.548
+//	       almabench.c-4          1.000          1.028          1.435          1.541
+//	     binarytrees.c-4          1.000          1.133          1.212          1.354
+//	          bisect.c-4          1.000          1.001          1.134          1.359
+//	           chomp.c-4          1.000          1.095          1.567          1.815
+//	        fannkuch.c-4          1.000          0.979          1.623          3.264
+//	             fft.c-4          1.000          0.990          1.049          1.337
+//	           fftsp.c-4          1.000          1.042          1.443          2.647
+//	            fftw.c-4          1.000          1.347          2.331          4.955
+//	             fib.c-4          1.000          1.844          2.833          2.823
+//	          integr.c-4          1.000          1.988          3.464          5.025
+//	     knucleotide.c-4          1.000          1.023          1.227          1.679
+//	           lists.c-4          1.000          1.005          1.344          3.778
+//	      mandelbrot.c-4          1.000          1.156          1.201          2.422
+//	           nbody.c-4          1.000          1.320          1.771          3.875
+//	          nsieve.c-4          1.000          1.020          1.152          2.021
+//	      nsievebits.c-4          1.000          1.011          1.384          2.005
+//	          perlin.c-4          1.000          1.121          3.821          4.519
+//	           qsort.c-4          1.000          0.949          1.529          1.694
+//	            sha1.c-4          1.000          0.663          2.039          1.685
+//	            sha3.c-4          1.000          1.211         10.335          7.470
+//	       siphash24.c-4          1.000          1.307          3.982          7.279
+//	        spectral.c-4          1.000          1.503          2.635          3.521
+//	           vmach.c-4          1.000          0.864          1.811          3.220
+//	--------------------------------------------------------------------------------
+//	             geomean          1.000          1.118          1.944          2.689
 //
-// # C targets
+// # Hardening
+//
+//  - There are 1000+ individual C test cases in use.
+//  - Each commit is tested using [CSmith] for the duration of 4 hours or 4000 tests, whichever comes first.
+//  - On targets supporting [Valgrind], all produces binaries are tested via '$ valgrind --tool=memcheck <the-binary>'.
+//
+// # C Standards Support
+//
+// Most of C standards up to C99 and some features of newer C standards are
+// supported.
+//
+// # Mainstream C Compilers Compatibility
+//
+//  - C object files follow the standard target ABI and they should link with object files coming from other compilers normally.
+//  - Intrinsics are not supported and not planned.
+//  - Only some C language extensions are supported, but this can be extended in some cases.
+//  - Only some built-ins are supported, but this can be extended easily most of the time.
+//  - Producing position independent code/shared libraries is not supported, but it is planned - if feasible.
+//  - Supporting assembler code in C files is not planned. However, C targets should link with assembler .s files just fine.
+//
+// # Supported C Targets
 //
 //	linux/amd64     Passes all tests
-//	linux/arm64     Passes most tests
+//	linux/arm64     One known CSmith failure, see issue #1
 //
-// # Go ABI0 targets
+// [issue #1]
+//
+// # Supported Go ABI0 Targets
 //
 //	linux/amd64     Passes all tests
 //
-// # CC compatible flags
+// Go ABI0 targets can currently link only to libc, which is provided by
+// [modernc.org/libc]. The assembler code is CGo-free and uses Go movable
+// stacks normally. Support for linking to other Go packages produced by qbecc
+// is planned, but the work on this linker feature has not yet started.
+//
+// # CC Compatible Flags
 //
 // These flags are recognized. Some are passed to the host C compiler for
-// configuration. Some are used by QBECC, and many others are ignored. Passing
+// configuration. Some are used by qbecc, and many others are ignored. Passing
 // a flag not listed in this documentation results in an error.
 //
 // # -D: Define macro
@@ -150,6 +210,8 @@
 //
 // Place the primary output in file <file>.
 //
+// If <file> has extension .s or .go then --goabi0 is implied.
+//
 // # -pedantic: ISO C warnings.
 //
 // Issue all the warnings demanded by strict ISO C. Ignored.
@@ -173,9 +235,9 @@
 //
 // Inhibit all warning messages.
 //
-// # QBECC specific flags
+// # Qbecc Specific Flags
 //
-// These flags are used only by QBECC.
+// These flags are used only by qbecc.
 //
 // # --abi0wrap <importPath>: Generate ABI0 wrappers
 //
@@ -205,7 +267,13 @@
 //
 // # --goabi0: Target Go assembler
 //
-// Produce Go [ABI0] assembler code.
+// Produce Go [ABI0] assembler code in an .s file and the respective Go
+// declarations in a .go file. Passing '-o foo.s' or '-o foo.go' both produce
+// two files, foo.go and foo.s.
+//
+// Note that while --goabi0 is in effect, the input file(s) must be ELF objects
+// (foo-binary) and not C files (foo.c). The ELF object file(s) must have been
+// produced by qbecc --keep-ssa.
 //
 // # --goarch <string>: target GOARCH
 //
@@ -252,10 +320,74 @@
 //
 //	qbecc main.c --keep-ssa
 //
+// # Example: Single file command
+//
+//	$ pwd  
+//	/home/jnml/src/modernc.org/qbecc
+//	$ go install
+//	$ cd _examples/mandelbrot/
+//	/home/jnml/src/modernc.org/qbecc/_examples/mandelbrot
+//	$ ls
+//	main.c
+//	$ gcc main.c && ./a.out
+//	--- ASCII Mandelbrot Set ---
+//	.......,,,,,,,---------------------''''''''```:~&&*& `''''''-----,,,,,,,,,,,,,
+//	.......,,,,,---------------------'''''''''```:!~= @*!:`''''''------,,,,,,,,,,,
+//	......,,,,,--------------------'''''''''````:!*=`#.*~:```'''''------,,,,,,,,,,
+//	.....,,,,---------------------'''''''''````:~,=`* :@,~:````''''-------,,,,,,,,
+//	.....,,,--------------------'''''''''```:::!~=&    -'*!:````''''-------,,,,,,,
+//	....,,,--------------------''''''''``::::!!!~'      :*!!::````'''-------,,,,,,
+//	....,,-------------------''''''''``:!~*~~~~*=@*    ,#=**!::::&:`''-------,,,,,
+//	...,,-------------------''''''````:!=-:@===' ,~#. `&*::-**~~~#~:''--------,,,,
+//	...,,-----------------'''''``````::!=   !-~             '#&  .&!`''-------,,,,
+//	...,----------------'''````````:::!~*'  =                 '  &=:``'--------,,,
+//	..,---------------''``````````:::!~'&`,                      ~~:``''--------,,
+//	..,------------'''`::::`````:::!!~`.-                       #@~!:`''--------,,
+//	..---------'''''``!=~!!!!!!!!!!!~*@'                         '=**`'''--------,
+//	.,-----'''''''```::#=**~*,=*~~~~*#'*                           !.`'''--------,
+//	.----''''''''````:!~&=@,& !#-=**= #                           '=!:'''---------
+//	.--''''''''`````:!!*='  =. * :#&@.                            @&!`''''--------
+//	.-''''''''`````:!!~@#'@       @'.,                            &!!`''''--------
+//	.''''''''````::&**=#&           :                              ~:`''''--------
+//	.''''''`::::!!~='# .!           &                             '!``''''--------
+//	.``::!@!!:!~~~=-&  `                                         @!:``''''--------
+//	.                                                          !&*!:``''''--------
+//	.``::!@!!:!~~~=-&  `                                         @!:``''''--------
+//	.''''''`::::!!~='# .!           &                             '!``''''--------
+//	.''''''''````::&**=#&           :                              ~:`''''--------
+//	.-''''''''`````:!!~@#'@       @'.,                            &!!`''''--------
+//	.--''''''''`````:!!*='  =. * :#&@.                            @&!`''''--------
+//	.----''''''''````:!~&=@,& !#-=**= #                           '=!:'''---------
+//	.,-----'''''''```::#=**~*,=*~~~~*#'*                           !.`'''--------,
+//	..---------'''''``!=~!!!!!!!!!!!~*@'                         '=**`'''--------,
+//	..,------------'''`::::`````:::!!~`.-                       #@~!:`''--------,,
+//	..,---------------''``````````:::!~'&`,                      ~~:``''--------,,
+//	...,----------------'''````````:::!~*'  =                 '  &=:``'--------,,,
+//	...,,-----------------'''''``````::!=   !-~             '#&  .&!`''-------,,,,
+//	...,,-------------------''''''````:!=-:@===' ,~#. `&*::-**~~~#~:''--------,,,,
+//	....,,-------------------''''''''``:!~*~~~~*=@*    ,#=**!::::&:`''-------,,,,,
+//	....,,,--------------------''''''''``::::!!!~'      :*!!::````'''-------,,,,,,
+//	.....,,,--------------------'''''''''```:::!~=&    -'*!:````''''-------,,,,,,,
+//	.....,,,,---------------------'''''''''````:~,=`* :@,~:````''''-------,,,,,,,,
+//	......,,,,,--------------------'''''''''````:!*=`#.*~:```'''''------,,,,,,,,,,
+//	.......,,,,,---------------------'''''''''```:!~= @*!:`''''''------,,,,,,,,,,,
+//	$ rm a.out ; qbecc --keep-ssa main.c && ./a.out
+//	        ... same output
+//	$ qbecc -o main.go a.out && ls      
+//	a.out  main.c  main.go  main.s
+//	$ go run .
+//	        ... same output
+//	$ 
+//
+//
 // [ABI0]: https://tip.golang.org/doc/asm
+// [CSmith]: https://en.wikipedia.org/wiki/Csmith
 // [QBE]: https://c9x.me/compile/
 // [TCC]: https://bellard.org/tcc/
+// [Valgrind]: https://en.wikipedia.org/wiki/Valgrind
 // [ccgo/v4]: https://pkg.go.dev/modernc.org/ccgo/v4
+// [issue #1]: https://gitlab.com/cznic/qbecc/-/issues/1
+// [modernc.org/libc]: https://pkg.go.dev/modernc.org/libc
 package main // import "modernc.org/qbecc"
 
 import (

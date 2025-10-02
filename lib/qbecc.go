@@ -205,7 +205,14 @@ func (t *Task) Main() (err error) {
 		t.compilerFiles = append(t.compilerFiles, &compilerFile{name: arg, inType: fileLib, outType: fileLib})
 		return nil
 	})
-	set.Arg("o", false, func(opt, arg string) error { t.o = arg; return nil })
+	set.Arg("o", false, func(opt, arg string) error {
+		t.o = arg
+		switch filepath.Ext(arg) {
+		case ".go", ".s":
+			t.goabi0 = true
+		}
+		return nil
+	})
 	set.Arg("std", true, func(arg, val string) error { t.std = fmt.Sprintf("%s=%s", arg, val); return nil })
 
 	set.Arg("-abi0wrap", false, func(opt, arg string) error { t.abi0Wrap = arg; return nil })

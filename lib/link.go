@@ -171,6 +171,7 @@ func (l *linkerObject) inspectSSA(ssa []byte, nm string) (ok bool) {
 }
 
 func (l *linkerObject) goabi0(w io.Writer, ssa []byte, nm string, externs map[string]*linkerObject) (ok bool) {
+	trc("nm=%s externs=%v\n%s", nm, externs, ssa)
 	a := strings.Split(string(ssa), "\n")
 	wi := 0
 	for _, v := range a {
@@ -226,6 +227,8 @@ func (l *linkerObject) goabi0(w io.Writer, ssa []byte, nm string, externs map[st
 			default:
 				panic(todo("230: %v %v", cname, resolvedIn.defines[cname]))
 			}
+		case fileQbeSSA:
+			return nm
 		default:
 			panic(todo("228: %v %v %v", cname, resolvedIn.compilerFile.name, resolvedIn.compilerFile.outType))
 		}
