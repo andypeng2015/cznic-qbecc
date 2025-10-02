@@ -110,7 +110,8 @@ func (c *ctx) convertConst(n cc.Node, dstType, srcType cc.Type, v any) (r any) {
 		case float64Value:
 			return c.constBool(x != 0)
 		default:
-			panic(todo("%v: %s(%v, %v) <- %s(%v, %v) %v %T", n.Position(), dstType, dstType.Kind(), dstSize, srcType, srcType.Kind(), srcSize, cc.NodeSource(n), x))
+			c.err(n, "internal error: %s(%v, %v) <- %s(%v, %v) %v %T", dstType, dstType.Kind(), dstSize, srcType, srcType.Kind(), srcSize, cc.NodeSource(n), x)
+			return r
 		}
 	case dstType == srcType:
 		return v
@@ -139,7 +140,8 @@ func (c *ctx) convertConst(n cc.Node, dstType, srcType cc.Type, v any) (r any) {
 			case uint64Value:
 				return int64Value(uint64(x) & m)
 			default:
-				panic(todo("%v: %s(%v, %v) <- %s(%v, %v) %v %T", n.Position(), dstType, dstType.Kind(), dstSize, srcType, srcType.Kind(), srcSize, cc.NodeSource(n), x))
+				c.err(n, "internal error: %s(%v, %v) <- %s(%v, %v) %v %T", dstType, dstType.Kind(), dstSize, srcType, srcType.Kind(), srcSize, cc.NodeSource(n), x)
+				return r
 			}
 		default:
 			return v
@@ -153,7 +155,8 @@ func (c *ctx) convertConst(n cc.Node, dstType, srcType cc.Type, v any) (r any) {
 			case uint64Value:
 				return float32Value(float32(uint64(x)))
 			default:
-				panic(todo("%v: %s(%v, %v) <- %s(%v, %v) %v %T", n.Position(), dstType, dstType.Kind(), dstSize, srcType, srcType.Kind(), srcSize, cc.NodeSource(n), x))
+				c.err(n, "internal error: %s(%v, %v) <- %s(%v, %v) %v %T", dstType, dstType.Kind(), dstSize, srcType, srcType.Kind(), srcSize, cc.NodeSource(n), x)
+				return r
 			}
 		case cc.Double:
 			switch x := v.(type) {
@@ -162,7 +165,8 @@ func (c *ctx) convertConst(n cc.Node, dstType, srcType cc.Type, v any) (r any) {
 			case uint64Value:
 				return float64Value(float64(uint64(x)))
 			default:
-				panic(todo("%v: %s(%v, %v) <- %s(%v, %v) %v %T", n.Position(), dstType, dstType.Kind(), dstSize, srcType, srcType.Kind(), srcSize, cc.NodeSource(n), x))
+				c.err(n, "internal error: %s(%v, %v) <- %s(%v, %v) %v %T", dstType, dstType.Kind(), dstSize, srcType, srcType.Kind(), srcSize, cc.NodeSource(n), x)
+				return r
 			}
 		}
 	case dstType.Kind() == cc.Float && srcType.Kind() == cc.Double:
@@ -170,19 +174,22 @@ func (c *ctx) convertConst(n cc.Node, dstType, srcType cc.Type, v any) (r any) {
 		case float64Value:
 			return float32Value(x)
 		default:
-			panic(todo("%v: %s(%v, %v) <- %s(%v, %v) %v %T", n.Position(), dstType, dstType.Kind(), dstSize, srcType, srcType.Kind(), srcSize, cc.NodeSource(n), x))
+			c.err(n, "internal error: %s(%v, %v) <- %s(%v, %v) %v %T", dstType, dstType.Kind(), dstSize, srcType, srcType.Kind(), srcSize, cc.NodeSource(n), x)
+			return r
 		}
 	case dstType.Kind() == cc.Double && srcType.Kind() == cc.Float:
 		switch x := v.(type) {
 		case float32Value:
 			return float64Value(x)
 		default:
-			panic(todo("%v: %s(%v, %v) <- %s(%v, %v) %v %T", n.Position(), dstType, dstType.Kind(), dstSize, srcType, srcType.Kind(), srcSize, cc.NodeSource(n), x))
+			c.err(n, "internal error: %s(%v, %v) <- %s(%v, %v) %v %T", dstType, dstType.Kind(), dstSize, srcType, srcType.Kind(), srcSize, cc.NodeSource(n), x)
+			return r
 		}
 	}
 
 	// trc("%v: %s(%v, %v) <- %s(%v, %v) %v %T", n.Position(), dstType, dstType.Kind(), dstSize, srcType, srcType.Kind(), srcSize, cc.NodeSource(n), v)
-	panic(todo("%v: %s(%v, %v) <- %s(%v, %v) %v %T", n.Position(), dstType, dstType.Kind(), dstSize, srcType, srcType.Kind(), srcSize, cc.NodeSource(n), v))
+	c.err(n, "internal error: %s(%v, %v) <- %s(%v, %v) %v %T", dstType, dstType.Kind(), dstSize, srcType, srcType.Kind(), srcSize, cc.NodeSource(n), v)
+	return r
 }
 
 func (c *ctx) convert(n cc.Node, dstType, srcType cc.Type, v any) (r any) {
@@ -335,7 +342,8 @@ func (c *ctx) convert(n cc.Node, dstType, srcType cc.Type, v any) (r any) {
 			return v
 		}
 	}
-	panic(todo("%v: %s(%v, %v) <- %s(%v, %v) %v", n.Position(), dstType, dstType.Kind(), dstSize, srcType, srcType.Kind(), srcSize, cc.NodeSource(n)))
+	c.err(n, "internal error: %s(%v, %v) <- %s(%v, %v) %v", dstType, dstType.Kind(), dstSize, srcType, srcType.Kind(), srcSize, cc.NodeSource(n))
+	return r
 }
 
 func (c *ctx) value(n cc.Node, mode mode, t cc.Type, v cc.Value, neg bool) (r any) {
@@ -348,7 +356,8 @@ func (c *ctx) value(n cc.Node, mode mode, t cc.Type, v cc.Value, neg bool) (r an
 	case constRvalue:
 		defer func() { r = c.convertConst(n, t, vt, r) }()
 	case lvalue:
-		panic(todo("%v: %s %s", n.Position(), mode, cc.NodeSource(n)))
+		c.err(n, "internal error: %s %s", mode, cc.NodeSource(n))
+		return r
 	case aggRvalue:
 		_, info := c.variable(n)
 		switch t.Kind() {
@@ -363,16 +372,20 @@ func (c *ctx) value(n cc.Node, mode mode, t cc.Type, v cc.Value, neg bool) (r an
 					c.w("\tstored %v, %v\n", float64Value(imag(y)), im)
 					return r
 				default:
-					panic(todo("%v: %s %s %T %v", n.Position(), mode, cc.NodeSource(n), y, t.Kind()))
+					c.err(n, "internal error: %s %s %T %v", mode, cc.NodeSource(n), y, t.Kind())
+					return r
 				}
 			default:
-				panic(todo("%v: %s %s %T %v %T", n.Position(), mode, cc.NodeSource(n), v, t.Kind(), x))
+				c.err(n, "internal error: %s %s %T %v %T", mode, cc.NodeSource(n), v, t.Kind(), x)
+				return r
 			}
 		default:
-			panic(todo("%v: %s %s %T %v", n.Position(), mode, cc.NodeSource(n), v, t.Kind()))
+			c.err(n, "internal error: %s %s %T %v", mode, cc.NodeSource(n), v, t.Kind())
+			return r
 		}
 	default:
-		panic(todo("%v: %s %s %T", n.Position(), mode, cc.NodeSource(n), v))
+		c.err(n, "internal error: %s %s %T", mode, cc.NodeSource(n), v)
+		return r
 	}
 
 	switch x := v.(type) {
@@ -411,7 +424,8 @@ func (c *ctx) value(n cc.Node, mode mode, t cc.Type, v cc.Value, neg bool) (r an
 			return float64Value(float64(f))
 		}
 	default:
-		panic(todo("%v: %s %T", n.Position(), cc.NodeSource(n), x))
+		c.err(n, "internal error: %s %T", cc.NodeSource(n), x)
+		return r
 	}
 }
 
@@ -427,7 +441,8 @@ func (c *ctx) primaryExpressionIdent(n *cc.PrimaryExpression, mode mode, t cc.Ty
 		case *staticVar:
 			return c.temp("%s copy %s\n", c.wordTag, x.name)
 		default:
-			panic(todo("%v: %T", n.Position(), x))
+			c.err(n, "internal error: %T", x)
+			return r
 		}
 	case rvalue:
 		defer func() { r = c.convert(n, t, n.Type(), r) }()
@@ -455,7 +470,8 @@ func (c *ctx) primaryExpressionIdent(n *cc.PrimaryExpression, mode mode, t cc.Ty
 				return c.value(n, mode, t, x.Value(), false)
 			}
 
-			panic(todo("%v: %T %v", n.Position(), x, cc.NodeSource(n)))
+			c.err(n, "internal error: %T %v", x, cc.NodeSource(n))
+			return r
 		}
 	case void:
 		return nothing
@@ -464,7 +480,8 @@ func (c *ctx) primaryExpressionIdent(n *cc.PrimaryExpression, mode mode, t cc.Ty
 		case *staticVar:
 			return &symbolValue{sym: x.name}
 		default:
-			panic(todo("%v: %T", n.Position(), x))
+			c.err(n, "internal error: %T", x)
+			return r
 		}
 	case constRvalue:
 		switch x := info.(type) {
@@ -474,7 +491,8 @@ func (c *ctx) primaryExpressionIdent(n *cc.PrimaryExpression, mode mode, t cc.Ty
 			return c.value(n, mode, t, n.Value(), false)
 		}
 	default:
-		panic(todo("%v: mode=%v %v", n.Position(), mode, cc.NodeSource(n)))
+		c.err(n, "internal error: mode=%v %v", mode, cc.NodeSource(n))
+		return r
 	}
 }
 
@@ -489,15 +507,18 @@ func (c *ctx) primaryExpressionString(n *cc.PrimaryExpression, mode mode, t cc.T
 			case cc.Char, cc.SChar, cc.UChar, cc.Void:
 				return c.addString(string(n.Value().(cc.StringValue)))
 			default:
-				panic(todo("%v: e=%s %v", n.Position(), e, cc.NodeSource(n)))
+				c.err(n, "internal error: e=%s %v", e, cc.NodeSource(n))
+				return r
 			}
 		default:
-			panic(todo("%v: t=%s %v", n.Position(), t, cc.NodeSource(n)))
+			c.err(n, "internal error: t=%s %v", t, cc.NodeSource(n))
+			return r
 		}
 	case lvalue, constLvalue:
 		return c.addString(string(n.Value().(cc.StringValue)))
 	default:
-		panic(todo("%v: mode=%v %v", n.Position(), mode, cc.NodeSource(n)))
+		c.err(n, "internal error: mode=%v %v", mode, cc.NodeSource(n))
+		return r
 	}
 }
 
@@ -536,10 +557,12 @@ func (c *ctx) primaryExpressionLString(n *cc.PrimaryExpression, mode mode, t cc.
 		case cc.UTF16StringValue:
 			return c.addString(c.utf16(n, x))
 		default:
-			panic(todo("%v: %T %v", n.Position(), x, cc.NodeSource(n)))
+			c.err(n, "internal error: %T %v", x, cc.NodeSource(n))
+			return r
 		}
 	default:
-		panic(todo("%v: mode=%v %v", n.Position(), mode, cc.NodeSource(n)))
+		c.err(n, "internal error: mode=%v %v", mode, cc.NodeSource(n))
+		return r
 	}
 }
 
@@ -562,7 +585,8 @@ func (c *ctx) primaryExpressionStmt(n *cc.CompoundStatement, mode mode, t cc.Typ
 		c.compoundStatement(n)
 		return c.fn.exprStatementCtx.expr
 	default:
-		panic(todo("%v: mode=%v %v", n.Position(), mode, cc.NodeSource(n)))
+		c.err(n, "internal error: mode=%v %v", mode, cc.NodeSource(n))
+		return r
 	}
 }
 
@@ -574,7 +598,8 @@ func (c *ctx) primaryExpressionGeneric(n *cc.PrimaryExpression, mode mode, t cc.
 
 		return c.expr(n.GenericSelection.Associated().AssignmentExpression, mode, n.Type())
 	default:
-		panic(todo("%v: mode=%v %v", n.Position(), mode, cc.NodeSource(n)))
+		c.err(n, "internal error: mode=%v %v", mode, cc.NodeSource(n))
+		return r
 	}
 }
 
@@ -631,7 +656,8 @@ func (c *ctx) load(n cc.Node, p any, et cc.Type) (r any) {
 			tag = "l"
 			r = c.temp("l loadl %s\n", p)
 		default:
-			panic(todo("%v: %v %s", n.Position(), f.AccessBytes(), cc.NodeSource(n)))
+			c.err(n, "internal error: %v %s", f.AccessBytes(), cc.NodeSource(n))
+			return r
 		}
 		switch {
 		case cc.IsSignedInteger(ft):
@@ -671,7 +697,8 @@ func (c *ctx) load(n cc.Node, p any, et cc.Type) (r any) {
 			return c.temp("%s load%[1]s %s\n", c.baseType(n, et), p)
 		default:
 			// "complex-2.c": {},
-			panic(todo("%v: %q %s %s", n.Position(), p, et, cc.NodeSource(n)))
+			c.err(n, "internal error: %q %s %s", p, et, cc.NodeSource(n))
+			return r
 		}
 	}
 }
@@ -696,7 +723,8 @@ func (c *ctx) store(n cc.Node, et cc.Type, v, p any) {
 			tag = "l"
 			fv = c.temp("l loadl %s\n", p)
 		default:
-			panic(todo("%v: %v %s", n.Position(), f.AccessBytes(), cc.NodeSource(n)))
+			c.err(n, "internal error: %v %s", f.AccessBytes(), cc.NodeSource(n))
+			return
 		}
 		fv = c.temp("%s and %s, %v\n", tag, fv, ^f.Mask())
 		v = c.temp("%s shl %s, %v\n", tag, v, f.OffsetBits())
@@ -712,7 +740,8 @@ func (c *ctx) store(n cc.Node, et cc.Type, v, p any) {
 		case 8:
 			c.w("\tstorel %s, %s\n", v, p)
 		default:
-			panic(todo("%v: %v %s", n.Position(), f.AccessBytes(), cc.NodeSource(n)))
+			c.err(n, "internal error: %v %s", f.AccessBytes(), cc.NodeSource(n))
+			return
 		}
 	default:
 		c.w("\tstore%s %s, %s\n", c.extType(n, et), v, p)
@@ -743,7 +772,8 @@ func (c *ctx) assignmentExpressionAssignAggTypeRhs(n *cc.AssignmentExpression, m
 		c.blit(n, s, lhs, n.UnaryExpression.Type().Size())
 		return lhs
 	default:
-		panic(todo("%v: %v %v", n.Position(), mode, cc.NodeSource(n)))
+		c.err(n, "internal error: %v %v", mode, cc.NodeSource(n))
+		return r
 	}
 	return r
 }
@@ -751,7 +781,8 @@ func (c *ctx) assignmentExpressionAssignAggTypeRhs(n *cc.AssignmentExpression, m
 func (c *ctx) assignmentExpressionAssignAggTypeLhs(n *cc.AssignmentExpression, mode mode, t cc.Type) (r any) {
 	switch mode {
 	default:
-		panic(todo("%v: %v %v", n.Position(), mode, cc.NodeSource(n)))
+		c.err(n, "internal error: %v %v", mode, cc.NodeSource(n))
+		return r
 	}
 	return r
 }
@@ -777,7 +808,8 @@ func (c *ctx) assignmentExpressionAssign(n *cc.AssignmentExpression, mode mode, 
 	case *escapedVar, *staticVar, nil:
 		c.store(n, n.Type(), rhs, lhs)
 	default:
-		panic(todo("%v: %T %v", n.Position(), x, cc.NodeSource(n)))
+		c.err(n, "internal error: %T %v", x, cc.NodeSource(n))
+		return r
 	}
 	switch mode {
 	case void:
@@ -791,10 +823,12 @@ func (c *ctx) assignmentExpressionAssign(n *cc.AssignmentExpression, mode mode, 
 		case *staticVar, nil, *escapedVar:
 			return c.load(n, lhs, lt)
 		default:
-			panic(todo("%v: %T %v", n.Position(), x, cc.NodeSource(n)))
+			c.err(n, "internal error: %T %v", x, cc.NodeSource(n))
+			return r
 		}
 	default:
-		panic(todo("%v: %v %v", n.Position(), mode, cc.NodeSource(n)))
+		c.err(n, "internal error: %v %v", mode, cc.NodeSource(n))
+		return r
 	}
 }
 
@@ -941,10 +975,12 @@ func (c *ctx) assignmentExpressionOp(n *cc.AssignmentExpression, mode mode, t cc
 			return c.load(n, lv, lt)
 		default:
 			// trc("%v: %v %T %v", n.Position(), mode, x, cc.NodeSource(n))
-			panic(todo("%v: %v %T %v", n.Position(), mode, x, cc.NodeSource(n)))
+			c.err(n, "internal error: %v %T %v", mode, x, cc.NodeSource(n))
+			return r
 		}
 	default:
-		panic(todo("%v: %v %v", n.Position(), mode, cc.NodeSource(n)))
+		c.err(n, "internal error: %v %v", mode, cc.NodeSource(n))
+		return r
 	}
 }
 
@@ -1044,7 +1080,8 @@ func (c *ctx) funcType(n cc.ExpressionNode) (r *cc.FunctionType) {
 		case *cc.FunctionType:
 			return x
 		default:
-			panic(todo("%v: %T %s", n.Position(), x, cc.NodeSource(n)))
+			c.err(n, "internal error: %T %s", x, cc.NodeSource(n))
+			return r
 		}
 	case *cc.FunctionType:
 		return x
@@ -1077,10 +1114,12 @@ func (c *ctx) vaStart(n *cc.PostfixExpression, mode mode, t cc.Type) (r any) {
 		case *staticVar:
 			c.w("\tvastart %s\n", x.name)
 		default:
-			panic(todo("%v: %T %s", n.Position(), info, cc.NodeSource(n)))
+			c.err(n, "internal error: %T %s", info, cc.NodeSource(n))
+			return r
 		}
 	default:
-		panic(todo("%v: %s %s", n.Position(), mode, cc.NodeSource(n)))
+		c.err(n, "internal error: %s %s", mode, cc.NodeSource(n))
+		return r
 	}
 	return r
 }
@@ -1110,7 +1149,8 @@ func (c *ctx) vaArg(n *cc.PostfixExpression, mode mode, t cc.Type) (r any) {
 			return c.temp("%s vaarg %s\n", c.baseType(n, t), vaList)
 		}
 	default:
-		panic(todo("%v: %s %s %s", n.Position(), mode, cc.NodeSource(n), t))
+		c.err(n, "internal error: %s %s %s", mode, cc.NodeSource(n), t)
+		return r
 	}
 }
 
@@ -1151,7 +1191,8 @@ func (c *ctx) builtinAlloca(n *cc.PostfixExpression, mode mode, t cc.Type) (r an
 		sz := c.expr(n.ArgumentExpressionList.AssignmentExpression, rvalue, c.ast.ULongLong)
 		return c.temp("%s alloc16 %v\n", c.wordTag, sz)
 	default:
-		panic(todo("%v: %s %s", n.Position(), mode, cc.NodeSource(n)))
+		c.err(n, "internal error: %s %s", mode, cc.NodeSource(n))
+		return r
 	}
 	return r
 }
@@ -1164,7 +1205,8 @@ func (c *ctx) builtinInff(n *cc.PostfixExpression, mode mode, t cc.Type) (r any)
 
 		return float32Value(math.Inf(1))
 	default:
-		panic(todo("%v: %s %s", n.Position(), mode, cc.NodeSource(n)))
+		c.err(n, "internal error: %s %s", mode, cc.NodeSource(n))
+		return r
 	}
 	return r
 }
@@ -1177,7 +1219,8 @@ func (c *ctx) builtinNanf(n *cc.PostfixExpression, mode mode, t cc.Type) (r any)
 
 		return float32Value(math.NaN())
 	default:
-		panic(todo("%v: %s %s", n.Position(), mode, cc.NodeSource(n)))
+		c.err(n, "internal error: %s %s", mode, cc.NodeSource(n))
+		return r
 	}
 	return r
 }
@@ -1190,7 +1233,8 @@ func (c *ctx) builtinHugeValf(n *cc.PostfixExpression, mode mode, t cc.Type) (r 
 
 		return float32Value(math.Inf(1))
 	default:
-		panic(todo("%v: %s %s", n.Position(), mode, cc.NodeSource(n)))
+		c.err(n, "internal error: %s %s", mode, cc.NodeSource(n))
+		return r
 	}
 	return r
 }
@@ -1203,7 +1247,8 @@ func (c *ctx) builtinHugeVal(n *cc.PostfixExpression, mode mode, t cc.Type) (r a
 
 		return float64Value(math.Inf(1))
 	default:
-		panic(todo("%v: %s %s", n.Position(), mode, cc.NodeSource(n)))
+		c.err(n, "internal error: %s %s", mode, cc.NodeSource(n))
+		return r
 	}
 	return r
 }
@@ -1211,7 +1256,7 @@ func (c *ctx) builtinHugeVal(n *cc.PostfixExpression, mode mode, t cc.Type) (r a
 // int __builtin_constant_p (exp)
 func (c *ctx) builtinConstantP(n cc.ExpressionNode, mode mode, t cc.Type) (r any) {
 	ret := 0
-	if isConstExpr(n) {
+	if c.isConstExpr(n) {
 		ret = 1
 	}
 	switch mode {
@@ -1220,7 +1265,8 @@ func (c *ctx) builtinConstantP(n cc.ExpressionNode, mode mode, t cc.Type) (r any
 
 		return ret
 	default:
-		panic(todo("%v: %v %s", n.Position(), mode, cc.NodeSource(n)))
+		c.err(n, "internal error: %v %s", mode, cc.NodeSource(n))
+		return r
 	}
 }
 
@@ -1356,18 +1402,21 @@ func (c *ctx) postfixExpressionCall(n *cc.PostfixExpression, mode mode, t cc.Typ
 	case inline:
 		ifn := c.inlineFns[d]
 		if ifn == nil {
-			panic(todo("%v: %v %s", n.Position(), mode, cc.NodeSource(n)))
+			c.err(n, "internal error: %v %s", mode, cc.NodeSource(n))
+			return r
 		}
 
 		for i, expr := range exprs {
 			if i == len(params) {
-				panic(todo("%v: %v %s", n.Position(), mode, cc.NodeSource(n)))
+				c.err(n, "internal error: %v %s", mode, cc.NodeSource(n))
+				return r
 			}
 
 			param := params[i]
 			pd := param.Declarator
 			if pd == nil {
-				panic(todo("%v: %v %s", n.Position(), mode, cc.NodeSource(n)))
+				c.err(n, "internal error: %v %s", mode, cc.NodeSource(n))
+				return r
 			}
 
 			switch _, info := c.variable(pd); x := info.(type) {
@@ -1382,7 +1431,8 @@ func (c *ctx) postfixExpressionCall(n *cc.PostfixExpression, mode mode, t cc.Typ
 					c.store(pd, pd.Type(), expr, dst)
 				}
 			default:
-				panic(todo("%v: %T %s", n.Position(), info, cc.NodeSource(n)))
+				c.err(n, "internal error: %T %s", info, cc.NodeSource(n))
+				return r
 			}
 		}
 		switch mode {
@@ -1398,7 +1448,8 @@ func (c *ctx) postfixExpressionCall(n *cc.PostfixExpression, mode mode, t cc.Typ
 		case lvalue:
 			return c.inline(n, ifn, ct)
 		default:
-			panic(todo("%v: %v %s", n.Position(), mode, cc.NodeSource(n)))
+			c.err(n, "internal error: %v %s", mode, cc.NodeSource(n))
+			return r
 		}
 	default:
 		switch mode {
@@ -1416,7 +1467,8 @@ func (c *ctx) postfixExpressionCall(n *cc.PostfixExpression, mode mode, t cc.Typ
 			case c.isIntegerType(n.Type()) || c.isFloatingPointType(n.Type()) || n.Type().Kind() == cc.Ptr:
 				r = c.temp("%s call %s(", c.abiType(n, ct.Result()), c.expr(callee, rvalue, ct))
 			default:
-				panic(todo("%v: %s %s", n.Position(), mode, cc.NodeSource(n)))
+				c.err(n, "internal error: %s %s", mode, cc.NodeSource(n))
+				return r
 			}
 		case aggRvalue:
 			r = c.temp("%s call %s(", c.abiType(n, ct.Result()), c.expr(callee, rvalue, ct))
@@ -1427,10 +1479,12 @@ func (c *ctx) postfixExpressionCall(n *cc.PostfixExpression, mode mode, t cc.Typ
 				v := c.temp("%s call %s(", c.abiType(n, ct.Result()), c.expr(callee, rvalue, ct))
 				defer c.blit(n, v, r, ct.Result().Size())
 			default:
-				panic(todo("%v: %T %s", n.Position(), x, cc.NodeSource(n)))
+				c.err(n, "internal error: %T %s", x, cc.NodeSource(n))
+				return r
 			}
 		default:
-			panic(todo("%v: %v %s", n.Position(), mode, cc.NodeSource(n)))
+			c.err(n, "internal error: %v %s", mode, cc.NodeSource(n))
+			return r
 		}
 		for i, expr := range exprs {
 			if i == len(params) {
@@ -1526,10 +1580,12 @@ func (c *ctx) postfixExpressionIncDec(n *cc.PostfixExpression, mode mode, t cc.T
 			v2 := c.convert(n, n.PostfixExpression.Type(), n.PostfixExpression.Type(), v1)
 			c.store(n, n.PostfixExpression.Type(), v2, p)
 		default:
-			panic(todo("%v: %T", n.Position(), x))
+			c.err(n, "internal error: %T", x)
+			return r
 		}
 	default:
-		panic(todo("%v: %v %s", n.Position(), mode, cc.NodeSource(n)))
+		c.err(n, "internal error: %v %s", mode, cc.NodeSource(n))
+		return r
 	}
 	return r
 }
@@ -1579,14 +1635,16 @@ func (c *ctx) postfixExpressionSelect(n *cc.PostfixExpression, mode mode, t cc.T
 			x.off += f.Offset()
 			return x
 		default:
-			panic(todo("%v: %T %s", n.Position(), x, cc.NodeSource(n)))
+			c.err(n, "internal error: %T %s", x, cc.NodeSource(n))
+			return r
 		}
 	case aggRvalue:
 		p := c.expr(n.PostfixExpression, mode, nil)
 		p = c.temp("%s add %s, %v\n", c.wordTag, p, f.Offset())
 		return p
 	default:
-		panic(todo("%v: %s %s", n.Position(), mode, cc.NodeSource(n)))
+		c.err(n, "internal error: %s %s", mode, cc.NodeSource(n))
+		return r
 	}
 }
 
@@ -1633,7 +1691,8 @@ func (c *ctx) postfixExpressionPSelect(n *cc.PostfixExpression, mode mode, t cc.
 		return p
 	case constLvalue:
 		if f.IsBitfield() {
-			panic(todo("%v: %s %s", n.Position(), mode, cc.NodeSource(n)))
+			c.err(n, "internal error: %s %s", mode, cc.NodeSource(n))
+			return r
 		}
 
 		switch p := c.expr(n.PostfixExpression, constLvalue, c.ast.PVoid); x := p.(type) {
@@ -1641,10 +1700,12 @@ func (c *ctx) postfixExpressionPSelect(n *cc.PostfixExpression, mode mode, t cc.
 			x.off += f.Offset()
 			return x
 		default:
-			panic(todo("%v: %T(%v) %s", n.Position(), p, p, cc.NodeSource(n)))
+			c.err(n, "internal error: %T(%v) %s", p, p, cc.NodeSource(n))
+			return r
 		}
 	default:
-		panic(todo("%v: %s %s", n.Position(), mode, cc.NodeSource(n)))
+		c.err(n, "internal error: %s %s", mode, cc.NodeSource(n))
+		return r
 	}
 }
 
@@ -1701,7 +1762,8 @@ func (c *ctx) postfixExpressionIndex(n *cc.PostfixExpression, mode mode, t cc.Ty
 		case uint64Value:
 			sv.off += int64(y) * elemSize
 		default:
-			panic(todo("%v: %T %s", n.Position(), y, cc.NodeSource(n)))
+			c.err(n, "internal error: %T %s", y, cc.NodeSource(n))
+			return r
 		}
 		return sv
 	case void:
@@ -1722,7 +1784,8 @@ func (c *ctx) postfixExpressionIndex(n *cc.PostfixExpression, mode mode, t cc.Ty
 		}
 		return nothing
 	default:
-		panic(todo("%v: %s %s", n.Position(), mode, cc.NodeSource(n)))
+		c.err(n, "internal error: %s %s", mode, cc.NodeSource(n))
+		return r
 	}
 }
 
@@ -1742,7 +1805,8 @@ func (c *ctx) postfixExpressionComplit(n *cc.PostfixExpression, mode mode, t cc.
 			c.initializerList(n.InitializerList, x, n.TypeName.Type())
 			return c.temp("%s add %%.bp., %v\n", c.wordTag, x.offset)
 		default:
-			panic(todo("%v: %T %s", n.Position(), x, cc.NodeSource(n)))
+			c.err(n, "internal error: %T %s", x, cc.NodeSource(n))
+			return r
 		}
 	case aggRvalue:
 		switch x := info.(type) {
@@ -1750,7 +1814,8 @@ func (c *ctx) postfixExpressionComplit(n *cc.PostfixExpression, mode mode, t cc.
 			c.initializerList(n.InitializerList, x, n.TypeName.Type())
 			return c.temp("%s add %%.bp., %v\n", c.wordTag, x.offset)
 		default:
-			panic(todo("%v: %T %s", n.Position(), x, cc.NodeSource(n)))
+			c.err(n, "internal error: %T %s", x, cc.NodeSource(n))
+			return r
 		}
 	case rvalue:
 		defer func() { r = c.convert(n, t, n.Type(), r) }()
@@ -1764,10 +1829,12 @@ func (c *ctx) postfixExpressionComplit(n *cc.PostfixExpression, mode mode, t cc.
 				c.initializerList(n.InitializerList, x, n.TypeName.Type())
 				return c.temp("%s add %%.bp., %v\n", c.wordTag, x.offset)
 			default:
-				panic(todo("%v: %T %s", n.Position(), x, cc.NodeSource(n)))
+				c.err(n, "internal error: %T %s", x, cc.NodeSource(n))
+				return r
 			}
 		default:
-			panic(todo("%v: %v %s tn=%s %s->t=%s %T(%v)", n.Position(), mode, cc.NodeSource(n), tn, tn.Kind(), t, info, info))
+			c.err(n, "internal error: %v %s tn=%s %s->t=%s %T(%v)", mode, cc.NodeSource(n), tn, tn.Kind(), t, info, info)
+			return r
 		}
 	case constLvalue:
 		switch tn := n.TypeName.Type().Undecay(); tn.Kind() {
@@ -1775,20 +1842,24 @@ func (c *ctx) postfixExpressionComplit(n *cc.PostfixExpression, mode mode, t cc.
 			switch x := info.(type) {
 			case nil:
 				if c.fn != nil {
-					panic(todo("%v: %v %s %s(%v)->%s %T(%v) %v", n.Position(), mode, cc.NodeSource(n), tn, tn.Kind(), t, info, info, c.fn != nil))
+					c.err(n, "internal error: %v %s %s(%v)->%s %T(%v) %v", mode, cc.NodeSource(n), tn, tn.Kind(), t, info, info, c.fn != nil)
+					return r
 				}
 
 				nm := fmt.Sprintf("$.cl.%v", c.id())
 				c.complits = append(c.complits, &complit{variable: &staticVar{name: nm}, n: n})
 				return nm
 			default:
-				panic(todo("%v: %T %s", n.Position(), x, cc.NodeSource(n)))
+				c.err(n, "internal error: %T %s", x, cc.NodeSource(n))
+				return r
 			}
 		default:
-			panic(todo("%v: %v %s %s(%v)->%s %T(%v) %v", n.Position(), mode, cc.NodeSource(n), tn, tn.Kind(), t, info, info, c.fn != nil))
+			c.err(n, "internal error: %v %s %s(%v)->%s %T(%v) %v", mode, cc.NodeSource(n), tn, tn.Kind(), t, info, info, c.fn != nil)
+			return r
 		}
 	default:
-		panic(todo("%v: %v %s %s->%s %T(%v)", n.Position(), mode, cc.NodeSource(n), n.TypeName.Type(), t, info, info))
+		c.err(n, "internal error: %v %s %s->%s %T(%v)", mode, cc.NodeSource(n), n.TypeName.Type(), t, info, info)
+		return r
 	}
 	return r
 }
@@ -1830,11 +1901,13 @@ func (c *ctx) valueof(n cc.Node) (r cc.Value) {
 		case float64Value:
 			return cc.Float64Value(y)
 		default:
-			panic(todo("%v: %s %T", n.Position(), cc.NodeSource(n), y))
+			c.err(n, "internal error: %s %T", cc.NodeSource(n), y)
+			return r
 		}
 	}
 
-	panic(todo("%v: %s", n.Position(), cc.NodeSource(n)))
+	c.err(n, "internal error: %s", cc.NodeSource(n))
+	return r
 }
 
 // '-' CastExpression
@@ -1851,7 +1924,8 @@ func (c *ctx) unaryExpressionMinus(n *cc.UnaryExpression, mode mode, t cc.Type) 
 	case constRvalue:
 		return c.value(n, mode, t, c.valueof(n.CastExpression), true)
 	default:
-		panic(todo("%v: %s %s", n.Position(), mode, cc.NodeSource(n)))
+		c.err(n, "internal error: %s %s", mode, cc.NodeSource(n))
+		return r
 	}
 }
 
@@ -1865,7 +1939,8 @@ func (c *ctx) unaryExpressionPlus(n *cc.UnaryExpression, mode mode, t cc.Type) (
 	case void:
 		return c.expr(n.CastExpression, mode, t)
 	default:
-		panic(todo("%v: %s %s", n.Position(), mode, cc.NodeSource(n)))
+		c.err(n, "internal error: %s %s", mode, cc.NodeSource(n))
+		return r
 	}
 }
 
@@ -1887,7 +1962,8 @@ func (c *ctx) unaryExpressionAddrof(n *cc.UnaryExpression, mode mode, t cc.Type)
 			c.initializerList(x.n.InitializerList, x, x.n.TypeName.Type())
 			return c.temp("%s add %%.bp., %v\n", c.wordTag, x.offset)
 		default:
-			panic(todo("%v: %T", n.Position(), x))
+			c.err(n, "internal error: %T", x)
+			return r
 		}
 	case constRvalue:
 		defer func() { r = c.convertConst(n, t, n.Type(), r) }()
@@ -1896,7 +1972,8 @@ func (c *ctx) unaryExpressionAddrof(n *cc.UnaryExpression, mode mode, t cc.Type)
 	case void:
 		return nothing
 	default:
-		panic(todo("%v: %s %s", n.Position(), mode, cc.NodeSource(n)))
+		c.err(n, "internal error: %s %s", mode, cc.NodeSource(n))
+		return r
 	}
 }
 
@@ -1912,10 +1989,12 @@ func (c *ctx) unaryExpressionDeref(n *cc.UnaryExpression, mode mode, t cc.Type) 
 				case *cc.ArrayType:
 					c.expr(n.CastExpression, rvalue, n.CastExpression.Type())
 				default:
-					panic(todo("%v: %T %s", n.Position(), y, cc.NodeSource(n.CastExpression)))
+					c.err(n, "internal error: %T %s", y, cc.NodeSource(n.CastExpression))
+					return r
 				}
 			default:
-				panic(todo("%v: %T %s", n.Position(), x, cc.NodeSource(n.CastExpression)))
+				c.err(n, "internal error: %T %s", x, cc.NodeSource(n.CastExpression))
+				return r
 			}
 		case c.isIntegerType(et) || c.isFloatingPointType(et) || et.Kind() == cc.Ptr:
 			c.load(n, c.expr(n.CastExpression, rvalue, n.CastExpression.Type()), et)
@@ -1926,7 +2005,8 @@ func (c *ctx) unaryExpressionDeref(n *cc.UnaryExpression, mode mode, t cc.Type) 
 		case c.isAggType(et):
 			c.load(n, c.expr(n.CastExpression, rvalue, n.CastExpression.Type()), c.ast.Char)
 		default:
-			panic(todo("%v: %v %s", n.Position(), et, cc.NodeSource(n)))
+			c.err(n, "internal error: %v %s", et, cc.NodeSource(n))
+			return r
 		}
 	case rvalue:
 		defer func() { r = c.convert(n, t, n.Type(), r) }()
@@ -1947,7 +2027,8 @@ func (c *ctx) unaryExpressionDeref(n *cc.UnaryExpression, mode mode, t cc.Type) 
 					return c.load(n, p, et)
 				}
 			default:
-				panic(todo("%v: %T %s", n.Position(), x, cc.NodeSource(n.CastExpression)))
+				c.err(n, "internal error: %T %s", x, cc.NodeSource(n.CastExpression))
+				return r
 			}
 		case c.isIntegerType(et) || c.isFloatingPointType(et) || et.Kind() == cc.Ptr:
 			return c.load(n, c.expr(n.CastExpression, rvalue, n.CastExpression.Type()), et)
@@ -1956,7 +2037,8 @@ func (c *ctx) unaryExpressionDeref(n *cc.UnaryExpression, mode mode, t cc.Type) 
 		case et.Kind() == cc.Function:
 			return c.expr(n.CastExpression, rvalue, et)
 		default:
-			panic(todo("%v: %v %s", n.Position(), et.Kind(), cc.NodeSource(n)))
+			c.err(n, "internal error: %v %s", et.Kind(), cc.NodeSource(n))
+			return r
 		}
 	case lvalue:
 		return c.expr(n.CastExpression, rvalue, n.CastExpression.Type())
@@ -1974,7 +2056,8 @@ func (c *ctx) unaryExpressionDeref(n *cc.UnaryExpression, mode mode, t cc.Type) 
 					return c.expr(n.CastExpression, mode, x)
 				}
 			}
-			panic(todo("%v: %T %s", n.Position(), n.CastExpression.Type(), cc.NodeSource(n.CastExpression)))
+			c.err(n, "internal error: %T %s", n.CastExpression.Type(), cc.NodeSource(n.CastExpression))
+			return r
 		case c.isIntegerType(et) || c.isFloatingPointType(et) || et.Kind() == cc.Ptr:
 			return c.load(n, c.expr(n.CastExpression, rvalue, n.CastExpression.Type()), et)
 		case et.Kind() == cc.Array:
@@ -1982,10 +2065,12 @@ func (c *ctx) unaryExpressionDeref(n *cc.UnaryExpression, mode mode, t cc.Type) 
 		case et.Kind() == cc.Function:
 			return c.expr(n.CastExpression, rvalue, et)
 		default:
-			panic(todo("%v: %v %s", n.Position(), et.Kind(), cc.NodeSource(n)))
+			c.err(n, "internal error: %v %s", et.Kind(), cc.NodeSource(n))
+			return r
 		}
 	default:
-		panic(todo("%v: %s %s", n.Position(), mode, cc.NodeSource(n)))
+		c.err(n, "internal error: %s %s", mode, cc.NodeSource(n))
+		return r
 	}
 	return r
 }
@@ -2009,7 +2094,8 @@ func (c *ctx) unaryExpressionSizeofExpr(n *cc.UnaryExpression, mode mode, t cc.T
 	case void:
 		return nothing
 	default:
-		panic(todo("%v: %s %s", n.Position(), mode, cc.NodeSource(n)))
+		c.err(n, "internal error: %s %s", mode, cc.NodeSource(n))
+		return r
 	}
 	return r
 }
@@ -2022,7 +2108,8 @@ func (c *ctx) unaryExpressionSizeofType(n *cc.UnaryExpression, mode mode, t cc.T
 
 		return fmt.Sprint(c.sizeof(n.TypeName, n.TypeName.Type()))
 	default:
-		panic(todo("%v: %s %s", n.Position(), mode, cc.NodeSource(n)))
+		c.err(n, "internal error: %s %s", mode, cc.NodeSource(n))
+		return r
 	}
 	return r
 }
@@ -2035,7 +2122,8 @@ func (c *ctx) unaryExpressionAlignofExpr(n *cc.UnaryExpression, mode mode, t cc.
 
 		return fmt.Sprint(n.UnaryExpression.Type().Align())
 	default:
-		panic(todo("%v: %v %s", n.Position(), mode, cc.NodeSource(n)))
+		c.err(n, "internal error: %v %s", mode, cc.NodeSource(n))
+		return r
 	}
 	return r
 }
@@ -2048,7 +2136,8 @@ func (c *ctx) unaryExpressionAlignofType(n *cc.UnaryExpression, mode mode, t cc.
 
 		return fmt.Sprint(n.TypeName.Type().Align())
 	default:
-		panic(todo("%v: %v %s", n.Position(), mode, cc.NodeSource(n)))
+		c.err(n, "internal error: %v %s", mode, cc.NodeSource(n))
+		return r
 	}
 	return r
 }
@@ -2088,10 +2177,12 @@ func (c *ctx) unaryExpressionIncDec(n *cc.UnaryExpression, mode mode, t cc.Type,
 			r = c.convert(n, n.UnaryExpression.Type(), n.UnaryExpression.Type(), v3)
 			c.store(n, n.UnaryExpression.Type(), r, p)
 		default:
-			panic(todo("%v: %T", n.Position(), x))
+			c.err(n, "internal error: %T", x)
+			return r
 		}
 	default:
-		panic(todo("%v: %v %s", n.Position(), mode, cc.NodeSource(n)))
+		c.err(n, "internal error: %v %s", mode, cc.NodeSource(n))
+		return r
 	}
 	return r
 }
@@ -2121,7 +2212,8 @@ func (c *ctx) unaryExpressionCpl(n *cc.UnaryExpression, mode mode, t cc.Type) (r
 			return nothing
 		}
 
-		panic(todo("%v: %v %s %s<-%s", n.Position(), mode, cc.NodeSource(n), t, n.Type()))
+		c.err(n, "internal error: %v %s %s<-%s", mode, cc.NodeSource(n), t, n.Type())
+		return r
 	case constRvalue:
 		switch x := c.value(n, constRvalue, t, n.Value(), false).(type) {
 		case int64Value:
@@ -2129,11 +2221,13 @@ func (c *ctx) unaryExpressionCpl(n *cc.UnaryExpression, mode mode, t cc.Type) (r
 		case uint64Value:
 			return ^x
 		default:
-			panic(todo("%v: %v %s %s<-%s %T", n.Position(), mode, cc.NodeSource(n), t, n.Type(), x))
+			c.err(n, "internal error: %v %s %s<-%s %T", mode, cc.NodeSource(n), t, n.Type(), x)
+			return r
 		}
 	default:
 		// "complex-6.c": {},
-		panic(todo("%v: %v %s %s<-%s", n.Position(), mode, cc.NodeSource(n), t, n.Type()))
+		c.err(n, "internal error: %v %s %s<-%s", mode, cc.NodeSource(n), t, n.Type())
+		return r
 	}
 	return r
 }
@@ -2156,7 +2250,8 @@ func (c *ctx) unaryExpressionNot(n *cc.UnaryExpression, mode mode, t cc.Type) (r
 			return c.temp("w xor %s, 1\n", e)
 		}
 	default:
-		panic(todo("%v: %v %s", n.Position(), mode, cc.NodeSource(n)))
+		c.err(n, "internal error: %v %s", mode, cc.NodeSource(n))
+		return r
 	}
 }
 
@@ -2240,7 +2335,8 @@ func (c *ctx) relop(lhs, rhs cc.ExpressionNode, mode mode, t cc.Type, op string)
 
 		return c.temp("w c%s%s %s, %s\n", op, c.baseType(lhs, ct), c.expr(lhs, rvalue, ct), c.expr(rhs, rvalue, ct))
 	default:
-		panic(todo("%v: %v %s %s %s", lhs.Position(), mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs)))
+		c.err(lhs, "internal error: %v %s %s %s", mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs))
+		return r
 	}
 }
 
@@ -2344,17 +2440,17 @@ func (c *ctx) arithmeticOpLvalue(n, lhs, rhs cc.ExpressionNode, mode mode, t cc.
 			fv := c.convert(lhs, lhs.Type(), ct, v)
 			c.w("\t%s =%s copy %s\n", x.name, c.baseType(lhs, lhs.Type()), fv)
 		default:
-			panic(todo("%v: %T", lhs.Position(), x))
+			c.err(lhs, "internal error: %T", x)
 		}
 	default:
-		panic(todo("%v: %v %s %s %s", lhs.Position(), mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs)))
+		c.err(lhs, "internal error: %v %s %s %s", mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs))
 	}
 	return r
 }
 
 func (c *ctx) arithmeticOpConstRvalue(n, lhs, rhs cc.ExpressionNode, mode mode, t cc.Type, op string, ct cc.Type, lmul, rmul, div int64) (r any) {
 	if lmul != 1 || rmul != 1 || div != 1 {
-		panic(todo("%v: %v %s %s %s", lhs.Position(), mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs)))
+		c.err(lhs, "internal error: %v %s %s %s", mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs))
 	}
 
 	switch nv := n.Value().(type) {
@@ -2377,11 +2473,13 @@ func (c *ctx) arithmeticOpConstRvalue(n, lhs, rhs cc.ExpressionNode, mode mode, 
 				case "sub":
 					f, _ = v.Sub(l, r).Float64()
 				default:
-					panic(todo("%v: %v %s %s %s %q", lhs.Position(), mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs), op))
+					c.err(lhs, "internal error: %v %s %s %s %q", mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs), op)
+					return r
 				}
 				return float64Value(f)
 			default:
-				panic(todo("%v: %v %s %s %s %T", lhs.Position(), mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs), rv))
+				c.err(lhs, "internal error: %v %s %s %s %T", mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs), rv)
+				return r
 			}
 		case cc.Float64Value:
 			l := float64(lv)
@@ -2399,11 +2497,13 @@ func (c *ctx) arithmeticOpConstRvalue(n, lhs, rhs cc.ExpressionNode, mode mode, 
 				case "sub":
 					f = l - r
 				default:
-					panic(todo("%v: %v %s %s %s %q", lhs.Position(), mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs), op))
+					c.err(lhs, "internal error: %v %s %s %s %q", mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs), op)
+					return r
 				}
 				return float64Value(f)
 			default:
-				panic(todo("%v: %v %s op=%s %s %T %T", lhs.Position(), mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs), lv, rv))
+				c.err(lhs, "internal error: %v %s op=%s %s %T %T", mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs), lv, rv)
+				return r
 			}
 		case cc.StringValue:
 			rv := c.expr(rhs, constRvalue, c.ast.LongLong)
@@ -2412,7 +2512,8 @@ func (c *ctx) arithmeticOpConstRvalue(n, lhs, rhs cc.ExpressionNode, mode mode, 
 			case int64Value:
 				off = int64(x)
 			default:
-				panic(todo("%v: %v %s %s %s %q %T", lhs.Position(), mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs), op, rv))
+				c.err(lhs, "internal error: %v %s %s %s %q %T", mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs), op, rv)
+				return r
 			}
 			switch op {
 			case "add":
@@ -2420,7 +2521,8 @@ func (c *ctx) arithmeticOpConstRvalue(n, lhs, rhs cc.ExpressionNode, mode mode, 
 			case "sub":
 				return c.addString(strings.Repeat("\x00", int(off)) + string(lv))
 			default:
-				panic(todo("%v: %v %s %s %s %q", lhs.Position(), mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs), op))
+				c.err(lhs, "internal error: %v %s %s %s %q", mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs), op)
+				return r
 			}
 		case *cc.UnknownValue:
 			switch x := c.expr(lhs, constRvalue, lhs.Type()).(type) {
@@ -2430,30 +2532,36 @@ func (c *ctx) arithmeticOpConstRvalue(n, lhs, rhs cc.ExpressionNode, mode mode, 
 				case cc.Int64Value:
 					off = int64(rv)
 				default:
-					panic(todo("%v: %v lv=%q op=%s %s %T", lhs.Position(), mode, x, op, cc.NodeSource(rhs), rv))
+					c.err(lhs, "internal error: %v lv=%q op=%s %s %T", mode, x, op, cc.NodeSource(rhs), rv)
+					return r
 				}
 				switch op {
 				case "add":
 					return fmt.Sprintf("%s+%v", x, off)
 				default:
-					panic(todo("%v: %v %s %s %s %q", lhs.Position(), mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs), op))
+					c.err(lhs, "internal error: %v %s %s %s %q", mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs), op)
+					return r
 				}
 			default:
-				panic(todo("%v: %s %T", lhs.Position(), cc.NodeSource(lhs), x))
+				c.err(lhs, "internal error: %s %T", cc.NodeSource(lhs), x)
+				return r
 			}
 		default:
-			panic(todo("%v: mode=%v lhs=%s op=%s rhs=%s lv=%T", lhs.Position(), mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs), lv))
+			c.err(lhs, "internal error: mode=%v lhs=%s op=%s rhs=%s lv=%T", mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs), lv)
+			return r
 		}
 	case cc.Int64Value:
 		return int64Value(nv)
 	default:
-		panic(todo("%v: %v %s %s %s %T", lhs.Position(), mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs), nv))
+		c.err(lhs, "internal error: %v %s %s %s %T", mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs), nv)
+		return r
 	}
 }
 
 func (c *ctx) arithmeticOpAggRvalueComplexDouble(n, lhs, rhs cc.ExpressionNode, mode mode, t cc.Type, op string, lt, rt, ct cc.Type, lmul, rmul, div int64) (r any) {
 	if lmul != 1 || rmul != 1 || div != 1 {
-		panic(todo("%v: %v %s %s %s", lhs.Position(), mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs)))
+		c.err(lhs, "internal error: %v %s %s %s", mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs))
+		return r
 	}
 
 	var v any
@@ -2474,17 +2582,20 @@ func (c *ctx) arithmeticOpAggRvalueComplexDouble(n, lhs, rhs cc.ExpressionNode, 
 				case "sub":
 					v = complex(lv, 0) - complex128(rv)
 				default:
-					panic(todo("%v: %v %s %s %s %q", lhs.Position(), mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs), op))
+					c.err(lhs, "internal error: %v %s %s %s %q", mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs), op)
+					return r
 				}
 			default:
-				panic(todo("%v: %v %s op=%s %s %T %T", lhs.Position(), mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs), lv, rv))
+				c.err(lhs, "internal error: %v %s op=%s %s %T %T", mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs), lv, rv)
+				return r
 			}
 		case *cc.UnknownValue:
 			switch lt.Kind() {
 			case cc.Double:
 				a = c128{re: c.expr(lhs, rvalue, lt), im: float64Value(0)}
 			default:
-				panic(todo("%v: %v %s %s %s lt=%v", lhs.Position(), mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs), lt))
+				c.err(lhs, "internal error: %v %s %s %s lt=%v", mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs), lt)
+				return r
 			}
 			switch rv := rhs.Value().(type) {
 			case *cc.UnknownValue:
@@ -2494,16 +2605,20 @@ func (c *ctx) arithmeticOpAggRvalueComplexDouble(n, lhs, rhs cc.ExpressionNode, 
 					b = c128{re: ptr{p}}
 					b.im = ptr{c.temp("%s add %s, 8\n", c.wordTag, p)}
 				default:
-					panic(todo("%v: %v %s %s %s lt=%v", lhs.Position(), mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs), rt))
+					c.err(lhs, "internal error: %v %s %s %s lt=%v", mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs), rt)
+					return r
 				}
 			default:
-				panic(todo("%v: %v %s op=%s %s %T %T", lhs.Position(), mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs), lv, rv))
+				c.err(lhs, "internal error: %v %s op=%s %s %T %T", mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs), lv, rv)
+				return r
 			}
 		default:
-			panic(todo("%v: %v %s %s %s %T", lhs.Position(), mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs), lv))
+			c.err(lhs, "internal error: %v %s %s %s %T", mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs), lv)
+			return r
 		}
 	default:
-		panic(todo("%v: %v %s %s %s %T", lhs.Position(), mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs), nv))
+		c.err(lhs, "internal error: %v %s %s %s %T", mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs), nv)
+		return r
 	}
 	switch {
 	case v != nil:
@@ -2518,7 +2633,8 @@ func (c *ctx) arithmeticOpAggRvalueComplexDouble(n, lhs, rhs cc.ExpressionNode, 
 					im := c.temp("%s add %s, 8\n", c.wordTag, r)
 					c.w("\tstorel %v, %s\n", uint64(math.Float64bits(imag(y))), im)
 				default:
-					panic(todo("%v: %v %s op=%s %s y=%T", lhs.Position(), mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs), y))
+					c.err(lhs, "internal error: %v %s op=%s %s y=%T", mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs), y)
+					return
 				}
 			case cc.ComplexFloat:
 				switch y := v.(type) {
@@ -2528,13 +2644,16 @@ func (c *ctx) arithmeticOpAggRvalueComplexDouble(n, lhs, rhs cc.ExpressionNode, 
 					im := c.temp("%s add %s, 4\n", c.wordTag, r)
 					c.w("\tstorew %v, %s\n", uint32(math.Float32bits(float32(imag(y)))), im)
 				default:
-					panic(todo("%v: %v %s op=%s %s y=%T", lhs.Position(), mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs), y))
+					c.err(lhs, "internal error: %v %s op=%s %s y=%T", mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs), y)
+					return
 				}
 			default:
-				panic(todo("%v: %v %s op=%s %s t=%s", lhs.Position(), mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs), t))
+				c.err(lhs, "internal error: %v %s op=%s %s t=%s", mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs), t)
+				return r
 			}
 		default:
-			panic(todo("%v: %v %s op=%s %s x=%T", lhs.Position(), mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs), x))
+			c.err(lhs, "internal error: %v %s op=%s %s x=%T", mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs), x)
+			return r
 		}
 	default:
 		switch _, info := c.variable(n); x := info.(type) {
@@ -2578,13 +2697,16 @@ func (c *ctx) arithmeticOpAggRvalueComplexDouble(n, lhs, rhs cc.ExpressionNode, 
 					z = c.temp("d add %s, %s\n", x, y)
 					c.w("\tstored %s, %s\n", z, im)
 				default:
-					panic(todo("%v: %v %s %s %s %q", lhs.Position(), mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs), op))
+					c.err(lhs, "internal error: %v %s %s %s %q", mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs), op)
+					return r
 				}
 			default:
-				panic(todo("%v: %v %s op=%s %s t=%s", lhs.Position(), mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs), t))
+				c.err(lhs, "internal error: %v %s op=%s %s t=%s", mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs), t)
+				return r
 			}
 		default:
-			panic(todo("%v: %v %s op=%s %s x=%T", lhs.Position(), mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs), x))
+			c.err(lhs, "internal error: %v %s op=%s %s x=%T", mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs), x)
+			return r
 		}
 	}
 	return r
@@ -2592,7 +2714,8 @@ func (c *ctx) arithmeticOpAggRvalueComplexDouble(n, lhs, rhs cc.ExpressionNode, 
 
 func (c *ctx) arithmeticOpAggRvalueComplexFloat(n, lhs, rhs cc.ExpressionNode, mode mode, t cc.Type, op string, lt, rt, ct cc.Type, lmul, rmul, div int64) (r any) {
 	if lmul != 1 || rmul != 1 || div != 1 {
-		panic(todo("%v: %v %s %s %s", lhs.Position(), mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs)))
+		c.err(lhs, "internal error: %v %s %s %s", mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs))
+		return r
 	}
 
 	var v any
@@ -2607,7 +2730,8 @@ func (c *ctx) arithmeticOpAggRvalueComplexFloat(n, lhs, rhs cc.ExpressionNode, m
 				a = c64{re: ptr{p}}
 				a.im = ptr{c.temp("%s add %s, 8\n", c.wordTag, p)}
 			default:
-				panic(todo("%v: %v %s %s %s lt=%v", lhs.Position(), mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs), lt))
+				c.err(lhs, "internal error: %v %s %s %s lt=%v", mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs), lt)
+				return r
 			}
 			switch rv := rhs.Value().(type) {
 			case *cc.UnknownValue:
@@ -2617,23 +2741,27 @@ func (c *ctx) arithmeticOpAggRvalueComplexFloat(n, lhs, rhs cc.ExpressionNode, m
 					b = c64{re: ptr{p}}
 					b.im = ptr{c.temp("%s add %s, 8\n", c.wordTag, p)}
 				default:
-					panic(todo("%v: %v %s %s %s rt=%v", lhs.Position(), mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs), rt))
+					c.err(lhs, "internal error: %v %s %s %s rt=%v", mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs), rt)
+					return r
 				}
 			default:
-				_ = b
-				panic(todo("%v: %v %s op=%s %s %T %T", lhs.Position(), mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs), lv, rv))
+				c.err(lhs, "internal error: %v %s op=%s %s %T %T", mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs), lv, rv)
+				return r
 			}
 		default:
-			panic(todo("%v: %v %s %s %s %T", lhs.Position(), mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs), lv))
+			c.err(lhs, "internal error: %v %s %s %s %T", mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs), lv)
+			return r
 		}
 	default:
-		panic(todo("%v: %v %s %s %s %T", lhs.Position(), mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs), nv))
+		c.err(lhs, "internal error: %v %s %s %s %T", mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs), nv)
+		return r
 	}
 	switch {
 	case v != nil:
 		switch _, info := c.variable(n); x := info.(type) {
 		default:
-			panic(todo("%v: %v %s op=%s %s x=%T", lhs.Position(), mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs), x))
+			c.err(lhs, "internal error: %v %s op=%s %s x=%T", mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs), x)
+			return r
 		}
 	default:
 		switch _, info := c.variable(n); x := info.(type) {
@@ -2677,13 +2805,16 @@ func (c *ctx) arithmeticOpAggRvalueComplexFloat(n, lhs, rhs cc.ExpressionNode, m
 					z = c.temp("s add %s, %s\n", x, y)
 					c.w("\tstores %s, %s\n", z, im)
 				default:
-					panic(todo("%v: %v %s %s %s %q", lhs.Position(), mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs), op))
+					c.err(lhs, "internal error: %v %s %s %s %q", mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs), op)
+					return r
 				}
 			default:
-				panic(todo("%v: %v %s op=%s %s t=%s", lhs.Position(), mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs), t))
+				c.err(lhs, "internal error: %v %s op=%s %s t=%s", mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs), t)
+				return r
 			}
 		default:
-			panic(todo("%v: %v %s op=%s %s x=%T", lhs.Position(), mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs), x))
+			c.err(lhs, "internal error: %v %s op=%s %s x=%T", mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs), x)
+			return r
 		}
 	}
 	return r
@@ -2743,7 +2874,8 @@ func (c *ctx) arithmeticOp(n, lhs, rhs cc.ExpressionNode, mode mode, t cc.Type, 
 	case "mul", "or", "xor", "and":
 		// ok
 	default:
-		panic(todo("%v: %v %s %s %s", lhs.Position(), mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs)))
+		c.err(lhs, "internal error: %v %s %s %s", mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs))
+		return r
 	}
 	switch mode {
 	case void:
@@ -2774,7 +2906,8 @@ func (c *ctx) arithmeticOp(n, lhs, rhs cc.ExpressionNode, mode mode, t cc.Type, 
 			case cc.Int64Value:
 				off = int64(y)
 			default:
-				panic(todo("%v: %T %s %s %s", lhs.Position(), y, cc.NodeSource(lhs), op, cc.NodeSource(rhs)))
+				c.err(lhs, "internal error: %T %s %s %s", y, cc.NodeSource(lhs), op, cc.NodeSource(rhs))
+				return r
 			}
 			off *= rmul
 			switch op {
@@ -2783,13 +2916,16 @@ func (c *ctx) arithmeticOp(n, lhs, rhs cc.ExpressionNode, mode mode, t cc.Type, 
 			case "sub":
 				return &symbolValue{x.name, -off}
 			default:
-				panic(todo("%v: %v %s %s %s", lhs.Position(), mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs)))
+				c.err(lhs, "internal error: %v %s %s %s", mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs))
+				return r
 			}
 		default:
-			panic(todo("%v: %T %s %s %s", lhs.Position(), x, cc.NodeSource(lhs), op, cc.NodeSource(rhs)))
+			c.err(lhs, "internal error: %T %s %s %s", x, cc.NodeSource(lhs), op, cc.NodeSource(rhs))
+			return r
 		}
 	default:
-		panic(todo("%v: %v %s %s %s", lhs.Position(), mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs)))
+		c.err(lhs, "internal error: %v %s %s %s", mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs))
+		return r
 	}
 	return r
 }
@@ -2863,7 +2999,8 @@ func (c *ctx) logicalOrExpressionLOr(n *cc.LogicalOrExpression, mode mode, t cc.
 			return r
 		}
 	default:
-		panic(todo("%v: %v %s", n.Position(), mode, cc.NodeSource(n)))
+		c.err(n, "internal error: %v %s", mode, cc.NodeSource(n))
+		return r
 	}
 }
 
@@ -2899,7 +3036,8 @@ func (c *ctx) logicalAndExpressionLAnd(n *cc.LogicalAndExpression, mode mode, t 
 			return r
 		}
 	default:
-		panic(todo("%v: %v %s", n.Position(), mode, cc.NodeSource(n)))
+		c.err(n, "internal error: %v %s", mode, cc.NodeSource(n))
+		return r
 	}
 }
 
@@ -3006,10 +3144,12 @@ func (c *ctx) shiftop(lhs, rhs cc.ExpressionNode, mode mode, t cc.Type, op strin
 			v := c.temp("%s %s %s, %s\n", c.baseType(lhs, plt), op, lv, rv)
 			c.store(lhs, lt, v, r)
 		default:
-			panic(todo("%v: %T", lhs.Position(), x))
+			c.err(lhs, "internal error: %T", x)
+			return r
 		}
 	default:
-		panic(todo("%v: %v %s %s %s", lhs.Position(), mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs)))
+		c.err(lhs, "internal error: %v %s %s %s", mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs))
+		return r
 	}
 	return r
 }
@@ -3058,7 +3198,8 @@ func (c *ctx) castExpressionCast(n *cc.CastExpression, mode mode, t cc.Type) (r 
 				}, info, n.TypeName.Type())
 				return c.temp("%s add %%.bp., %v\n", c.wordTag, x.offset)
 			default:
-				panic(todo("%v: %T %s", n.Position(), x, cc.NodeSource(n)))
+				c.err(n, "internal error: %T %s", x, cc.NodeSource(n))
+				return r
 			}
 		default:
 			return c.expr(n.CastExpression, lvalue, c.ast.PVoid)
@@ -3070,7 +3211,8 @@ func (c *ctx) castExpressionCast(n *cc.CastExpression, mode mode, t cc.Type) (r 
 	case aggRvalue:
 		return c.expr(n.CastExpression, aggRvalue, c.ast.PVoid)
 	default:
-		panic(todo("%v: %s %s", n.Position(), mode, cc.NodeSource(n)))
+		c.err(n, "internal error: %s %s", mode, cc.NodeSource(n))
+		return r
 	}
 	return r
 }
@@ -3082,7 +3224,8 @@ func (c *ctx) castExpression(n *cc.CastExpression, mode mode, t cc.Type) (r any)
 	case cc.CastExpressionCast: // '(' TypeName ')' CastExpression
 		return c.castExpressionCast(n, mode, t)
 	default:
-		panic(todo("%v: %v %s", n.Position(), n.Case, cc.NodeSource(n)))
+		c.err(n, "internal error: %v %s", n.Case, cc.NodeSource(n))
+		return r
 	}
 }
 
@@ -3216,7 +3359,8 @@ func (c *ctx) conditionalExpressionCond(n *cc.ConditionalExpression, mode mode, 
 			return r
 		}
 	default:
-		panic(todo("%v: %s %s", n.Position(), mode, cc.NodeSource(n)))
+		c.err(n, "internal error: %s %s", mode, cc.NodeSource(n))
+		return r
 	}
 }
 
@@ -3227,7 +3371,8 @@ func (c *ctx) conditionalExpression(n *cc.ConditionalExpression, mode mode, t cc
 	case cc.ConditionalExpressionCond: // LogicalOrExpression '?' ExpressionList ':' ConditionalExpression
 		return c.conditionalExpressionCond(n, mode, t)
 	default:
-		panic(todo("%v: %v %s", n.Position(), n.Case, cc.NodeSource(n)))
+		c.err(n, "internal error: %v %s", n.Case, cc.NodeSource(n))
+		return r
 	}
 }
 
@@ -3251,7 +3396,8 @@ func (c *ctx) ConstantExpression(n *cc.ConstantExpression, mode mode, t cc.Type)
 		return c.value(n, mode, t, v, false)
 	}
 
-	panic(todo("%v: %s", n.Position(), cc.NodeSource(n)))
+	c.err(n, "internal error: %s", cc.NodeSource(n))
+	return r
 }
 
 func (c *ctx) expr(n cc.ExpressionNode, mode mode, t cc.Type) (r any) {
@@ -3301,6 +3447,7 @@ func (c *ctx) expr(n cc.ExpressionNode, mode mode, t cc.Type) (r any) {
 	case *cc.ExpressionList:
 		return c.expressionList(x, mode, t)
 	default:
-		panic(todo("%v: %T %s", n.Position(), x, cc.NodeSource(n)))
+		c.err(n, "internal error: %T %s", x, cc.NodeSource(n))
+		return r
 	}
 }

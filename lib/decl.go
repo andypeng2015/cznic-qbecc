@@ -204,7 +204,7 @@ func (v *variables) register(n cc.Node, f *fnCtx, c *ctx, inlineLevel int) {
 			switch {
 			case x.AddressTaken() || k == cc.Array || k == cc.Struct || k == cc.Union || c.isComplexType(dt):
 				if x.IsParam() && c.isVaList(x) {
-					panic(todo("", x.Position(), x.Type()))
+					c.err(n, "internal error: %v", x.Type())
 				}
 				m[x] = &escapedVar{
 					d:      x,
@@ -225,7 +225,7 @@ func (v *variables) register(n cc.Node, f *fnCtx, c *ctx, inlineLevel int) {
 				}
 			}
 		default:
-			panic(todo("", x.StorageDuration()))
+			c.err(n, "internal error: %v", x.StorageDuration())
 		}
 	case *cc.PostfixExpression:
 		switch x.Case {
@@ -455,7 +455,7 @@ func (f *fnCtx) restoreContinueCtx() {
 	f.continueCtx = f.continueCtx.prev
 }
 
-func (f *fnCtx) newSwitchCtx(expr any, typ cc.Type, cases0 []*cc.LabeledStatement, n cc.Node) *switchCtx {
+func (f *fnCtx) newSwitchCtx(expr any, typ cc.Type, cases0 []*cc.LabeledStatement, n cc.Node) (r *switchCtx) {
 	isSigned := cc.IsSignedInteger(typ)
 	defaultCase := &switchCase{
 		isDefault: true,
@@ -477,7 +477,8 @@ func (f *fnCtx) newSwitchCtx(expr any, typ cc.Type, cases0 []*cc.LabeledStatemen
 				val0 = uint64(x)
 				val = int64(x)
 			default:
-				panic(todo("%v: %T %s", v.ConstantExpression, x, cc.NodeSource(v.ConstantExpression)))
+				f.ctx.err(n, "internal error: %T %s", x, cc.NodeSource(v.ConstantExpression))
+				return r
 			}
 			cases = append(cases, &switchCase{
 				LabeledStatement: v,
@@ -759,7 +760,7 @@ func (c *ctx) externalDeclarationDeclFull(n *cc.Declaration) {
 			}, d.Type())
 			c.w("}\n")
 		default:
-			panic(todo("%v: %v %s", n.Position(), n.Case, cc.NodeSource(n)))
+			c.err(n, "internal error: %v %s", n.Case, cc.NodeSource(n))
 		}
 		c.w("\n")
 	}
@@ -772,9 +773,9 @@ func (c *ctx) externalDeclarationDecl(n *cc.Declaration) {
 	case cc.DeclarationDecl: // DeclarationSpecifiers InitDeclaratorList AttributeSpecifierList ';'
 		c.externalDeclarationDeclFull(n)
 	case cc.DeclarationAssert: // StaticAssertDeclaration
-		panic(todo("%v: %v %s", n.Position(), n.Case, cc.NodeSource(n)))
+		c.err(n, "internal error: %v %s", n.Case, cc.NodeSource(n))
 	case cc.DeclarationAuto: // "__auto_type" Declarator '=' Initializer ';'
-		panic(todo("%v: %v %s", n.Position(), n.Case, cc.NodeSource(n)))
+		c.err(n, "internal error: %v %s", n.Case, cc.NodeSource(n))
 	default:
 		c.err(n, "internal error %T.%s", n, n.Case)
 	}
@@ -814,6 +815,6 @@ func (c *ctx) declare(n cc.Node, v variable) {
 	case *escapedVar:
 		// nop
 	default:
-		panic(todo("%v: %T %s", n.Position(), x, cc.NodeSource(n)))
+		c.err(n, "internal error: %T %s", x, cc.NodeSource(n))
 	}
 }

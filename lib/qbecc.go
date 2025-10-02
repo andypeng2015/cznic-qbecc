@@ -153,8 +153,8 @@ type Task struct {
 	ssaHeader      string   // --ssa-header=<string>, injected into SSA
 	std            string   // -std
 	target         string   // --target=<string>, QBE target string, like amd64_sysv.
-	unsignedEnums bool // --unsigned-enums
-	w             bool // --w
+	unsignedEnums  bool     // --unsigned-enums
+	w              bool     // --w
 }
 
 // NewTask returns a newly created Task. args[0] is the command name. For example
@@ -245,7 +245,6 @@ func (t *Task) Main() (err error) {
 	set.Opt("-extended-errors", func(string) error { t.errs.extendedErrors = true; return nil })
 	set.Opt("-goabi0", func(string) error { t.goabi0 = true; return nil })
 	set.Opt("-keep-ssa", func(string) error { t.keepSSA = true; return nil })
-	set.Opt("-panic", func(arg string) error { t.errs.panic = true; return nil })
 	set.Opt("-unsigned-enums", func(string) error { t.unsignedEnums = true; return nil })
 	set.Opt("c", func(string) error { t.c = true; return nil })
 

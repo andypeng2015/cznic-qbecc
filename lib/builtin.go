@@ -100,7 +100,8 @@ func (c *ctx) clz(n cc.ExpressionNode, mode mode, t cc.Type) (r any) {
 @nza5
 `, args{"n": c.temp("w copy %s\n", e)})
 	default:
-		panic(todo("%v: %v %s", n.Position(), mode, cc.NodeSource(n)))
+		c.err(n, "internal error: %v %s", mode, cc.NodeSource(n))
+		return r
 	}
 }
 
@@ -158,7 +159,8 @@ func (c *ctx) clzll(n cc.ExpressionNode, mode mode, t cc.Type) (r any) {
 @nza6
 `, args{"n": c.temp("l copy %s\n", e)})
 	default:
-		panic(todo("%v: %v %s", n.Position(), mode, cc.NodeSource(n)))
+		c.err(n, "internal error: %v %s", mode, cc.NodeSource(n))
+		return r
 	}
 }
 
@@ -201,7 +203,8 @@ func (c *ctx) ctz(n cc.ExpressionNode, mode mode, t cc.Type) (r any) {
 @nza5
 `, args{"n": c.temp("w copy %s\n", e)})
 	default:
-		panic(todo("%v: %v %s", n.Position(), mode, cc.NodeSource(n)))
+		c.err(n, "internal error: %v %s", mode, cc.NodeSource(n))
+		return r
 	}
 }
 
@@ -259,7 +262,8 @@ func (c *ctx) ctzll(n cc.ExpressionNode, mode mode, t cc.Type) (r any) {
 @nza6
 `, args{"n": c.temp("l copy %s\n", e)})
 	default:
-		panic(todo("%v: %v %s", n.Position(), mode, cc.NodeSource(n)))
+		c.err(n, "internal error: %v %s", mode, cc.NodeSource(n))
+		return r
 	}
 }
 
@@ -275,7 +279,8 @@ func (c *ctx) isfinitef(n cc.ExpressionNode, mode mode, t cc.Type) (r any) {
 	%ret =w cnew %exp, 255
 `, args{"n": c.temp("w cast %s\n", e)})
 	default:
-		panic(todo("%v: %v %s", n.Position(), mode, cc.NodeSource(n)))
+		c.err(n, "internal error: %v %s", mode, cc.NodeSource(n))
+		return r
 	}
 }
 
@@ -291,7 +296,8 @@ func (c *ctx) isfinite(n cc.ExpressionNode, mode mode, t cc.Type) (r any) {
 	%ret =w cnel %exp, 2047
 `, args{"n": c.temp("l cast %s\n", e)})
 	default:
-		panic(todo("%v: %v %s", n.Position(), mode, cc.NodeSource(n)))
+		c.err(n, "internal error: %v %s", mode, cc.NodeSource(n))
+		return r
 	}
 }
 

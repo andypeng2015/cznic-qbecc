@@ -89,11 +89,11 @@ func (it *initItem) nm() string {
 	return ""
 }
 
-func (n *initItem) String() string {
+func (n *initItem) String() (r string) {
 	return fmt.Sprintf("%v: %s %s", n.n.Position(), cc.NodeSource(n.n), n.t)
 }
 
-func isConstExpr(n cc.ExpressionNode) bool {
+func (c *ctx) isConstExpr(n cc.ExpressionNode) bool {
 	switch x := n.Value().(type) {
 	case *cc.UnknownValue, cc.VoidValue:
 		return false
@@ -112,7 +112,8 @@ func isConstExpr(n cc.ExpressionNode) bool {
 
 		return true
 	default:
-		panic(todo("%v: %s %T", n.Position(), cc.NodeSource(n), x))
+		c.err(n, "internal error: %s %T", cc.NodeSource(n), x)
+		return false
 	}
 }
 
@@ -133,10 +134,10 @@ func (m *initItems) add(off int64, f *cc.Field, n cc.ExpressionNode, t cc.Type) 
 	m.s = append(m.s, it)
 }
 
-func (m *initItems) isConst() bool {
+func (m *initItems) isConst(c *ctx) bool {
 	for _, v := range m.m {
 		for _, w := range v {
-			if !isConstExpr(w.n) {
+			if !c.isConstExpr(w.n) {
 				return false
 			}
 		}
@@ -149,13 +150,15 @@ func (c *ctx) initLocalVar(n cc.Node, v *localVar, t cc.Type, m *initItems, offs
 	case 1:
 		item := m.s[0]
 		if bf := item.bf(); bf != nil {
-			panic(todo("%v: %s f=%s t=%s", item.n.Position(), cc.NodeSource(item.n), bf.Name(), item.t))
+			c.err(item.n, "internal error: %s f=%s t=%s", cc.NodeSource(item.n), bf.Name(), item.t)
+			return
 		}
 
 		e := c.expr(item.n, rvalue, v.d.Type())
 		c.w("\t%s =%s copy %s\n", v.name, c.baseType(n, v.d.Type()), e)
 	default:
-		panic(todo("", n.Position(), cc.NodeSource(n), v, t, m))
+		c.err(n, "internal error: %s %v %v %v", cc.NodeSource(n), v, t, m)
+		return
 	}
 }
 
@@ -221,13 +224,13 @@ func (c *ctx) initSize(items []*initItem) (r int64) {
 }
 
 func (c *ctx) initEscapedVar(n cc.Node, v *escapedVar, t cc.Type, m *initItems, offs []int64) {
-	if len(offs) != 0 && m.isConst() {
+	if len(offs) != 0 && m.isConst(c) {
 		switch item := m.m[offs[0]][0]; {
 		case len(m.m) == 1 && c.isScalarType(t):
 			// ok
 		case c.isAggType(t) && c.sizeof(n, t) <= 16:
 			//
-		case len(m.m) == 1 && item.t.Kind() == cc.Array && isConstExpr(item.n):
+		case len(m.m) == 1 && item.t.Kind() == cc.Array && c.isConstExpr(item.n):
 			// ok
 		case len(m.m) == 1 && (c.isIntegerType(item.t) || c.isFloatingPointType(item.t)):
 			// ok
@@ -298,13 +301,15 @@ func (c *ctx) initEscapedVar(n cc.Node, v *escapedVar, t cc.Type, m *initItems, 
 						case zeroed:
 							c.w("\tcall $memcpy(%s %s, %[1]s %[3]s, %[1]s %[4]v)\n", c.wordTag, p, c.addString(string(x)), sl)
 						default:
-							panic(todo("%v: %s al=%v sl=%v", item.n.Position(), cc.NodeSource(item.n), al, sl))
+							c.err(item.n, "internal error: %s al=%v sl=%v", cc.NodeSource(item.n), al, sl)
+							return
 						}
 					default: // al <= sl
 						c.w("\tcall $memcpy(%s %s, %[1]s %[3]s, %[1]s %[4]v)\n", c.wordTag, p, c.addString(string(x)), al)
 					}
 				default:
-					panic(todo("%v: %s %v", item.n.Position(), cc.NodeSource(item.n), et.Size()))
+					c.err(item.n, "internal error: %s %v", cc.NodeSource(item.n), et.Size())
+					return
 				}
 			case cc.UTF32StringValue:
 				switch et.Size() {
@@ -315,16 +320,19 @@ func (c *ctx) initEscapedVar(n cc.Node, v *escapedVar, t cc.Type, m *initItems, 
 						case zeroed:
 							c.w("\tcall $memcpy(%s %s, %[1]s %[3]s, %[1]s %[4]v)\n", c.wordTag, p, c.addString(string(x)), 4*sl)
 						default:
-							panic(todo("%v: %s al=%v sl=%v", item.n.Position(), cc.NodeSource(item.n), al, sl))
+							c.err(item.n, "internal error: %s al=%v sl=%v", cc.NodeSource(item.n), al, sl)
+							return
 						}
 					default: // al <= sl
 						c.w("\tcall $memcpy(%s %s, %[1]s %[3]s, %[1]s %[4]v)\n", c.wordTag, p, c.addString(c.littleEndianUTF32string(x)), 4*al)
 					}
 				default:
-					panic(todo("%v: %s %v", item.n.Position(), cc.NodeSource(item.n), et.Size()))
+					c.err(item.n, "internal error: %s %v", cc.NodeSource(item.n), et.Size())
+					return
 				}
 			default:
-				panic(todo("%v: %s %T", item.n.Position(), cc.NodeSource(item.n), x))
+				c.err(item.n, "internal error: %s %T", cc.NodeSource(item.n), x)
+				return
 			}
 		default:
 			switch {
@@ -358,7 +366,8 @@ outer:
 		for j, item := range m.m[off] {
 			if bf := item.bf(); bf != nil {
 				if j != 0 {
-					panic(todo("%v: %s f=%s t=%s", item.n.Position(), cc.NodeSource(item.n), bf.Name(), item.t))
+					c.err(item.n, "internal error: %s f=%s t=%s", cc.NodeSource(item.n), bf.Name(), item.t)
+					return
 				}
 
 				if dbgInit {
@@ -398,7 +407,8 @@ outer:
 				for _, item := range m.m[off] {
 					bo := item.bo()
 					if bo < 0 {
-						panic(todo("%v: %s f=%s t=%s", item.n.Position(), cc.NodeSource(item.n), bf.Name(), item.t))
+						c.err(item.n, "internal error: %s f=%s t=%s", cc.NodeSource(item.n), bf.Name(), item.t)
+						return
 					}
 
 					bf := item.bf()
@@ -410,7 +420,8 @@ outer:
 					case uint64Value:
 						bits |= (uint64(x) << bo) & bf.Mask()
 					default:
-						panic(todo("%v: %s f=%s t=%s %T", item.n.Position(), cc.NodeSource(item.n), bf.Name(), item.t, x))
+						c.err(item.n, "internal error: %s f=%s t=%s %T", cc.NodeSource(item.n), bf.Name(), item.t, x)
+						return
 					}
 					bitLen = max(bitLen, bf.OffsetBits()+int(bf.ValueBits()))
 				}
@@ -429,7 +440,8 @@ outer:
 					nbytes = 8
 					c.w("\tl %v,\n", bits)
 				default:
-					panic(todo("%v: %s f=%s t=%s nb=%v", item.n.Position(), cc.NodeSource(item.n), bf.Name(), item.t, nb))
+					c.err(item.n, "internal error: %s f=%s t=%s nb=%v", cc.NodeSource(item.n), bf.Name(), item.t, nb)
+					return
 				}
 				if nn := nb - nbytes; nn > 0 {
 					c.w("\tz %v,\n", nn)
@@ -468,7 +480,8 @@ outer:
 					at := item.t.(*cc.ArrayType)
 					al := int(at.Len())
 					if al < 0 {
-						panic(todo("%v: %T %s", n.Position(), x, cc.NodeSource(n)))
+						c.err(n, "internal error: %T %s", x, cc.NodeSource(n))
+						return
 					}
 
 					et := at.Elem()
@@ -484,15 +497,18 @@ outer:
 								c.w("\tz %v,\n", al-len(s))
 							}
 						default:
-							panic(todo("", item.t))
+							c.err(item.n, "internal error: %v", item.t)
+							return
 						}
 					default:
-						panic(todo("%v: %s %v", n.Position(), cc.NodeSource(n), et.Size()))
+						c.err(n, "internal error: %s %v", cc.NodeSource(n), et.Size())
+						return
 					}
 				case cc.Ptr:
 					c.w("\t%s %s,\n", c.extType(n, item.t), c.addString(s))
 				default:
-					panic(todo("", item.n.Position(), cc.NodeSource(item.n), off, sz, t, item.t))
+					c.err(item.n, "internal error: %s %v %v %v %v", cc.NodeSource(item.n), off, sz, t, item.t)
+					return
 				}
 			case cc.Float64Value:
 				c.w("\t%s %s,\n", c.extType(n, item.t), c.value(item.n, constRvalue, item.t, x, false))
@@ -505,7 +521,8 @@ outer:
 				case cc.Array:
 					at := t.(*cc.ArrayType)
 					if at.Len() < 0 {
-						panic(todo("%v: %s %T", n.Position(), cc.NodeSource(n), x))
+						c.err(n, "internal error: %s %T", cc.NodeSource(n), x)
+						return
 					}
 
 					et := at.Elem()
@@ -513,20 +530,24 @@ outer:
 					case 4:
 						switch al, sl := at.Len(), int64(len(x)); {
 						case al < sl:
-							panic(todo("%v: %s al=%v sl=%v", n.Position(), cc.NodeSource(n), al, sl))
+							c.err(n, "internal error: %s al=%v sl=%v", cc.NodeSource(n), al, sl)
+							return
 						default: // al <= sl
 							for _, v := range x[:al] {
 								c.w("\tw %v,\n", v)
 							}
 						}
 					default:
-						panic(todo("%v: %s %v", n.Position(), cc.NodeSource(n), et.Size()))
+						c.err(n, "internal error: %s %v", cc.NodeSource(n), et.Size())
+						return
 					}
 				default:
-					panic(todo("%v: %s %v", n.Position(), cc.NodeSource(n), t.Kind()))
+					c.err(n, "internal error: %s %v", cc.NodeSource(n), t.Kind())
+					return
 				}
 			default:
-				panic(todo("%v: %s %T", n.Position(), cc.NodeSource(n), x))
+				c.err(n, "internal error: %s %T", cc.NodeSource(n), x)
+				return
 			}
 			noff = off + c.sizeof(item.n, item.t)
 		}
@@ -548,13 +569,13 @@ func (c *ctx) initComplitConst(n cc.Node, v *complitVar, t cc.Type, m *initItems
 }
 
 func (c *ctx) initComplit(n cc.Node, v *complitVar, t cc.Type, m *initItems, offs []int64) {
-	if len(offs) != 0 && m.isConst() {
+	if len(offs) != 0 && m.isConst(c) {
 		switch item := m.m[offs[0]][0]; {
 		case len(m.m) == 1 && c.isScalarType(t):
 			// ok
 		case c.isAggType(t) && c.sizeof(n, t) <= 16:
 			//
-		case len(m.m) == 1 && item.t.Kind() == cc.Array && isConstExpr(item.n):
+		case len(m.m) == 1 && item.t.Kind() == cc.Array && c.isConstExpr(item.n):
 			// ok
 		case len(m.m) == 1 && (c.isIntegerType(item.t) || c.isFloatingPointType(item.t)):
 			// ok
@@ -667,7 +688,8 @@ func (c *ctx) initializer(n *cc.Initializer, v variable, t cc.Type) {
 	case *complitVar:
 		c.initComplit(n, x, t, m, offs)
 	default:
-		panic(todo("", n.Position(), cc.NodeSource(n), x, t, m))
+		c.err(n, "internal error: %s %v %v %v", cc.NodeSource(n), x, t, m)
+		return
 	}
 }
 
@@ -836,7 +858,8 @@ func (c *ctx) initArray(n cc.Node, r *initListReader, off int64, t *cc.ArrayType
 				r.consume()
 				c.init(ln.Initializer, off+ix*esz, et, m, nil)
 			case cc.InitializerInitList:
-				panic(todo("%v: %s", ln.Initializer.Position(), cc.NodeSource(ln.Initializer)))
+				c.err(ln.Initializer, "internal error: %s", cc.NodeSource(ln.Initializer))
+				return
 			}
 		}
 	}
@@ -928,7 +951,8 @@ func (c *ctx) initStruct(n cc.Node, r *initListReader, off int64, t *cc.StructTy
 			trc("f=%q ix=%v ft=%v %v", f.Name(), ix, f.Type(), f.Type().Kind())
 		}
 		if f.IsFlexibleArrayMember() {
-			panic(todo("%v: %s", n.Position(), cc.NodeSource(n)))
+			c.err(n, "internal error: %s", cc.NodeSource(n))
+			return
 		}
 
 		switch f.Type().Kind() {
@@ -946,7 +970,8 @@ func (c *ctx) initStruct(n cc.Node, r *initListReader, off int64, t *cc.StructTy
 				r.consume()
 				c.init(ln.Initializer, off+f.Offset(), f.Type(), m, f)
 			case cc.InitializerInitList:
-				panic(todo("%v: %s", ln.Initializer.Position(), cc.NodeSource(ln.Initializer)))
+				c.err(ln.Initializer, "internal error: %s", cc.NodeSource(ln.Initializer))
+				return
 			}
 		}
 	}
@@ -1021,7 +1046,8 @@ func (c *ctx) initUnion(n cc.Node, r *initListReader, off int64, t *cc.UnionType
 				r.consume()
 				c.init(ln.Initializer, off+f.Offset(), f.Type(), m, f)
 			case cc.InitializerInitList:
-				panic(todo("%v: %s", ln.Initializer.Position(), cc.NodeSource(ln.Initializer)))
+				c.err(ln.Initializer, "internal error: %s", cc.NodeSource(ln.Initializer))
+				return
 			}
 		}
 	}

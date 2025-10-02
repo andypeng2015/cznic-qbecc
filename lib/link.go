@@ -124,7 +124,8 @@ func (l *linkerObject) inspectSSA(ssa []byte, nm string) (ok bool) {
 				case *parser.VariadicMarkerNode:
 					a = append(a, "__qbe_va_arg uintptr")
 				default:
-					panic(todo("%T", x))
+					l.task.err(fileNode(nm), "internal error: %T", x)
+					return false
 				}
 			}
 			switch {
@@ -155,7 +156,8 @@ func (l *linkerObject) inspectSSA(ssa []byte, nm string) (ok bool) {
 				case "export":
 					st = symbolExportedData
 				default:
-					panic(todo("%q", ln))
+					l.task.err(fileNode(nm), "internal error: %q", ln)
+					return false
 				}
 			}
 			if nm := string(x.Global.Src()); isQBEExported(nm) {
@@ -164,7 +166,8 @@ func (l *linkerObject) inspectSSA(ssa []byte, nm string) (ok bool) {
 		case *parser.TypeDefNode:
 			// ok
 		default:
-			panic(todo("%T", x))
+			l.task.err(fileNode(nm), "internal error: %T", x)
+			return false
 		}
 	}
 	return true
@@ -224,7 +227,8 @@ func (l *linkerObject) goabi0(w io.Writer, ssa []byte, nm string, externs map[st
 			case symbolExportedData:
 				return fmt.Sprintf("$\"%s.X%s\"", importPath, cname)
 			default:
-				panic(todo("230: %v %v", cname, resolvedIn.defines[cname]))
+				l.task.err(fileNode(nm), "internal error: %v %v", cname, resolvedIn.defines[cname])
+				return
 			}
 		case fileQbeSSA:
 			switch resolvedIn.defines[cname] {
@@ -233,10 +237,12 @@ func (l *linkerObject) goabi0(w io.Writer, ssa []byte, nm string, externs map[st
 			case symbolExportedData:
 				return fmt.Sprintf("$\"Y%s\"", cname)
 			default:
-				panic(todo("230: %v %v", cname, resolvedIn.defines[cname]))
+				l.task.err(fileNode(nm), "internal error: %v %v", cname, resolvedIn.defines[cname])
+				return
 			}
 		default:
-			panic(todo("228: %v %v %v", cname, resolvedIn.compilerFile.name, resolvedIn.compilerFile.outType))
+			l.task.err(fileNode(nm), "internal error: %v %v %v", cname, resolvedIn.compilerFile.name, resolvedIn.compilerFile.outType)
+			return
 		}
 
 	}, ast.Defs...)
@@ -279,7 +285,8 @@ func (t *Task) link() {
 				case fileLib:
 					continue
 				default:
-					panic(todo("", cf.outType))
+					t.err(fileNode(lo.compilerFile.name), "internal error: %v", cf.outType)
+					return
 				}
 
 				asm := cf.out.(string)
@@ -332,7 +339,8 @@ func (t *Task) link() {
 			case fileLib:
 				args = append(args, "-l", cf.name)
 			default:
-				panic(todo("", cf.outType, cf.name))
+				t.err(fileNode(cf.name), "internal error: %v", cf.outType)
+				return
 			}
 		}
 
@@ -346,14 +354,16 @@ func (t *Task) link() {
 
 		out, err := shell(time.Minute, t.cc, args...)
 		if err != nil {
-			t.err(nil, "%v %s", err, out)
+			t.err(fileNode(t.cc), "internal error: %v %s", err, out)
+			return
 		}
 	}
 }
 
 func (t *Task) linkGoABI0() {
 	if t.goos != "linux" || t.goarch != "amd64" {
-		panic(todo(""))
+		t.err(nil, "unsupported os/arsh: %s/%s", t.goos, t.goarch)
+		return
 	}
 
 	asmFn := t.o
@@ -394,7 +404,8 @@ func (t *Task) linkGoABI0() {
 				return
 			}
 		default:
-			panic(todo("", cf.outType))
+			t.err(fileNode(lo.compilerFile.name), "internal error: %v", cf.outType)
+			return
 		}
 		for k := range lo.defines {
 			if _, ok := externs[k]; !ok {
@@ -437,7 +448,8 @@ func (t *Task) linkGoABI0() {
 		case fileLib:
 			//TODO
 		default:
-			panic(todo("", cf.outType))
+			t.err(fileNode(lo.compilerFile.name), "internal error: %v", cf.outType)
+			return
 		}
 		includes = false
 	}
@@ -480,7 +492,8 @@ func (l *linkerObject) loadLib0(importPath string) (err error) {
 
 			// ok
 		default:
-			panic(todo("%T %s", x, nm))
+			l.task.err(fileNode(importPath), "internal error: %T %s", x, nm)
+			return true
 		}
 		return false
 	})

@@ -148,7 +148,8 @@ func (c *ctx) jumpStatementReturn(n *cc.JumpStatement) {
 					p := c.expr(n.ExpressionList, aggRvalue, c.fn.returns)
 					c.blit(n, p, s, n.ExpressionList.Type().Size())
 				default:
-					panic(todo("%v: %T %v", n.Position(), x, cc.NodeSource(n)))
+					c.err(n, "internal error: %T %v", x, cc.NodeSource(n))
+					return
 				}
 			default:
 				s = c.expr(n.ExpressionList, rvalue, c.fn.returns)
@@ -733,22 +734,25 @@ func (c *ctx) blockItemDecl(n *cc.Declaration) {
 			case cc.Automatic:
 				c.blockItemDeclAutomatic(l.InitDeclarator)
 			default:
-				panic(todo("%v: %v %v", n.Position(), n.Case, cc.NodeSource(n)))
+				c.err(n, "internal error: %v %v", n.Case, cc.NodeSource(n))
+				return
 			}
 		}
 	case cc.DeclarationAssert: // StaticAssertDeclaration
-		panic(todo("%v: %v %s", n.Position(), n.Case, cc.NodeSource(n)))
+		c.err(n, "internal error: %v %s", n.Case, cc.NodeSource(n))
+		return
 	case cc.DeclarationAuto: // "__auto_type" Declarator '=' Initializer ';'
 		switch n.Declarator.StorageDuration() {
 		case cc.Automatic:
 			_, info := c.variable(n.Declarator)
 			c.initializer(n.Initializer, info, n.Declarator.Type())
 		default:
-			trc("%v: %v %s", n.Position(), n.Declarator.StorageDuration(), cc.NodeSource(n))
-			panic(todo("%v: %v %s", n.Position(), n.Declarator.StorageDuration(), cc.NodeSource(n)))
+			c.err(n, "internal error: %v %s", n.Declarator.StorageDuration(), cc.NodeSource(n))
+			return
 		}
 	default:
-		c.err(n, "internal error %T.%s", n, n.Case)
+		c.err(n, "internal error: %T.%s", n, n.Case)
+		return
 	}
 }
 

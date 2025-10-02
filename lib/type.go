@@ -12,7 +12,7 @@ import (
 )
 
 // BASETY := 'w' | 'l' | 's' | 'd' # Base types
-func (c *ctx) baseType(n cc.Node, t cc.Type) string {
+func (c *ctx) baseType(n cc.Node, t cc.Type) (r string) {
 	sz := c.sizeof(n, t)
 	switch t.Kind() {
 	case cc.Ptr:
@@ -30,7 +30,8 @@ func (c *ctx) baseType(n cc.Node, t cc.Type) string {
 			case sz <= 8:
 				return "l"
 			default:
-				panic(todo("%v: %s %v", n.Position(), t, t.Kind()))
+				c.err(n, "internal error: %s %v", t, t.Kind())
+				return r
 			}
 		case c.isFloatingPointType(t):
 			switch sz {
@@ -39,10 +40,12 @@ func (c *ctx) baseType(n cc.Node, t cc.Type) string {
 			case 8:
 				return "d"
 			default:
-				panic(todo("%v: %s %v", n.Position(), t, t.Kind()))
+				c.err(n, "internal error: %s %v", t, t.Kind())
+				return r
 			}
 		default:
-			panic(todo("%v: %s %v", n.Position(), t, t.Kind()))
+			c.err(n, "internal error: %s %v", t, t.Kind())
+			return r
 		}
 	}
 }
@@ -67,7 +70,7 @@ func (c *ctx) isBaseType(n cc.Node, t cc.Type) bool {
 }
 
 // EXTTY  := BASETY | 'b' | 'h'    # Extended types
-func (c *ctx) extType(n cc.Node, t cc.Type) string {
+func (c *ctx) extType(n cc.Node, t cc.Type) (r string) {
 	sz := c.sizeof(n, t)
 	if sz >= 4 {
 		return c.baseType(n, t)
@@ -81,10 +84,12 @@ func (c *ctx) extType(n cc.Node, t cc.Type) string {
 		case sz <= 2:
 			return "h"
 		default:
-			panic(todo("%v: %s %v", n.Position(), t, t.Kind()))
+			c.err(n, "internal error: %s %v", t, t.Kind())
+			return r
 		}
 	default:
-		panic(todo("%v: %s %v", n.Position(), t, t.Kind()))
+		c.err(n, "internal error: %s %v", t, t.Kind())
+		return r
 	}
 }
 
@@ -117,14 +122,15 @@ func (c *ctx) abiType(n cc.Node, t cc.Type) string {
 	}
 }
 
-func (c *ctx) loadType(n cc.Node, et cc.Type) string {
+func (c *ctx) loadType(n cc.Node, et cc.Type) (r string) {
 	switch c.sizeof(n, et) {
 	case 1, 2, 4:
 		return "w"
 	case 8:
 		return "l"
 	default:
-		panic(todo("%v: %s %v", n.Position(), et, et.Kind()))
+		c.err(n, "internal error: %s %v", et, et.Kind())
+		return r
 	}
 }
 
@@ -231,11 +237,14 @@ func (c *ctx) newQtype(n cc.Node, t cc.Type) (r qtype) {
 	case *cc.PredefinedType:
 		switch x.Kind() {
 		case cc.ComplexFloat:
-			panic(todo(""))
+			c.err(n, "internal error: %v", x.Kind())
+			return r
 		case cc.ComplexDouble:
-			panic(todo(""))
+			c.err(n, "internal error: %v", x.Kind())
+			return r
 		case cc.ComplexLongDouble:
-			panic(todo(""))
+			c.err(n, "internal error: %v", x.Kind())
+			return r
 		default:
 			r = append(r, qtypeField{1, c.extType(n, x)})
 		}
@@ -244,7 +253,8 @@ func (c *ctx) newQtype(n cc.Node, t cc.Type) (r qtype) {
 	case *cc.EnumType:
 		r = append(r, qtypeField{1, c.extType(n, x)})
 	default:
-		panic(todo("%v: %s %T", n.Position(), cc.NodeSource(n), x))
+		c.err(n, "internal error: %s %T", cc.NodeSource(n), x)
+		return r
 	}
 	return r
 }

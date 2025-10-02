@@ -168,7 +168,7 @@ func (aw *abi0wrap) run(importPath string) (err error) {
 							continue
 						}
 					default:
-						panic(todo("%T", a))
+						return fmt.Errorf("%v: internal error: %T", importPath, a)
 					}
 				default:
 					continue

@@ -10,7 +10,6 @@ import (
 	"debug/elf"
 	"fmt"
 	"io"
-	"math/bits"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -375,7 +374,8 @@ func (c *ctx) variable(n cc.Node) (d *cc.Declarator, v variable) {
 	case *cc.JumpStatement:
 		return d, c.fn.variables[n]
 	default:
-		panic(todo("%T", x))
+		c.err(n, "internal error: %T", x)
+		return
 	}
 	switch {
 	case c.fn != nil:
@@ -791,7 +791,6 @@ type errList struct {
 	nodes map[cc.Node]struct{}
 
 	extendedErrors bool
-	panic          bool
 }
 
 func (e *errList) Error() string {
@@ -849,12 +848,8 @@ func (e *errList) err(n cc.Node, s string, args ...any) {
 	}
 
 	e.errs = append(e.errs, err)
-	if e.panic {
-		panic(todo("--panic"))
-	}
-
 	if len(e.errs) == errLimit {
-		panic(tooManyErrors{})
+		panic(tooManyErrors{}) // bail out, recover()-ed up the call stack
 	}
 }
 
@@ -1005,12 +1000,7 @@ func walk(n cc.Node, fn func(n cc.Node, mode int)) {
 	fn(n, walkPost)
 }
 
-// round panics if 'to' is <= 0 or not a power of two.
 func round(n, to int64) int64 {
-	if to <= 0 || bits.OnesCount64(uint64(to)) != 1 {
-		panic(todo("round(%v, %v)", n, to))
-	}
-
 	if m := n % to; m != 0 {
 		n += to - m
 	}
@@ -1032,7 +1022,8 @@ func (c *ctx) declaratorOf(n cc.ExpressionNode) (r *cc.Declarator) {
 				case *cc.Enumerator, nil:
 					return nil
 				default:
-					panic(todo("%v: %s %s", n.Position(), x.Case, cc.NodeSource(n)))
+					c.err(n, "internal error: %s %s", x.Case, cc.NodeSource(n))
+					return r
 				}
 			case cc.PrimaryExpressionExpr: // '(' ExpressionList ')'
 				n = x.ExpressionList
@@ -1161,7 +1152,7 @@ func (c *ctx) declaratorOf(n cc.ExpressionNode) (r *cc.Declarator) {
 		case *cc.ConstantExpression:
 			n = x.ConditionalExpression
 		default:
-			panic(todo("%T", n))
+			c.err(n, "internal error: %T", n)
 		}
 	}
 	return nil
