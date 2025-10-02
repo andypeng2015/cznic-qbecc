@@ -7,6 +7,6 @@
 
 # qbecc
 
-Command qbecc is a [QBE] based C compiler. (WIP)
+Command qbecc is a C compiler based on [QBE].
 
 [QBE]: https://c9x.me/compile/
