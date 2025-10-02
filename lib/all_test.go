@@ -720,6 +720,7 @@ func TestCSmith(t *testing.T) {
 	t0 := time.Now()
 	fixedBugs := csmithFixedBugs
 	var stop atomic.Bool
+	next:
 	for id := 0; !stop.Load() && id < csmithTestCasesLimit; id++ {
 		if time.Since(t0) > csmithTestTimeLimit {
 			break
@@ -746,7 +747,7 @@ func TestCSmith(t *testing.T) {
 		default:
 			for _, v := range csmithBlacklist {
 				if strings.Contains(csmithArgs, v) {
-					continue
+					continue next
 				}
 			}
 		}
