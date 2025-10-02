@@ -170,15 +170,14 @@ func (l *linkerObject) inspectSSA(ssa []byte, nm string) (ok bool) {
 	return true
 }
 
-func (l *linkerObject) goabi0(w io.Writer, ssa []byte, nm string, externs map[string]*linkerObject) (ok bool) {
-	trc("nm=%s externs=%v\n%s", nm, externs, ssa)
+func (l *linkerObject) goabi0(w io.Writer, ssa []byte, nm string, externs map[string]*linkerObject, includes bool) (ok bool) {
 	a := strings.Split(string(ssa), "\n")
 	wi := 0
 	for _, v := range a {
 		// storew 0, $__qbe_directive
 		switch f := strings.Fields(v); {
 		case len(f) == 3 && f[0] == "storew" && strings.HasPrefix(f[2], "$__qbe_directive"):
-			// nop
+			// skip
 		default:
 			a[wi] = v
 			wi++
@@ -228,13 +227,22 @@ func (l *linkerObject) goabi0(w io.Writer, ssa []byte, nm string, externs map[st
 				panic(todo("230: %v %v", cname, resolvedIn.defines[cname]))
 			}
 		case fileQbeSSA:
-			return nm
+			switch resolvedIn.defines[cname] {
+			case symbolExportedFunction:
+				return fmt.Sprintf("$\"Y%s\"", cname)
+			case symbolExportedData:
+				return fmt.Sprintf("$\"Y%s\"", cname)
+			default:
+				panic(todo("230: %v %v", cname, resolvedIn.defines[cname]))
+			}
 		default:
 			panic(todo("228: %v %v %v", cname, resolvedIn.compilerFile.name, resolvedIn.compilerFile.outType))
 		}
 
 	}, ast.Defs...)
-	var o libqbe.Options
+	o := libqbe.Options{
+		SkipIncludes: !includes,
+	}
 	if l.task.dumpSSA {
 		o.DumpGoABI0SSA = true
 	}
@@ -418,11 +426,12 @@ func (t *Task) linkGoABI0() {
 		}
 	}()
 
+	includes := true
 	for _, lo := range t.linkerObjects {
 		cf := lo.compilerFile
 		switch cf.outType {
 		case fileQbeSSA:
-			if !lo.goabi0(w, cf.out.([]byte), cf.name, externs) {
+			if !lo.goabi0(w, cf.out.([]byte), cf.name, externs, includes) {
 				return
 			}
 		case fileLib:
@@ -430,6 +439,7 @@ func (t *Task) linkGoABI0() {
 		default:
 			panic(todo("", cf.outType))
 		}
+		includes = false
 	}
 	if err := t.saveGoPrototypes(goFn, ""); err != nil {
 		t.err(fileNode(goFn), "%v", err)

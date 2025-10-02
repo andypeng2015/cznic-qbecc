@@ -153,8 +153,8 @@ type Task struct {
 	ssaHeader      string   // --ssa-header=<string>, injected into SSA
 	std            string   // -std
 	target         string   // --target=<string>, QBE target string, like amd64_sysv.
-	unsignedEnums  bool     // --unsigned-enums
-	w              bool     // --w
+	unsignedEnums bool // --unsigned-enums
+	w             bool // --w
 }
 
 // NewTask returns a newly created Task. args[0] is the command name. For example
