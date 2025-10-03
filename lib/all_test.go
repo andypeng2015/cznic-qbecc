@@ -22,9 +22,10 @@ import (
 	"testing"
 	"time"
 
+	"modernc.org/ccgo/v4/lib"
 	"modernc.org/ccorpus2"
 	"modernc.org/fileutil"
-	"modernc.org/fileutil/ccgo"
+	util "modernc.org/fileutil/ccgo"
 )
 
 const (
@@ -481,7 +482,7 @@ func TestZlib(t *testing.T) {
 		}
 	})
 
-	if err := ccgo.InDir(dir, func() error {
+	if err := util.InDir(dir, func() error {
 		out, err := shell2(5*time.Minute, "sh", "-c", "CC=qbecc ./configure --static --64 && make test")
 		if err != nil {
 			return fmt.Errorf("FAIL err=%v", err)
@@ -511,11 +512,6 @@ func shell2(timeout time.Duration, cmd string, args ...string) (out []byte, err 
 }
 
 func TestQuickJS(t *testing.T) {
-	switch {
-	case target == "linux/arm64":
-		t.Skip("skipped: TODO support __int128")
-	}
-
 	const destDir = "tmp"
 	os.RemoveAll(destDir)
 	if err := os.Mkdir(destDir, 0770); err != nil {
@@ -537,7 +533,7 @@ func TestQuickJS(t *testing.T) {
 		}
 	})
 
-	if err := ccgo.InDir(dir, func() error {
+	if err := util.InDir(dir, func() error {
 		if _, err := shell2(time.Minute,
 			"sed",
 			"-i",
@@ -671,23 +667,19 @@ var csmithFixedBugs = []string{
 
 	// qbecc
 	"--max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid -s 10063486911929202209", // needed enlarged timeouts
+	"--max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid -s 10973190519080589711", // https://gitlab.com/cznic/qbecc/-/issues/5
 	"--max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid -s 15024275419590464623", // https://gitlab.com/cznic/qbecc/-/issues/1
 	"--max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid -s 15682870601789034028", // https://gitlab.com/cznic/qbecc/-/issues/4
 	"--max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid -s 16158483724416576105",
 	"--max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid -s 5230333844509866022",
 	"--max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid -s 5230333844509866022",
 	"--max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid -s 92087308333874441",
-
 }
 
 func TestCSmith(t *testing.T) {
 	switch {
 	case testing.Short():
 		t.Skip("skipped: -short")
-	case target == "linux/amd64" || target == "linux/arm64":
-		// ok
-	default:
-		t.Skipf("skipped: -not supported on %s", target)
 	}
 
 	t.Logf("using C compiler at %s", gcc)
@@ -988,6 +980,7 @@ const (
 	benchmarksCopy = "Results/knucleotide-input.txt"
 )
 
+// Do not change these numbers.
 var benchmarkArgs = map[string]int{
 	"binarytrees.c": 15,
 	"fannkuch.c":    10,
@@ -1032,7 +1025,7 @@ func benchmarkHostCC(b *testing.B, opt string) {
 		b.Fatal(err)
 	}
 
-	ccgo.InDir(destDir, func() error {
+	util.InDir(destDir, func() error {
 		for _, v := range files {
 			nm := v.Name()
 			if filepath.Ext(nm) != ".c" {
@@ -1111,7 +1104,7 @@ func BenchmarkQBECC(b *testing.B) {
 		b.Fatal(err)
 	}
 
-	ccgo.InDir(destDir, func() error {
+	util.InDir(destDir, func() error {
 		for _, v := range files {
 			nm := v.Name()
 			if filepath.Ext(nm) != ".c" {
@@ -1194,7 +1187,7 @@ func BenchmarkGOABI0(b *testing.B) {
 		b.Fatal(err)
 	}
 
-	ccgo.InDir(destDir, func() error {
+	util.InDir(destDir, func() error {
 		for _, v := range files {
 			nm := v.Name()
 			if filepath.Ext(nm) != ".c" {
@@ -1268,6 +1261,97 @@ func BenchmarkGOABI0(b *testing.B) {
 				}
 				for i := 0; i < b.N; i++ {
 					exec.Command(goabi0Bin, args...).Run()
+				}
+			})
+		}
+		return nil
+	})
+}
+
+func BenchmarkCCGO(b *testing.B) {
+	const destDir = "tmp"
+	os.RemoveAll(destDir)
+	if err := os.Mkdir(destDir, 0770); err != nil {
+		b.Fatal(err)
+	}
+
+	if !keep {
+		defer os.RemoveAll(destDir)
+	}
+
+	srcDir := "assets/" + benchmarks
+	buf, err := ccorpus2.FS.ReadFile(filepath.Join(srcDir, benchmarksCopy))
+	if err != nil {
+		b.Fatal(err)
+	}
+
+	data := filepath.Join(destDir, benchmarksCopy)
+	os.MkdirAll(filepath.Dir(data), 0770)
+	if err := os.WriteFile(data, buf, 0660); err != nil {
+		b.Fatal(err)
+	}
+
+	files, err := ccorpus2.FS.ReadDir(srcDir)
+	if err != nil {
+		b.Fatal(err)
+	}
+
+	util.InDir(destDir, func() error {
+		for _, v := range files {
+			nm := v.Name()
+			if filepath.Ext(nm) != ".c" {
+				continue
+			}
+
+			fsName := srcDir + "/" + nm
+			buf, err := ccorpus2.FS.ReadFile(fsName)
+			if err != nil {
+				b.Fatal(err)
+			}
+
+			fn := filepath.Base(nm)
+			if err := os.WriteFile(fn, buf, 0660); err != nil {
+				b.Fatal(err)
+			}
+
+			dir := fmt.Sprintf("%s.dir", fn)
+			if err = os.Mkdir(dir, 0770); err != nil {
+				b.Fatal(err)
+			}
+
+			ccgoGo := filepath.Join(dir, binPath(fmt.Sprintf("%s.go", fn)))
+			args := []string{
+				os.Args[0],
+				"-o", ccgoGo,
+				"-extended-errors",
+				fn,
+			}
+			task := ccgo.NewTask(
+				goos,
+				goarch,
+				args,
+				io.Discard,
+				io.Discard,
+				nil,
+			)
+			if err = task.Main(); err != nil {
+				b.Fatal(err)
+			}
+
+			ccgoBin := binPath(fmt.Sprintf("%s.ccgo.out", fn))
+			goOut, err := shell(goTO, "go", "build", "-o", ccgoBin, "./"+dir)
+			if err != nil {
+				b.Fatalf("err=%v out=%s", err, goOut)
+				return err
+			}
+
+			b.Run(fn, func(b *testing.B) {
+				var args []string
+				if n := benchmarkArgs[fn]; n != 0 {
+					args = append(args, fmt.Sprint(n))
+				}
+				for i := 0; i < b.N; i++ {
+					exec.Command(ccgoBin, args...).Run()
 				}
 			})
 		}

@@ -14,74 +14,41 @@
 //	pkg: modernc.org/qbecc/lib
 //	cpu: AMD Ryzen 9 3900X 12-Core Processor
 //	HostCC: gcc (Debian 12.2.0-14+deb12u1) 12.2.0
-//	                 arg      HostCC_O2      HostCC_O1          QBECC         GOABI0      HostCC_O0
-//	-----------------------------------------------------------------------------------------------
-//	            aes.c-24          1.000          0.872          1.875          2.012          2.161
-//	      almabench.c-24          1.000          1.017          1.151          3.316          1.294
-//	    binarytrees.c-24          1.000          1.091          1.203          2.886          1.337
-//	         bisect.c-24          1.000          0.962          1.149          1.261          1.623
-//	          chomp.c-24          1.000          1.053          1.088          1.394          1.430
-//	       fannkuch.c-24          1.000          1.051          1.104          1.125          2.541
-//	            fft.c-24          1.000          0.878          1.260          1.718          0.525
-//	          fftsp.c-24          1.000          0.955          1.064          1.661          1.049
-//	           fftw.c-24          1.000          0.992          1.094          1.186          3.075
-//	            fib.c-24          1.000          2.392          3.377          4.096          4.130
-//	         integr.c-24          1.000          3.506          3.533          3.866          3.994
-//	    knucleotide.c-24          1.000          1.026          1.081          1.514          1.357
-//	          lists.c-24          1.000          1.024          0.990          0.970          1.841
-//	     mandelbrot.c-24          1.000          1.024          1.048          1.060          2.030
-//	          nbody.c-24          1.000          0.854          0.859          2.327          1.820
-//	         nsieve.c-24          1.000          0.794          0.989          1.070          2.002
-//	     nsievebits.c-24          1.000          1.022          1.305          1.336          3.057
-//	         perlin.c-24          1.000          1.136          1.806          5.492          2.785
-//	          qsort.c-24          1.000          0.983          1.286          1.849          1.631
-//	           sha1.c-24          1.000          0.693          0.906          1.121          1.666
-//	           sha3.c-24          1.000          1.065         10.569         10.787          5.401
-//	      siphash24.c-24          1.000          1.359          2.275          2.424          3.769
-//	       spectral.c-24          1.000          2.117          4.534          4.538          3.178
-//	          vmach.c-24          1.000          1.104          1.364          1.530          1.614
-//	-----------------------------------------------------------------------------------------------
-//	             geomean          1.000          1.116          1.523          2.022          2.042
-//
-//	goos: linux
-//	goarch: arm64
-//	pkg: modernc.org/qbecc/lib
-//	cpu: Cortex-A76 (Raspberry Pi 5)
-//	HostCC: gcc (Debian 12.2.0-14+deb12u1) 12.2.0
-//	                 arg      HostCC_O2      HostCC_O1          QBECC      HostCC_O0
-//	--------------------------------------------------------------------------------
-//	             aes.c-4          1.000          0.971          3.739          2.548
-//	       almabench.c-4          1.000          1.028          1.435          1.541
-//	     binarytrees.c-4          1.000          1.133          1.212          1.354
-//	          bisect.c-4          1.000          1.001          1.134          1.359
-//	           chomp.c-4          1.000          1.095          1.567          1.815
-//	        fannkuch.c-4          1.000          0.979          1.623          3.264
-//	             fft.c-4          1.000          0.990          1.049          1.337
-//	           fftsp.c-4          1.000          1.042          1.443          2.647
-//	            fftw.c-4          1.000          1.347          2.331          4.955
-//	             fib.c-4          1.000          1.844          2.833          2.823
-//	          integr.c-4          1.000          1.988          3.464          5.025
-//	     knucleotide.c-4          1.000          1.023          1.227          1.679
-//	           lists.c-4          1.000          1.005          1.344          3.778
-//	      mandelbrot.c-4          1.000          1.156          1.201          2.422
-//	           nbody.c-4          1.000          1.320          1.771          3.875
-//	          nsieve.c-4          1.000          1.020          1.152          2.021
-//	      nsievebits.c-4          1.000          1.011          1.384          2.005
-//	          perlin.c-4          1.000          1.121          3.821          4.519
-//	           qsort.c-4          1.000          0.949          1.529          1.694
-//	            sha1.c-4          1.000          0.663          2.039          1.685
-//	            sha3.c-4          1.000          1.211         10.335          7.470
-//	       siphash24.c-4          1.000          1.307          3.982          7.279
-//	        spectral.c-4          1.000          1.503          2.635          3.521
-//	           vmach.c-4          1.000          0.864          1.811          3.220
-//	--------------------------------------------------------------------------------
-//	             geomean          1.000          1.118          1.944          2.689
+//	ccgo: v4.28.1
+//	                 arg      HostCC_O2      HostCC_O1          QBECC           CCGO         GOABI0      HostCC_O0
+//	--------------------------------------------------------------------------------------------------------------
+//	            aes.c-24          1.000          0.892          1.885          1.134          1.974          2.132
+//	      almabench.c-24          1.000          1.016          1.159          2.590          3.292          1.287
+//	    binarytrees.c-24          1.000          1.100          1.214          2.537          2.902          1.315
+//	         bisect.c-24          1.000          1.047          1.192          1.322          1.306          1.655
+//	          chomp.c-24          1.000          1.048          1.107          1.090          1.383          1.443
+//	       fannkuch.c-24          1.000          1.067          1.130          1.349          1.121          2.620
+//	            fft.c-24          1.000          0.899          1.278          1.338          1.705          0.530
+//	          fftsp.c-24          1.000          0.953          1.061          1.195          1.653          1.045
+//	           fftw.c-24          1.000          0.951          1.057          1.168          1.179          2.966
+//	            fib.c-24          1.000          2.375          3.345          3.407          4.104          4.149
+//	         integr.c-24          1.000          3.535          3.591          4.377          3.920          4.037
+//	    knucleotide.c-24          1.000          1.035          1.077          1.066          1.517          1.364
+//	          lists.c-24          1.000          1.010          1.015          1.005          0.968          2.156
+//	     mandelbrot.c-24          1.000          1.026          1.060          1.293          1.056          2.056
+//	          nbody.c-24          1.000          0.870          0.887          2.046          2.453          1.860
+//	         nsieve.c-24          1.000          0.734          0.968          0.784          1.054          1.811
+//	     nsievebits.c-24          1.000          1.044          1.316          1.247          1.397          3.039
+//	         perlin.c-24          1.000          1.156          1.806          3.382          5.821          2.784
+//	          qsort.c-24          1.000          1.019          1.303          1.464          1.968          1.678
+//	           sha1.c-24          1.000          0.743          0.904          1.031          1.153          1.699
+//	           sha3.c-24          1.000          1.056         10.415          2.348         11.005          5.315
+//	      siphash24.c-24          1.000          1.355          2.309          1.583          2.459          3.766
+//	       spectral.c-24          1.000          2.106          4.427          2.231          4.602          3.071
+//	          vmach.c-24          1.000          1.136          1.385          1.186          1.514          1.546
+//	--------------------------------------------------------------------------------------------------------------
+//	             geomean          1.000          1.126          1.532          1.577          2.045          2.046
 //
 // # Hardening
 //
 //  * There are 1000+ individual C test cases in use.
 //  * Each commit is tested using [CSmith] for 4 hours or 4000 tests, whichever comes first.
-//  * On targets supporting [Valgrind], all produced C binaries are tested via `valgrind --tool=memcheck`.
+//  * On targets supporting [Valgrind], C binaries are tested via `valgrind --tool=memcheck`.
 //
 // # C Standards Support
 //
@@ -99,9 +66,6 @@
 // # Supported C Targets
 //
 //	linux/amd64      Passes all tests
-//	linux/arm64      Two known CSmith failures, see issue #1 and #4
-//
-// [issue #1], [issue #4]
 //
 // # Supported Go ABI0 Targets
 //
@@ -111,6 +75,10 @@
 // [modernc.org/libc]. The generated assembler code is CGo-free and correctly
 // handles Go's movable stacks. Support for linking to other Go packages produced
 // by qbecc is planned, but work on this linker feature has not yet started.
+//
+// # Change Log
+//
+// 2025-10-03: Dropped linux/arm64 support, see [issue #5].
 //
 // # CC Compatible Flags
 //
@@ -360,8 +328,7 @@
 // [QBE]: https://c9x.me/compile/
 // [Valgrind]: https://en.wikipedia.org/wiki/Valgrind
 // [ccgo/v4]: https://pkg.go.dev/modernc.org/ccgo/v4
-// [issue #1]: https://gitlab.com/cznic/qbecc/-/issues/1
-// [issue #4]: https://gitlab.com/cznic/qbecc/-/issues/4
+// [issue #5]: https://gitlab.com/cznic/qbecc/-/issues/5
 // [modernc.org/libc]: https://pkg.go.dev/modernc.org/libc
 package main // import "modernc.org/qbecc"
 
