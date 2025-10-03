@@ -99,9 +99,9 @@
 // # Supported C Targets
 //
 //	linux/amd64      Passes all tests
-//	linux/arm64      One known CSmith failure, see issue #1
+//	linux/arm64      Two known CSmith failures, see issue #1 and #4
 //
-// [issue #1]
+// [issue #1], [issue #4]
 //
 // # Supported Go ABI0 Targets
 //
@@ -361,6 +361,7 @@
 // [Valgrind]: https://en.wikipedia.org/wiki/Valgrind
 // [ccgo/v4]: https://pkg.go.dev/modernc.org/ccgo/v4
 // [issue #1]: https://gitlab.com/cznic/qbecc/-/issues/1
+// [issue #4]: https://gitlab.com/cznic/qbecc/-/issues/4
 // [modernc.org/libc]: https://pkg.go.dev/modernc.org/libc
 package main // import "modernc.org/qbecc"
 

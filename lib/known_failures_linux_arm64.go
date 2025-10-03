@@ -5,7 +5,8 @@
 package qbecc // import "modernc.org/qbecc/lib"
 
 var csmithBlacklist = []string{
-	"15024275419590464623", // https://gitlab.com/cznic/qbecc/-/issues/1
+	"15024275419590464623", // https://gitlab.com/cznic/qbecc/-/issues/1 Waiting for upstream interaction
+	"15682870601789034028", // https://gitlab.com/cznic/qbecc/-/issues/4 TODO investigate
 }
 
 var blacklist = map[string]struct{}{
