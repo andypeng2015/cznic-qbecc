@@ -21,7 +21,7 @@ import (
 func main() {
 	b := bytes.NewBuffer(nil)
 	io.Copy(io.MultiWriter(os.Stdout, b), os.Stdin)
-	m := map[string]map[string]uint64{}
+	m := map[string]map[string]float64{}
 	a := strings.Split(b.String(), "\n")
 	var args []string
 	for _, v := range a {
@@ -34,19 +34,20 @@ func main() {
 		k := strings.SplitN(f[0], "/", 2)
 		bench, arg := k[0], k[1]
 		args = append(args, arg)
-		t, _ := strconv.ParseUint(f[2], 10, 64)
+		t, _ := strconv.ParseFloat(f[2], 4)
 		m2 := m[bench]
 		if m2 == nil {
-			m2 = map[string]uint64{}
+			m2 = map[string]float64{}
 			m[bench] = m2
 		}
 		m2[arg] = t
 	}
-	sums := map[string]uint64{}
+	fmt.Printf("m=%v\n", m)
+	sums := map[string]float64{}
 	var benches []string
 	for bench, m2 := range m {
 		benches = append(benches, bench)
-		var sum uint64
+		var sum float64
 		for _, t := range m2 {
 			sum += t
 		}
@@ -57,30 +58,30 @@ func main() {
 	})
 	slices.Sort(args)
 	args = slices.Compact(args)
-	fmt.Printf("%20s", "arg")
+	fmt.Printf("%25s", "arg")
 	for _, v := range benches {
-		fmt.Printf("%15s", v)
+		fmt.Printf("%12s", v)
 	}
-	hr := strings.Repeat("-", 20+15*(len(benches)))
+	hr := strings.Repeat("-", 25+12*(len(benches)))
 	fmt.Printf("\n%s\n", hr)
 	nums := map[string][]float64{}
 	for _, arg := range args {
-		fmt.Printf("%20s", arg)
-		var t1 uint64
+		fmt.Printf("%25s", arg)
+		var t1 float64
 		for i, bench := range benches {
 			t := m[bench][arg]
 			if i == 0 {
 				t1 = t
 			}
-			k := float64(t) / float64(t1)
+			k := t / t1
 			nums[bench] = append(nums[bench], k)
-			fmt.Printf("%15.3f", k)
+			fmt.Printf("%12.3f", k)
 		}
 		fmt.Println()
 	}
-	fmt.Printf("%s\n%20s", hr, "geomean")
+	fmt.Printf("%s\n%25s", hr, "geomean")
 	for _, bench := range benches {
-		fmt.Printf("%15.3f", geoMean(nums[bench]))
+		fmt.Printf("%12.3f", geoMean(nums[bench]))
 	}
 	fmt.Println()
 }
