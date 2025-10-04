@@ -1,4 +1,4 @@
-// Copyright 2024 The qbecc Authors. All rights reserved.
+// Copyright 2025 The qbecc Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
@@ -26,6 +26,7 @@ import (
 	"modernc.org/ccorpus2"
 	"modernc.org/fileutil"
 	util "modernc.org/fileutil/ccgo"
+	"modernc.org/quickjs"
 )
 
 const (
@@ -1025,7 +1026,6 @@ func benchmarkHostCC(b *testing.B, opt string) {
 	}
 
 	util.InDir(destDir, func() error {
-		return nil //TODO-
 		for _, v := range files {
 			nm := v.Name()
 			if filepath.Ext(nm) != ".c" {
@@ -1088,7 +1088,7 @@ func benchmarkHostCC(b *testing.B, opt string) {
 	}
 
 	qjsBin := "./" + filepath.Join(qdir, "qjs")
-	m, err := filepath.Glob(filepath.Join("testdata/quickjs/*.js"))
+	m, err := filepath.Glob(filepath.Join("testdata", "quickjs", "*.js"))
 	if err != nil {
 		b.Fatal(err)
 	}
@@ -1157,7 +1157,6 @@ func BenchmarkQBECC(b *testing.B) {
 	}
 
 	util.InDir(destDir, func() error {
-		return nil //TODO-
 		for _, v := range files {
 			nm := v.Name()
 			if filepath.Ext(nm) != ".c" {
@@ -1194,7 +1193,7 @@ func BenchmarkQBECC(b *testing.B) {
 				b.Fatal(err)
 			}
 
-			b.Run(fn, func(b *testing.B) {
+			b.Run(fmt.Sprintf("cert:%s", fn), func(b *testing.B) {
 				var args []string
 				if n := benchmarkArgs[fn]; n != 0 {
 					args = append(args, fmt.Sprint(n))
@@ -1257,7 +1256,7 @@ func BenchmarkQBECC(b *testing.B) {
 	}
 
 	qjsBin := "./" + filepath.Join(qdir, "qjs")
-	m, err := filepath.Glob(filepath.Join("testdata/quickjs/*.js"))
+	m, err := filepath.Glob(filepath.Join("testdata", "quickjs", "*.js"))
 	if err != nil {
 		b.Fatal(err)
 	}
@@ -1384,7 +1383,7 @@ func BenchmarkGOABI0(b *testing.B) {
 				return err
 			}
 
-			b.Run(fn, func(b *testing.B) {
+			b.Run(fmt.Sprintf("cert:%s", fn), func(b *testing.B) {
 				var args []string
 				if n := benchmarkArgs[fn]; n != 0 {
 					args = append(args, fmt.Sprint(n))
@@ -1396,6 +1395,91 @@ func BenchmarkGOABI0(b *testing.B) {
 		}
 		return nil
 	})
+
+	installOnce.Do(func() {
+		if err := install(); err != nil {
+			b.Fatal(err)
+		}
+	})
+
+	qdir := filepath.Join(destDir, "quickjs")
+	if _, _, err := fileutil.CopyDir(ccorpus2.FS, qdir, "assets/github.com/bellard/quickjs", nil); err != nil {
+		b.Fatal(err)
+	}
+
+	if err := util.InDir(qdir, func() error {
+		if _, err := shell2(time.Minute,
+			"sed",
+			"-i",
+			"-e", `s/DEFINES+=-DHAVE_CLOSEFROM/# DEFINES+=-DHAVE_CLOSEFROM/`,
+			"Makefile",
+		); err != nil {
+			return fmt.Errorf("FAIL err=%v", err)
+		}
+
+		if _, err := shell2(time.Minute,
+			"sed",
+			"-i",
+			"-e", `s/DIRECT_DISPATCH \+1/DIRECT_DISPATCH 0/`,
+			"-e", `s/#define CONFIG_STACK_CHECK/#define NO_CONFIG_STACK_CHECK/`,
+			"quickjs.c",
+		); err != nil {
+			return fmt.Errorf("FAIL err=%v", err)
+		}
+
+		if _, err := shell2(time.Minute,
+			"sed",
+			"-i",
+			"-e", `s/ret = select(fd_max.*/ret = 0;/`,
+			"quickjs-libc.c",
+		); err != nil {
+			return fmt.Errorf("FAIL err=%v", err)
+		}
+
+		if _, err := shell2(10*time.Minute, "sh", "-c", "QBECCFLAGS=--keep-ssa,--extended-errors make CC=qbecc qjs 2>&1 > /dev/null"); err != nil {
+			return fmt.Errorf("FAIL err=%v", err)
+		}
+
+		if _, err := shell2(10*time.Minute, "qbecc", "--goabi0", "-o", filepath.Join("goabi0", "qjs.go"), "qjs"); err != nil {
+			return fmt.Errorf("FAIL err=%v", err)
+		}
+
+		if _, err := shell2(10*time.Minute, "go", "build", "-o", "qjs-goabi0", "./goabi0"); err != nil {
+			return fmt.Errorf("FAIL/GOAB0 err=%v", err)
+		}
+
+		return nil
+	}); err != nil {
+		b.Fatal(err)
+	}
+
+	qjsBin := "./" + filepath.Join(qdir, "qjs-goabi0")
+	m, err := filepath.Glob(filepath.Join("testdata", "quickjs", "*.js"))
+	if err != nil {
+		b.Fatal(err)
+	}
+
+	for _, v := range m {
+		base := filepath.Base(v)
+		b.Run(fmt.Sprintf("qjs:%s", base), func(b *testing.B) {
+			buf, err := os.ReadFile(v)
+			if err != nil {
+				b.Fatal(err)
+			}
+
+			buf = bytes.Replace(buf, []byte("$N"), []byte(fmt.Sprint(b.N)), 1)
+			ofn := filepath.Join(qdir, base)
+			if err := os.WriteFile(ofn, buf, 0660); err != nil {
+				b.Fatal(err)
+			}
+
+			cmd := exec.Command(qjsBin, "--std", ofn)
+			b.ResetTimer()
+			if out, err := cmd.CombinedOutput(); err != nil {
+				b.Fatalf("err=%v out=%s", err, out)
+			}
+		})
+	}
 }
 
 func BenchmarkCCGO(b *testing.B) {
@@ -1475,7 +1559,7 @@ func BenchmarkCCGO(b *testing.B) {
 				return err
 			}
 
-			b.Run(fn, func(b *testing.B) {
+			b.Run(fmt.Sprintf("cert:%s", fn), func(b *testing.B) {
 				var args []string
 				if n := benchmarkArgs[fn]; n != 0 {
 					args = append(args, fmt.Sprint(n))
@@ -1487,4 +1571,38 @@ func BenchmarkCCGO(b *testing.B) {
 		}
 		return nil
 	})
+
+	m, err := filepath.Glob(filepath.Join("testdata", "quickjs", "*.js"))
+	if err != nil {
+		b.Fatal(err)
+	}
+
+	for _, v := range m {
+		base := filepath.Base(v)
+		b.Run(fmt.Sprintf("qjs:%s", base), func(b *testing.B) {
+			buf, err := os.ReadFile(v)
+			if err != nil {
+				b.Fatal(err)
+			}
+
+			buf = bytes.Replace(buf, []byte("$N"), []byte(fmt.Sprint(b.N)), 1)
+			vm, err := quickjs.NewVM()
+			if err != nil {
+				b.Fatal(err)
+			}
+
+			defer vm.Close()
+
+			if err := vm.StdAddHelpers(); err != nil {
+				b.Fatal(err)
+			}
+
+			js := string(buf)
+			b.ResetTimer()
+			if _, err := vm.Eval(js, quickjs.EvalGlobal); err != nil {
+				b.Fatal(err)
+			}
+			b.StopTimer()
+		})
+	}
 }

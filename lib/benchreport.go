@@ -1,4 +1,4 @@
-// Copyright 2024 The qbecc Authors. All rights reserved.
+// Copyright 2025 The qbecc Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
@@ -31,7 +31,15 @@ func main() {
 
 		v = v[len("Benchmark"):]
 		f := strings.Fields(v)
+		if len(f) < 3 {
+			continue
+		}
+
 		k := strings.SplitN(f[0], "/", 2)
+		if len(k) != 2 {
+			continue
+		}
+
 		bench, arg := k[0], k[1]
 		args = append(args, arg)
 		t, _ := strconv.ParseFloat(f[2], 4)
@@ -42,7 +50,6 @@ func main() {
 		}
 		m2[arg] = t
 	}
-	fmt.Printf("m=%v\n", m)
 	sums := map[string]float64{}
 	var benches []string
 	for bench, m2 := range m {
@@ -58,15 +65,15 @@ func main() {
 	})
 	slices.Sort(args)
 	args = slices.Compact(args)
-	fmt.Printf("%25s", "arg")
+	fmt.Printf("%35s", "arg")
 	for _, v := range benches {
 		fmt.Printf("%12s", v)
 	}
-	hr := strings.Repeat("-", 25+12*(len(benches)))
+	hr := strings.Repeat("-", 35+12*(len(benches)))
 	fmt.Printf("\n%s\n", hr)
 	nums := map[string][]float64{}
 	for _, arg := range args {
-		fmt.Printf("%25s", arg)
+		fmt.Printf("%35s", arg)
 		var t1 float64
 		for i, bench := range benches {
 			t := m[bench][arg]
@@ -79,7 +86,7 @@ func main() {
 		}
 		fmt.Println()
 	}
-	fmt.Printf("%s\n%25s", hr, "geomean")
+	fmt.Printf("%s\n%35s", hr, "geomean")
 	for _, bench := range benches {
 		fmt.Printf("%12.3f", geoMean(nums[bench]))
 	}
