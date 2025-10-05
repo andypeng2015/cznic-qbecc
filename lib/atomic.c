@@ -46,6 +46,19 @@ store(Uint32, uint32_t)
 store(Uint64, uint64_t)
 store(Uint8,  uint8_t)
 
+#define store_n(N, T) static void __atomic_store_n ## N (T *ptr, T val, int memorder) { \
+	__atomic_store_n(ptr, val, memorder); \
+}
+
+store_n(Int16,  int16_t)
+store_n(Int32,  int32_t)
+store_n(Int64,  int64_t)
+store_n(Int8,   int8_t)
+store_n(Uint16, uint16_t)
+store_n(Uint32, uint32_t)
+store_n(Uint64, uint64_t)
+store_n(Uint8,  uint8_t)
+
 #define fetch_op(op, N, T) static T __atomic_fetch_ ## op ## N (T *ptr, T val, int memorder) { \
 	return __atomic_fetch_ ## op(ptr, val, memorder); \
 }

@@ -396,7 +396,7 @@ void __atomic_storeUint8(unsigned char*, unsigned char*, int);
 void __atomic_storeUint16(unsigned short*, unsigned short*, int);
 void __atomic_storeUint32(unsigned int*, unsigned int*, int);
 void __atomic_storeUint64(unsigned long*, unsigned long*, int);
-#define __atomic_store(p, v, m) _Generic((p), \
+#define __atomic_store(pdest, psrc, mode) _Generic((pdest), \
 	signed char*:    __atomic_storeInt8, \
 	signed short*:   __atomic_storeInt16, \
 	signed int*:     __atomic_storeInt32, \
@@ -406,34 +406,29 @@ void __atomic_storeUint64(unsigned long*, unsigned long*, int);
 	unsigned int*:   __atomic_storeUint32, \
 	unsigned long*:  __atomic_storeUint64, \
 	void**:          __atomic_storeUint64 \
-)(p, v, m)
+)(pdest, psrc, mode)
 #endif
 
 #ifndef __atomic_store_n
-void __atomic_storeInt8(signed char*, signed char*, int);
-void __atomic_storeInt16(signed short*, signed short*, int);
-void __atomic_storeInt32(signed int*, signed int*, int);
-void __atomic_storeInt64(signed long*, signed long*, int);
-void __atomic_storeUint8(unsigned char*, unsigned char*, int);
-void __atomic_storeUint16(unsigned short*, unsigned short*, int);
-void __atomic_storeUint32(unsigned int*, unsigned int*, int);
-void __atomic_storeUint64(unsigned long*, unsigned long*, int);
-#define __atomic_store_n(p, v, m) \
-	{ \
-	auto w = v; \
-	auto pv = &w; \
-	_Generic((p), \
-		signed char*:    __atomic_storeInt8, \
-		signed short*:   __atomic_storeInt16, \
-		signed int*:     __atomic_storeInt32, \
-		signed long*:    __atomic_storeInt64, \
-		unsigned char*:  __atomic_storeUint8, \
-		unsigned short*: __atomic_storeUint16, \
-		unsigned int*:   __atomic_storeUint32, \
-		unsigned long*:  __atomic_storeUint64, \
-		void**:          __atomic_storeUint64 \
-	)(p, pv, m); \
-	}
+void __atomic_store_nInt8(signed char*, signed char, int);
+void __atomic_store_nInt16(signed short*, signed short, int);
+void __atomic_store_nInt32(signed int*, signed int, int);
+void __atomic_store_nInt64(signed long*, signed long, int);
+void __atomic_store_nUint8(unsigned char*, unsigned char, int);
+void __atomic_store_nUint16(unsigned short*, unsigned short, int);
+void __atomic_store_nUint32(unsigned int*, unsigned int, int);
+void __atomic_store_nUint64(unsigned long*, unsigned long, int);
+#define __atomic_store_n(pdest, val, mode) _Generic((pdest), \
+		signed char*:    __atomic_store_nInt8, \
+		signed short*:   __atomic_store_nInt16, \
+		signed int*:     __atomic_store_nInt32, \
+		signed long*:    __atomic_store_nInt64, \
+		unsigned char*:  __atomic_store_nUint8, \
+		unsigned short*: __atomic_store_nUint16, \
+		unsigned int*:   __atomic_store_nUint32, \
+		unsigned long*:  __atomic_store_nUint64, \
+		void**:          __atomic_store_nUint64 \
+)(pdest, val, mode)
 #endif
 
 #ifndef __atomic_compare_exchange
@@ -482,14 +477,14 @@ _Bool __builtin_add_overflowInt64(long long int, long long int, long long int*);
 _Bool __builtin_add_overflowUint64(long long unsigned, long long unsigned, long long unsigned*);
 #if defined(_WIN32) // long int is 32 bits
 #define __builtin_add_overflow(a, b, p) _Generic((p), \
-	long long int*:        __builtin_add_overflowInt64, \
+	long long signed*:     __builtin_add_overflowInt64, \
 	long long unsigned*:   __builtin_add_overflowUint64 \
 )(a, b, p)
 #else // long int is 64 bits
 #define __builtin_add_overflow(a, b, p) _Generic((p), \
-	long int*:             __builtin_add_overflowInt64, \
-	long long int*:        __builtin_add_overflowInt64, \
+	long long signed*:     __builtin_add_overflowInt64, \
 	long long unsigned*:   __builtin_add_overflowUint64, \
+	long signed*:          __builtin_add_overflowInt64, \
 	long unsigned*:        __builtin_add_overflowUint64 \
 )(a, b, p)
 #endif
@@ -500,14 +495,14 @@ _Bool __builtin_sub_overflowInt64(long long int, long long int, long long int*);
 _Bool __builtin_sub_overflowUint64(long long unsigned, long long unsigned, long long unsigned*);
 #if defined(_WIN32) // long int is 32 bits
 #define __builtin_sub_overflow(a, b, p) _Generic((p), \
-	long long int*:        __builtin_sub_overflowInt64, \
+	long long signed*:     __builtin_sub_overflowInt64, \
 	long long unsigned*:   __builtin_sub_overflowUint64 \
 )(a, b, p)
 #else // long int is 64 bits
 #define __builtin_sub_overflow(a, b, p) _Generic((p), \
-	long int*:             __builtin_sub_overflowInt64, \
-	long long int*:        __builtin_sub_overflowInt64, \
+	long long signed*:     __builtin_sub_overflowInt64, \
 	long long unsigned*:   __builtin_sub_overflowUint64, \
+	long signed*:          __builtin_sub_overflowInt64, \
 	long unsigned*:        __builtin_sub_overflowUint64 \
 )(a, b, p)
 #endif
@@ -518,14 +513,14 @@ _Bool __builtin_mul_overflowInt64(long long int, long long int, long long int*);
 _Bool __builtin_mul_overflowUint64(long long unsigned, long long unsigned, long long unsigned*);
 #if defined(_WIN32) // long int is 32 bits
 #define __builtin_mul_overflow(a, b, p) _Generic((p), \
-	long long int*:        __builtin_mul_overflowInt64, \
+	long long signed*:     __builtin_mul_overflowInt64, \
 	long long unsigned*:   __builtin_mul_overflowUint64 \
 )(a, b, p)
 #else // long int is 64 bits
 #define __builtin_mul_overflow(a, b, p) _Generic((p), \
-	long int*:             __builtin_mul_overflowInt64, \
-	long long int*:        __builtin_mul_overflowInt64, \
+	long long signed*:     __builtin_mul_overflowInt64, \
 	long long unsigned*:   __builtin_mul_overflowUint64, \
+	long signed*:          __builtin_mul_overflowInt64, \
 	long unsigned*:        __builtin_mul_overflowUint64 \
 )(a, b, p)
 #endif

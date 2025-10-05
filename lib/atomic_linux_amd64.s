@@ -534,9 +534,183 @@ __atomic_storeUint8:
 	.cfi_endproc
 .LFE24:
 	.size	__atomic_storeUint8, .-__atomic_storeUint8
+	.type	__atomic_store_nInt16, @function
+__atomic_store_nInt16:
+.LFB25:
+	.cfi_startproc
+	pushq	%rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
+	movq	%rsp, %rbp
+	.cfi_def_cfa_register 6
+	movq	%rdi, -8(%rbp)
+	movl	%esi, %eax
+	movl	%edx, -16(%rbp)
+	movw	%ax, -12(%rbp)
+	movzwl	-12(%rbp), %eax
+	movzwl	%ax, %edx
+	movq	-8(%rbp), %rax
+	xchgw	(%rax), %dx
+	popq	%rbp
+	.cfi_def_cfa 7, 8
+	ret
+	.cfi_endproc
+.LFE25:
+	.size	__atomic_store_nInt16, .-__atomic_store_nInt16
+	.type	__atomic_store_nInt32, @function
+__atomic_store_nInt32:
+.LFB26:
+	.cfi_startproc
+	pushq	%rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
+	movq	%rsp, %rbp
+	.cfi_def_cfa_register 6
+	movq	%rdi, -8(%rbp)
+	movl	%esi, -12(%rbp)
+	movl	%edx, -16(%rbp)
+	movl	-12(%rbp), %edx
+	movq	-8(%rbp), %rax
+	xchgl	(%rax), %edx
+	popq	%rbp
+	.cfi_def_cfa 7, 8
+	ret
+	.cfi_endproc
+.LFE26:
+	.size	__atomic_store_nInt32, .-__atomic_store_nInt32
+	.type	__atomic_store_nInt64, @function
+__atomic_store_nInt64:
+.LFB27:
+	.cfi_startproc
+	pushq	%rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
+	movq	%rsp, %rbp
+	.cfi_def_cfa_register 6
+	movq	%rdi, -8(%rbp)
+	movq	%rsi, -16(%rbp)
+	movl	%edx, -20(%rbp)
+	movq	-16(%rbp), %rdx
+	movq	-8(%rbp), %rax
+	xchgq	(%rax), %rdx
+	popq	%rbp
+	.cfi_def_cfa 7, 8
+	ret
+	.cfi_endproc
+.LFE27:
+	.size	__atomic_store_nInt64, .-__atomic_store_nInt64
+	.type	__atomic_store_nInt8, @function
+__atomic_store_nInt8:
+.LFB28:
+	.cfi_startproc
+	pushq	%rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
+	movq	%rsp, %rbp
+	.cfi_def_cfa_register 6
+	movq	%rdi, -8(%rbp)
+	movl	%esi, %eax
+	movl	%edx, -16(%rbp)
+	movb	%al, -12(%rbp)
+	movzbl	-12(%rbp), %eax
+	movzbl	%al, %edx
+	movq	-8(%rbp), %rax
+	xchgb	(%rax), %dl
+	popq	%rbp
+	.cfi_def_cfa 7, 8
+	ret
+	.cfi_endproc
+.LFE28:
+	.size	__atomic_store_nInt8, .-__atomic_store_nInt8
+	.type	__atomic_store_nUint16, @function
+__atomic_store_nUint16:
+.LFB29:
+	.cfi_startproc
+	pushq	%rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
+	movq	%rsp, %rbp
+	.cfi_def_cfa_register 6
+	movq	%rdi, -8(%rbp)
+	movl	%esi, %eax
+	movl	%edx, -16(%rbp)
+	movw	%ax, -12(%rbp)
+	movzwl	-12(%rbp), %edx
+	movq	-8(%rbp), %rax
+	xchgw	(%rax), %dx
+	popq	%rbp
+	.cfi_def_cfa 7, 8
+	ret
+	.cfi_endproc
+.LFE29:
+	.size	__atomic_store_nUint16, .-__atomic_store_nUint16
+	.type	__atomic_store_nUint32, @function
+__atomic_store_nUint32:
+.LFB30:
+	.cfi_startproc
+	pushq	%rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
+	movq	%rsp, %rbp
+	.cfi_def_cfa_register 6
+	movq	%rdi, -8(%rbp)
+	movl	%esi, -12(%rbp)
+	movl	%edx, -16(%rbp)
+	movq	-8(%rbp), %rax
+	movl	-12(%rbp), %edx
+	xchgl	(%rax), %edx
+	popq	%rbp
+	.cfi_def_cfa 7, 8
+	ret
+	.cfi_endproc
+.LFE30:
+	.size	__atomic_store_nUint32, .-__atomic_store_nUint32
+	.type	__atomic_store_nUint64, @function
+__atomic_store_nUint64:
+.LFB31:
+	.cfi_startproc
+	pushq	%rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
+	movq	%rsp, %rbp
+	.cfi_def_cfa_register 6
+	movq	%rdi, -8(%rbp)
+	movq	%rsi, -16(%rbp)
+	movl	%edx, -20(%rbp)
+	movq	-8(%rbp), %rax
+	movq	-16(%rbp), %rdx
+	xchgq	(%rax), %rdx
+	popq	%rbp
+	.cfi_def_cfa 7, 8
+	ret
+	.cfi_endproc
+.LFE31:
+	.size	__atomic_store_nUint64, .-__atomic_store_nUint64
+	.type	__atomic_store_nUint8, @function
+__atomic_store_nUint8:
+.LFB32:
+	.cfi_startproc
+	pushq	%rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
+	movq	%rsp, %rbp
+	.cfi_def_cfa_register 6
+	movq	%rdi, -8(%rbp)
+	movl	%esi, %eax
+	movl	%edx, -16(%rbp)
+	movb	%al, -12(%rbp)
+	movzbl	-12(%rbp), %edx
+	movq	-8(%rbp), %rax
+	xchgb	(%rax), %dl
+	popq	%rbp
+	.cfi_def_cfa 7, 8
+	ret
+	.cfi_endproc
+.LFE32:
+	.size	__atomic_store_nUint8, .-__atomic_store_nUint8
 	.type	__atomic_fetch_addUint16, @function
 __atomic_fetch_addUint16:
-.LFB25:
+.LFB33:
 	.cfi_startproc
 	pushq	%rbp
 	.cfi_def_cfa_offset 16
@@ -555,11 +729,11 @@ __atomic_fetch_addUint16:
 	.cfi_def_cfa 7, 8
 	ret
 	.cfi_endproc
-.LFE25:
+.LFE33:
 	.size	__atomic_fetch_addUint16, .-__atomic_fetch_addUint16
 	.type	__atomic_fetch_addUint32, @function
 __atomic_fetch_addUint32:
-.LFB26:
+.LFB34:
 	.cfi_startproc
 	pushq	%rbp
 	.cfi_def_cfa_offset 16
@@ -577,11 +751,11 @@ __atomic_fetch_addUint32:
 	.cfi_def_cfa 7, 8
 	ret
 	.cfi_endproc
-.LFE26:
+.LFE34:
 	.size	__atomic_fetch_addUint32, .-__atomic_fetch_addUint32
 	.type	__atomic_fetch_addUint64, @function
 __atomic_fetch_addUint64:
-.LFB27:
+.LFB35:
 	.cfi_startproc
 	pushq	%rbp
 	.cfi_def_cfa_offset 16
@@ -599,11 +773,11 @@ __atomic_fetch_addUint64:
 	.cfi_def_cfa 7, 8
 	ret
 	.cfi_endproc
-.LFE27:
+.LFE35:
 	.size	__atomic_fetch_addUint64, .-__atomic_fetch_addUint64
 	.type	__atomic_fetch_addUint8, @function
 __atomic_fetch_addUint8:
-.LFB28:
+.LFB36:
 	.cfi_startproc
 	pushq	%rbp
 	.cfi_def_cfa_offset 16
@@ -622,11 +796,11 @@ __atomic_fetch_addUint8:
 	.cfi_def_cfa 7, 8
 	ret
 	.cfi_endproc
-.LFE28:
+.LFE36:
 	.size	__atomic_fetch_addUint8, .-__atomic_fetch_addUint8
 	.type	__atomic_fetch_andUint16, @function
 __atomic_fetch_andUint16:
-.LFB29:
+.LFB37:
 	.cfi_startproc
 	pushq	%rbp
 	.cfi_def_cfa_offset 16
@@ -640,24 +814,24 @@ __atomic_fetch_andUint16:
 	movzwl	-12(%rbp), %esi
 	movq	-8(%rbp), %rdx
 	movzwl	(%rdx), %eax
-.L44:
+.L52:
 	movl	%eax, %edi
 	movl	%eax, %ecx
 	andl	%esi, %ecx
 	lock cmpxchgw	%cx, (%rdx)
 	sete	%cl
 	testb	%cl, %cl
-	je	.L44
+	je	.L52
 	movl	%edi, %eax
 	popq	%rbp
 	.cfi_def_cfa 7, 8
 	ret
 	.cfi_endproc
-.LFE29:
+.LFE37:
 	.size	__atomic_fetch_andUint16, .-__atomic_fetch_andUint16
 	.type	__atomic_fetch_andUint32, @function
 __atomic_fetch_andUint32:
-.LFB30:
+.LFB38:
 	.cfi_startproc
 	pushq	%rbp
 	.cfi_def_cfa_offset 16
@@ -669,24 +843,24 @@ __atomic_fetch_andUint32:
 	movl	%edx, -16(%rbp)
 	movq	-8(%rbp), %rdx
 	movl	(%rdx), %eax
-.L47:
+.L55:
 	movl	%eax, %esi
 	movl	%eax, %ecx
 	andl	-12(%rbp), %ecx
 	lock cmpxchgl	%ecx, (%rdx)
 	sete	%cl
 	testb	%cl, %cl
-	je	.L47
+	je	.L55
 	movl	%esi, %eax
 	popq	%rbp
 	.cfi_def_cfa 7, 8
 	ret
 	.cfi_endproc
-.LFE30:
+.LFE38:
 	.size	__atomic_fetch_andUint32, .-__atomic_fetch_andUint32
 	.type	__atomic_fetch_andUint64, @function
 __atomic_fetch_andUint64:
-.LFB31:
+.LFB39:
 	.cfi_startproc
 	pushq	%rbp
 	.cfi_def_cfa_offset 16
@@ -698,24 +872,24 @@ __atomic_fetch_andUint64:
 	movl	%edx, -20(%rbp)
 	movq	-8(%rbp), %rdx
 	movq	(%rdx), %rax
-.L50:
+.L58:
 	movq	%rax, %rsi
 	movq	%rax, %rcx
 	andq	-16(%rbp), %rcx
 	lock cmpxchgq	%rcx, (%rdx)
 	sete	%cl
 	testb	%cl, %cl
-	je	.L50
+	je	.L58
 	movq	%rsi, %rax
 	popq	%rbp
 	.cfi_def_cfa 7, 8
 	ret
 	.cfi_endproc
-.LFE31:
+.LFE39:
 	.size	__atomic_fetch_andUint64, .-__atomic_fetch_andUint64
 	.type	__atomic_fetch_andUint8, @function
 __atomic_fetch_andUint8:
-.LFB32:
+.LFB40:
 	.cfi_startproc
 	pushq	%rbp
 	.cfi_def_cfa_offset 16
@@ -729,24 +903,24 @@ __atomic_fetch_andUint8:
 	movzbl	-12(%rbp), %esi
 	movq	-8(%rbp), %rdx
 	movzbl	(%rdx), %eax
-.L53:
+.L61:
 	movl	%eax, %edi
 	movl	%eax, %ecx
 	andl	%esi, %ecx
 	lock cmpxchgb	%cl, (%rdx)
 	sete	%cl
 	testb	%cl, %cl
-	je	.L53
+	je	.L61
 	movl	%edi, %eax
 	popq	%rbp
 	.cfi_def_cfa 7, 8
 	ret
 	.cfi_endproc
-.LFE32:
+.LFE40:
 	.size	__atomic_fetch_andUint8, .-__atomic_fetch_andUint8
 	.type	__atomic_fetch_orUint16, @function
 __atomic_fetch_orUint16:
-.LFB33:
+.LFB41:
 	.cfi_startproc
 	pushq	%rbp
 	.cfi_def_cfa_offset 16
@@ -760,24 +934,24 @@ __atomic_fetch_orUint16:
 	movzwl	-12(%rbp), %esi
 	movq	-8(%rbp), %rdx
 	movzwl	(%rdx), %eax
-.L56:
+.L64:
 	movl	%eax, %edi
 	movl	%eax, %ecx
 	orl	%esi, %ecx
 	lock cmpxchgw	%cx, (%rdx)
 	sete	%cl
 	testb	%cl, %cl
-	je	.L56
+	je	.L64
 	movl	%edi, %eax
 	popq	%rbp
 	.cfi_def_cfa 7, 8
 	ret
 	.cfi_endproc
-.LFE33:
+.LFE41:
 	.size	__atomic_fetch_orUint16, .-__atomic_fetch_orUint16
 	.type	__atomic_fetch_orUint32, @function
 __atomic_fetch_orUint32:
-.LFB34:
+.LFB42:
 	.cfi_startproc
 	pushq	%rbp
 	.cfi_def_cfa_offset 16
@@ -789,24 +963,24 @@ __atomic_fetch_orUint32:
 	movl	%edx, -16(%rbp)
 	movq	-8(%rbp), %rdx
 	movl	(%rdx), %eax
-.L59:
+.L67:
 	movl	%eax, %esi
 	movl	%eax, %ecx
 	orl	-12(%rbp), %ecx
 	lock cmpxchgl	%ecx, (%rdx)
 	sete	%cl
 	testb	%cl, %cl
-	je	.L59
+	je	.L67
 	movl	%esi, %eax
 	popq	%rbp
 	.cfi_def_cfa 7, 8
 	ret
 	.cfi_endproc
-.LFE34:
+.LFE42:
 	.size	__atomic_fetch_orUint32, .-__atomic_fetch_orUint32
 	.type	__atomic_fetch_orUint64, @function
 __atomic_fetch_orUint64:
-.LFB35:
+.LFB43:
 	.cfi_startproc
 	pushq	%rbp
 	.cfi_def_cfa_offset 16
@@ -818,24 +992,24 @@ __atomic_fetch_orUint64:
 	movl	%edx, -20(%rbp)
 	movq	-8(%rbp), %rdx
 	movq	(%rdx), %rax
-.L62:
+.L70:
 	movq	%rax, %rsi
 	movq	%rax, %rcx
 	orq	-16(%rbp), %rcx
 	lock cmpxchgq	%rcx, (%rdx)
 	sete	%cl
 	testb	%cl, %cl
-	je	.L62
+	je	.L70
 	movq	%rsi, %rax
 	popq	%rbp
 	.cfi_def_cfa 7, 8
 	ret
 	.cfi_endproc
-.LFE35:
+.LFE43:
 	.size	__atomic_fetch_orUint64, .-__atomic_fetch_orUint64
 	.type	__atomic_fetch_orUint8, @function
 __atomic_fetch_orUint8:
-.LFB36:
+.LFB44:
 	.cfi_startproc
 	pushq	%rbp
 	.cfi_def_cfa_offset 16
@@ -849,24 +1023,24 @@ __atomic_fetch_orUint8:
 	movzbl	-12(%rbp), %esi
 	movq	-8(%rbp), %rdx
 	movzbl	(%rdx), %eax
-.L65:
+.L73:
 	movl	%eax, %edi
 	movl	%eax, %ecx
 	orl	%esi, %ecx
 	lock cmpxchgb	%cl, (%rdx)
 	sete	%cl
 	testb	%cl, %cl
-	je	.L65
+	je	.L73
 	movl	%edi, %eax
 	popq	%rbp
 	.cfi_def_cfa 7, 8
 	ret
 	.cfi_endproc
-.LFE36:
+.LFE44:
 	.size	__atomic_fetch_orUint8, .-__atomic_fetch_orUint8
 	.type	__atomic_fetch_subUint16, @function
 __atomic_fetch_subUint16:
-.LFB37:
+.LFB45:
 	.cfi_startproc
 	pushq	%rbp
 	.cfi_def_cfa_offset 16
@@ -886,11 +1060,11 @@ __atomic_fetch_subUint16:
 	.cfi_def_cfa 7, 8
 	ret
 	.cfi_endproc
-.LFE37:
+.LFE45:
 	.size	__atomic_fetch_subUint16, .-__atomic_fetch_subUint16
 	.type	__atomic_fetch_subUint32, @function
 __atomic_fetch_subUint32:
-.LFB38:
+.LFB46:
 	.cfi_startproc
 	pushq	%rbp
 	.cfi_def_cfa_offset 16
@@ -909,11 +1083,11 @@ __atomic_fetch_subUint32:
 	.cfi_def_cfa 7, 8
 	ret
 	.cfi_endproc
-.LFE38:
+.LFE46:
 	.size	__atomic_fetch_subUint32, .-__atomic_fetch_subUint32
 	.type	__atomic_fetch_subUint64, @function
 __atomic_fetch_subUint64:
-.LFB39:
+.LFB47:
 	.cfi_startproc
 	pushq	%rbp
 	.cfi_def_cfa_offset 16
@@ -932,11 +1106,11 @@ __atomic_fetch_subUint64:
 	.cfi_def_cfa 7, 8
 	ret
 	.cfi_endproc
-.LFE39:
+.LFE47:
 	.size	__atomic_fetch_subUint64, .-__atomic_fetch_subUint64
 	.type	__atomic_fetch_subUint8, @function
 __atomic_fetch_subUint8:
-.LFB40:
+.LFB48:
 	.cfi_startproc
 	pushq	%rbp
 	.cfi_def_cfa_offset 16
@@ -956,11 +1130,11 @@ __atomic_fetch_subUint8:
 	.cfi_def_cfa 7, 8
 	ret
 	.cfi_endproc
-.LFE40:
+.LFE48:
 	.size	__atomic_fetch_subUint8, .-__atomic_fetch_subUint8
 	.type	__atomic_fetch_xorUint16, @function
 __atomic_fetch_xorUint16:
-.LFB41:
+.LFB49:
 	.cfi_startproc
 	pushq	%rbp
 	.cfi_def_cfa_offset 16
@@ -974,24 +1148,24 @@ __atomic_fetch_xorUint16:
 	movzwl	-12(%rbp), %esi
 	movq	-8(%rbp), %rdx
 	movzwl	(%rdx), %eax
-.L76:
+.L84:
 	movl	%eax, %edi
 	movl	%eax, %ecx
 	xorl	%esi, %ecx
 	lock cmpxchgw	%cx, (%rdx)
 	sete	%cl
 	testb	%cl, %cl
-	je	.L76
+	je	.L84
 	movl	%edi, %eax
 	popq	%rbp
 	.cfi_def_cfa 7, 8
 	ret
 	.cfi_endproc
-.LFE41:
+.LFE49:
 	.size	__atomic_fetch_xorUint16, .-__atomic_fetch_xorUint16
 	.type	__atomic_fetch_xorUint32, @function
 __atomic_fetch_xorUint32:
-.LFB42:
+.LFB50:
 	.cfi_startproc
 	pushq	%rbp
 	.cfi_def_cfa_offset 16
@@ -1003,24 +1177,24 @@ __atomic_fetch_xorUint32:
 	movl	%edx, -16(%rbp)
 	movq	-8(%rbp), %rdx
 	movl	(%rdx), %eax
-.L79:
+.L87:
 	movl	%eax, %esi
 	movl	%eax, %ecx
 	xorl	-12(%rbp), %ecx
 	lock cmpxchgl	%ecx, (%rdx)
 	sete	%cl
 	testb	%cl, %cl
-	je	.L79
+	je	.L87
 	movl	%esi, %eax
 	popq	%rbp
 	.cfi_def_cfa 7, 8
 	ret
 	.cfi_endproc
-.LFE42:
+.LFE50:
 	.size	__atomic_fetch_xorUint32, .-__atomic_fetch_xorUint32
 	.type	__atomic_fetch_xorUint64, @function
 __atomic_fetch_xorUint64:
-.LFB43:
+.LFB51:
 	.cfi_startproc
 	pushq	%rbp
 	.cfi_def_cfa_offset 16
@@ -1032,24 +1206,24 @@ __atomic_fetch_xorUint64:
 	movl	%edx, -20(%rbp)
 	movq	-8(%rbp), %rdx
 	movq	(%rdx), %rax
-.L82:
+.L90:
 	movq	%rax, %rsi
 	movq	%rax, %rcx
 	xorq	-16(%rbp), %rcx
 	lock cmpxchgq	%rcx, (%rdx)
 	sete	%cl
 	testb	%cl, %cl
-	je	.L82
+	je	.L90
 	movq	%rsi, %rax
 	popq	%rbp
 	.cfi_def_cfa 7, 8
 	ret
 	.cfi_endproc
-.LFE43:
+.LFE51:
 	.size	__atomic_fetch_xorUint64, .-__atomic_fetch_xorUint64
 	.type	__atomic_fetch_xorUint8, @function
 __atomic_fetch_xorUint8:
-.LFB44:
+.LFB52:
 	.cfi_startproc
 	pushq	%rbp
 	.cfi_def_cfa_offset 16
@@ -1063,24 +1237,24 @@ __atomic_fetch_xorUint8:
 	movzbl	-12(%rbp), %esi
 	movq	-8(%rbp), %rdx
 	movzbl	(%rdx), %eax
-.L85:
+.L93:
 	movl	%eax, %edi
 	movl	%eax, %ecx
 	xorl	%esi, %ecx
 	lock cmpxchgb	%cl, (%rdx)
 	sete	%cl
 	testb	%cl, %cl
-	je	.L85
+	je	.L93
 	movl	%edi, %eax
 	popq	%rbp
 	.cfi_def_cfa 7, 8
 	ret
 	.cfi_endproc
-.LFE44:
+.LFE52:
 	.size	__atomic_fetch_xorUint8, .-__atomic_fetch_xorUint8
 	.type	__atomic_exchangeUint16, @function
 __atomic_exchangeUint16:
-.LFB45:
+.LFB53:
 	.cfi_startproc
 	pushq	%rbp
 	.cfi_def_cfa_offset 16
@@ -1102,11 +1276,11 @@ __atomic_exchangeUint16:
 	.cfi_def_cfa 7, 8
 	ret
 	.cfi_endproc
-.LFE45:
+.LFE53:
 	.size	__atomic_exchangeUint16, .-__atomic_exchangeUint16
 	.type	__atomic_exchangeUint32, @function
 __atomic_exchangeUint32:
-.LFB46:
+.LFB54:
 	.cfi_startproc
 	pushq	%rbp
 	.cfi_def_cfa_offset 16
@@ -1127,11 +1301,11 @@ __atomic_exchangeUint32:
 	.cfi_def_cfa 7, 8
 	ret
 	.cfi_endproc
-.LFE46:
+.LFE54:
 	.size	__atomic_exchangeUint32, .-__atomic_exchangeUint32
 	.type	__atomic_exchangeUint64, @function
 __atomic_exchangeUint64:
-.LFB47:
+.LFB55:
 	.cfi_startproc
 	pushq	%rbp
 	.cfi_def_cfa_offset 16
@@ -1152,11 +1326,11 @@ __atomic_exchangeUint64:
 	.cfi_def_cfa 7, 8
 	ret
 	.cfi_endproc
-.LFE47:
+.LFE55:
 	.size	__atomic_exchangeUint64, .-__atomic_exchangeUint64
 	.type	__atomic_exchangeUint8, @function
 __atomic_exchangeUint8:
-.LFB48:
+.LFB56:
 	.cfi_startproc
 	pushq	%rbp
 	.cfi_def_cfa_offset 16
@@ -1178,11 +1352,11 @@ __atomic_exchangeUint8:
 	.cfi_def_cfa 7, 8
 	ret
 	.cfi_endproc
-.LFE48:
+.LFE56:
 	.size	__atomic_exchangeUint8, .-__atomic_exchangeUint8
 	.type	__atomic_compare_exchangeUint16, @function
 __atomic_compare_exchangeUint16:
-.LFB49:
+.LFB57:
 	.cfi_startproc
 	pushq	%rbp
 	.cfi_def_cfa_offset 16
@@ -1206,19 +1380,19 @@ __atomic_compare_exchangeUint16:
 	movl	%eax, %ecx
 	sete	%al
 	testb	%al, %al
-	jne	.L93
+	jne	.L101
 	movq	-16(%rbp), %rdx
 	movw	%cx, (%rdx)
-.L93:
+.L101:
 	popq	%rbp
 	.cfi_def_cfa 7, 8
 	ret
 	.cfi_endproc
-.LFE49:
+.LFE57:
 	.size	__atomic_compare_exchangeUint16, .-__atomic_compare_exchangeUint16
 	.type	__atomic_compare_exchangeUint32, @function
 __atomic_compare_exchangeUint32:
-.LFB50:
+.LFB58:
 	.cfi_startproc
 	pushq	%rbp
 	.cfi_def_cfa_offset 16
@@ -1241,19 +1415,19 @@ __atomic_compare_exchangeUint32:
 	movl	%eax, %ecx
 	sete	%al
 	testb	%al, %al
-	jne	.L96
+	jne	.L104
 	movq	-16(%rbp), %rdx
 	movl	%ecx, (%rdx)
-.L96:
+.L104:
 	popq	%rbp
 	.cfi_def_cfa 7, 8
 	ret
 	.cfi_endproc
-.LFE50:
+.LFE58:
 	.size	__atomic_compare_exchangeUint32, .-__atomic_compare_exchangeUint32
 	.type	__atomic_compare_exchangeUint64, @function
 __atomic_compare_exchangeUint64:
-.LFB51:
+.LFB59:
 	.cfi_startproc
 	pushq	%rbp
 	.cfi_def_cfa_offset 16
@@ -1276,19 +1450,19 @@ __atomic_compare_exchangeUint64:
 	movq	%rax, %rcx
 	sete	%al
 	testb	%al, %al
-	jne	.L99
+	jne	.L107
 	movq	-16(%rbp), %rdx
 	movq	%rcx, (%rdx)
-.L99:
+.L107:
 	popq	%rbp
 	.cfi_def_cfa 7, 8
 	ret
 	.cfi_endproc
-.LFE51:
+.LFE59:
 	.size	__atomic_compare_exchangeUint64, .-__atomic_compare_exchangeUint64
 	.type	__atomic_compare_exchangeUint8, @function
 __atomic_compare_exchangeUint8:
-.LFB52:
+.LFB60:
 	.cfi_startproc
 	pushq	%rbp
 	.cfi_def_cfa_offset 16
@@ -1312,19 +1486,19 @@ __atomic_compare_exchangeUint8:
 	movl	%eax, %ecx
 	sete	%al
 	testb	%al, %al
-	jne	.L102
+	jne	.L110
 	movq	-16(%rbp), %rdx
 	movb	%cl, (%rdx)
-.L102:
+.L110:
 	popq	%rbp
 	.cfi_def_cfa 7, 8
 	ret
 	.cfi_endproc
-.LFE52:
+.LFE60:
 	.size	__atomic_compare_exchangeUint8, .-__atomic_compare_exchangeUint8
 	.type	__qbe_sync_synchronize, @function
 __qbe_sync_synchronize:
-.LFB53:
+.LFB61:
 	.cfi_startproc
 	pushq	%rbp
 	.cfi_def_cfa_offset 16
@@ -1337,7 +1511,7 @@ __qbe_sync_synchronize:
 	.cfi_def_cfa 7, 8
 	ret
 	.cfi_endproc
-.LFE53:
+.LFE61:
 	.size	__qbe_sync_synchronize, .-__qbe_sync_synchronize
 	.ident	"GCC: (Debian 12.2.0-14+deb12u1) 12.2.0"
 	.section	.note.GNU-stack,"",@progbits
