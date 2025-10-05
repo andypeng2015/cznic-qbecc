@@ -117,6 +117,7 @@ type ctx struct {
 	typesByID        map[string]*qtype // id: qtype
 	typesByName      map[string]*qtype // name: qtype
 	typesInDeclOrder []string          // name: qtype
+	uid              uint32            // compilation unit
 	unsupportedTypes map[cc.Type]bool
 	variables        variables
 	wordSize         int64
@@ -139,6 +140,7 @@ func (t *Task) newCtx(ast *cc.AST, file *compilerFile) (r *ctx) {
 		typeID2Name:  map[string]string{},
 		typesByID:    map[string]*qtype{},
 		typesByName:  map[string]*qtype{},
+		uid:          t.uuidNew(),
 		wordSize:     t.wordSize,
 		wordTag:      t.wordTag,
 	}
@@ -420,7 +422,7 @@ func (c *ctx) directive(s string, args ...any) {
 		id = len(c.directives)
 		c.directives[s] = id
 	}
-	c.w("\tstorew %v, $__qbe_directive.%x\n", id, c.t.uid)
+	c.w("\tstorew %v, $__qbe_directive.%x\n", id, c.uid)
 }
 
 func (c *ctx) pos(n cc.Node) {
@@ -453,7 +455,7 @@ func (c *ctx) addString(s string) (r string) {
 		c.strings = map[string]string{}
 	}
 	if r = c.strings[s]; r == "" {
-		r = fmt.Sprintf("$\".ts.%x.%d\"", c.t.uid, c.id())
+		r = fmt.Sprintf("$\".ts.%x.%d\"", c.uid, c.id())
 		c.strings[s] = r
 	}
 	return r
@@ -606,7 +608,7 @@ func (t *Task) compileOne(in *compilerFile) bool {
 
 	c.emitComplits()
 	if len(c.directives) != 0 {
-		c.w("\ndata $__qbe_directive.%x = { w 0 }\n", c.t.uid)
+		c.w("\ndata $__qbe_directive.%x = { w 0 }\n", c.uid)
 	}
 	if t.dumpSSA {
 		fmt.Fprintf(os.Stderr, "# ==== SSA\n%s", c.buf.b.Bytes())

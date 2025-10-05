@@ -162,7 +162,7 @@ func (v *variables) register(n cc.Node, f *fnCtx, c *ctx, inlineLevel int) {
 		switch x.StorageDuration() {
 		case cc.Static:
 			if k == cc.Function && x.Linkage() == cc.Internal && filepath.Base(x.Position().Filename) == c.file.base {
-				c.renameStatic[x.Name()] = fmt.Sprintf("$%q", c.rename(x.Name())+fmt.Sprintf("_%x", c.t.uid))
+				c.renameStatic[x.Name()] = fmt.Sprintf("$%q", c.rename(x.Name())+fmt.Sprintf("_%x", c.uid))
 				// trc("renameStatic[%s]=%s (REG)", x.Name(), fmt.Sprintf("$%q", c.renameStatic[x.Name()]))
 			}
 
@@ -185,7 +185,7 @@ func (v *variables) register(n cc.Node, f *fnCtx, c *ctx, inlineLevel int) {
 			default:
 				suffix := ""
 				if x.Type().Kind() != cc.Function && (x.Linkage() == cc.Internal || x.Linkage() == cc.None) {
-					suffix = fmt.Sprintf("_%x", c.t.uid)
+					suffix = fmt.Sprintf("_%x", c.uid)
 				}
 				switch {
 				case sc.Parent == nil || x.Type().Kind() == cc.Function || x.IsExtern():
@@ -739,7 +739,7 @@ func (c *ctx) externalDeclarationDeclFull(n *cc.Declaration) {
 		case info == nil:
 			suffix := ""
 			if d.Linkage() == cc.Internal {
-				suffix = fmt.Sprintf("_%x", c.t.uid)
+				suffix = fmt.Sprintf("_%x", c.uid)
 			}
 			nm = fmt.Sprintf("$%q", c.rename(d.Name())+suffix)
 		default:

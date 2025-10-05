@@ -665,7 +665,25 @@ func TestSQLite(t *testing.T) {
 			}
 		}
 
-		//TODO GoABI0
+		if skipGoABI0 {
+			return nil
+		}
+
+		return nil //TODO-
+
+		if _, err := shell2(10*time.Minute, "qbecc", "--goabi0", "-o", filepath.Join("goabi0", "speedtest1.go"), "a.out"); err != nil {
+			return fmt.Errorf("FAIL err=%v", err)
+		}
+
+		out, err := shell2(10*time.Minute, "go", "run", "./goabi0")
+		if err != nil {
+			return fmt.Errorf("FAIL/GOAB0 err=%v", err)
+		}
+
+		if strings.Contains(strings.ToLower(string(out)), "error") {
+			return fmt.Errorf("FAIL/GOABI0 error(s) detected")
+		}
+
 		return nil
 	}); err != nil {
 		t.Fatal(err)

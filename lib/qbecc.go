@@ -120,7 +120,6 @@ type Task struct {
 	linkerObjects []*linkerObject
 	options       *Options // from NewTask
 	parallel      *parallel
-	uid           uint32
 	wordSize      int64  // 32b: 4, 64b: 8
 	wordTag       string // 32b: "w", 64b: "l"
 
@@ -172,7 +171,6 @@ func NewTask(options *Options, args ...string) (r *Task, err error) {
 		return nil, err
 	}
 
-	uid := uuid.New()
 	return &Task{
 		args:        args,
 		cc:          gcc,
@@ -180,8 +178,12 @@ func NewTask(options *Options, args ...string) (r *Task, err error) {
 		goos:        goos,
 		options:     options,
 		packageName: "main",
-		uid:         crc32.ChecksumIEEE(uid[:]),
 	}, nil
+}
+
+func (t *Task) uuidNew() uint32 {
+	uid := uuid.New()
+	return crc32.ChecksumIEEE(uid[:])
 }
 
 func (t *Task) err(n cc.Node, s string, args ...any) {
