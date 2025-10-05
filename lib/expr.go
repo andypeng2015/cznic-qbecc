@@ -1277,43 +1277,54 @@ func (c *ctx) postfixExpressionCall(n *cc.PostfixExpression, mode mode, t cc.Typ
 		case cc.PrimaryExpressionIdent:
 			nm := x.Token.SrcStr()
 			switch nm {
-			case "alloca", "__builtin_alloca":
+			case "__builtin_alloca", "alloca":
 				return c.builtinAlloca(n, mode, t)
+			case "__builtin_clz":
+				return c.builtinClz(n.ArgumentExpressionList.AssignmentExpression, mode, t)
+			case "__builtin_clzl":
+				return c.builtinClzl(n.ArgumentExpressionList.AssignmentExpression, mode, t)
+			case "__builtin_clzll":
+				return c.clzll(n.ArgumentExpressionList.AssignmentExpression, mode, t)
 			case "__builtin_constant_p":
 				return c.builtinConstantP(n.ArgumentExpressionList.AssignmentExpression, mode, t)
-			case "__builtin_nanf":
-				return c.builtinNanf(n, mode, t)
+			case "__builtin_ctz":
+				return c.builtinCtz(n.ArgumentExpressionList.AssignmentExpression, mode, t)
+			case "__builtin_ctzl":
+				return c.builtinCtzl(n.ArgumentExpressionList.AssignmentExpression, mode, t)
+			case "__builtin_ctzll":
+				return c.builtinCtzll(n.ArgumentExpressionList.AssignmentExpression, mode, t)
 			case "__builtin_inff":
 				return c.builtinInff(n, mode, t)
 			case "__builtin_huge_val":
 				return c.builtinHugeVal(n, mode, t)
 			case "__builtin_huge_valf":
 				return c.builtinHugeValf(n, mode, t)
+			case "__builtin_nanf":
+				return c.builtinNanf(n, mode, t)
 			case "__builtin_va_start":
 				return c.vaStart(n, mode, t)
 			case "__builtin_va_arg":
 				return c.vaArg(n, mode, t)
 			case "__builtin_va_end":
 				return nothing
-			case "__builtin_clz":
-				return c.clz(n.ArgumentExpressionList.AssignmentExpression, mode, t)
-			case "__builtin_clzl":
-				return c.clzl(n.ArgumentExpressionList.AssignmentExpression, mode, t)
-			case "__builtin_clzll":
-				return c.clzll(n.ArgumentExpressionList.AssignmentExpression, mode, t)
-			case "__builtin_ctz":
-				return c.ctz(n.ArgumentExpressionList.AssignmentExpression, mode, t)
-			case "__builtin_ctzl":
-				return c.ctzl(n.ArgumentExpressionList.AssignmentExpression, mode, t)
-			case "__builtin_ctzll":
-				return c.ctzll(n.ArgumentExpressionList.AssignmentExpression, mode, t)
 			case "__sync_synchronize", "__qbe_sync_synchronize":
 				c.needAtomics = true
 			}
-
 		case cc.PrimaryExpressionGeneric:
 			nm := cc.NodeSource(x.GenericSelection.Associated().AssignmentExpression)
 			switch nm {
+			case "__builtin_add_overflowInt64":
+				return c.builtinAddOverflowInt64(n.ArgumentExpressionList, mode, t)
+			case "__builtin_add_overflowUint64":
+				return c.builtinAddOverflowUint64(n.ArgumentExpressionList, mode, t)
+			case "__builtin_mul_overflowInt64":
+				return c.builtinMulOverflowInt64(n.ArgumentExpressionList, mode, t)
+			case "__builtin_mul_overflowUint64":
+				return c.builtinMulOverflowUint64(n.ArgumentExpressionList, mode, t)
+			case "__builtin_sub_overflowInt64":
+				return c.builtinSubOverflowInt64(n.ArgumentExpressionList, mode, t)
+			case "__builtin_sub_overflowUint64":
+				return c.builtinSubOverflowUint64(n.ArgumentExpressionList, mode, t)
 			case "__isfinitef":
 				return c.isfinitef(n.ArgumentExpressionList.AssignmentExpression, mode, t)
 			case "__isfinite":

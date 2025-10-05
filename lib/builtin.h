@@ -476,3 +476,57 @@ static inline __UINT64_TYPE__ __builtin_bswap64 (__UINT64_TYPE__ x) {
 void __qbe_sync_synchronize();
 #define __sync_synchronize(...) __qbe_sync_synchronize()
 #endif
+
+#ifndef __builtin_add_overflow
+_Bool __builtin_add_overflowInt64(long long int, long long int, long long int*);
+_Bool __builtin_add_overflowUint64(long long unsigned, long long unsigned, long long unsigned*);
+#if defined(_WIN32) // long int is 32 bits
+#define __builtin_add_overflow(a, b, p) _Generic((p), \
+	long long int*:        __builtin_add_overflowInt64, \
+	long long unsigned*:   __builtin_add_overflowUint64 \
+)(a, b, p)
+#else // long int is 64 bits
+#define __builtin_add_overflow(a, b, p) _Generic((p), \
+	long int*:             __builtin_add_overflowInt64, \
+	long long int*:        __builtin_add_overflowInt64, \
+	long long unsigned*:   __builtin_add_overflowUint64, \
+	long unsigned*:        __builtin_add_overflowUint64 \
+)(a, b, p)
+#endif
+#endif
+
+#ifndef __builtin_sub_overflow
+_Bool __builtin_sub_overflowInt64(long long int, long long int, long long int*);
+_Bool __builtin_sub_overflowUint64(long long unsigned, long long unsigned, long long unsigned*);
+#if defined(_WIN32) // long int is 32 bits
+#define __builtin_sub_overflow(a, b, p) _Generic((p), \
+	long long int*:        __builtin_sub_overflowInt64, \
+	long long unsigned*:   __builtin_sub_overflowUint64 \
+)(a, b, p)
+#else // long int is 64 bits
+#define __builtin_sub_overflow(a, b, p) _Generic((p), \
+	long int*:             __builtin_sub_overflowInt64, \
+	long long int*:        __builtin_sub_overflowInt64, \
+	long long unsigned*:   __builtin_sub_overflowUint64, \
+	long unsigned*:        __builtin_sub_overflowUint64 \
+)(a, b, p)
+#endif
+#endif
+
+#ifndef __builtin_mul_overflow
+_Bool __builtin_mul_overflowInt64(long long int, long long int, long long int*);
+_Bool __builtin_mul_overflowUint64(long long unsigned, long long unsigned, long long unsigned*);
+#if defined(_WIN32) // long int is 32 bits
+#define __builtin_mul_overflow(a, b, p) _Generic((p), \
+	long long int*:        __builtin_mul_overflowInt64, \
+	long long unsigned*:   __builtin_mul_overflowUint64 \
+)(a, b, p)
+#else // long int is 64 bits
+#define __builtin_mul_overflow(a, b, p) _Generic((p), \
+	long int*:             __builtin_mul_overflowInt64, \
+	long long int*:        __builtin_mul_overflowInt64, \
+	long long unsigned*:   __builtin_mul_overflowUint64, \
+	long unsigned*:        __builtin_mul_overflowUint64 \
+)(a, b, p)
+#endif
+#endif

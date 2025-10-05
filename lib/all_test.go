@@ -611,6 +611,69 @@ func TestQuickJS(t *testing.T) {
 	}
 }
 
+func TestSQLite(t *testing.T) {
+	t.Skip("https://gitlab.com/cznic/qbecc/-/issues/6")
+
+	const destDir = "tmp"
+	os.RemoveAll(destDir)
+	if err := os.Mkdir(destDir, 0770); err != nil {
+		t.Fatal(err)
+	}
+
+	if !keep {
+		defer os.RemoveAll(destDir)
+	}
+
+	dir := filepath.Join(destDir, "sqlite")
+	if _, _, err := fileutil.CopyDir(ccorpus2.FS, dir, "assets/sqlite-amalgamation", nil); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := util.CopyFile(filepath.Join(dir, "speedtest1.c"), filepath.Join("testdata", "sqlite", "speedtest1.c"), nil); err != nil {
+		t.Fatal(err)
+	}
+
+	installOnce.Do(func() {
+		if err := install(); err != nil {
+			t.Fatal(err)
+		}
+	})
+
+	if err := util.InDir(dir, func() error {
+		if _, err := shell2(10*time.Minute, "sh", "-c", "QBECCFLAGS=--keep-ssa,--extended-errors qbecc -g -w speedtest1.c sqlite3.c -lm"); err != nil {
+			return fmt.Errorf("FAIL err=%v", err)
+		}
+
+		switch {
+		case valgrind != "" && !testing.Short():
+			if _, err := shell2(30*time.Minute,
+				valgrind,
+				"--tool=memcheck",
+				"--leak-check=full",
+				"--track-origins=yes",
+				"--error-exitcode=1",
+				"./a.out",
+			); err != nil {
+				return fmt.Errorf("FAIL err=%v", err)
+			}
+		default:
+			out, err := shell2(10*time.Minute, "./a.out")
+			if err != nil {
+				return fmt.Errorf("FAIL/C err=%v", err)
+			}
+
+			if strings.Contains(strings.ToLower(string(out)), "error") {
+				return fmt.Errorf("FAIL/C error(s) detected")
+			}
+		}
+
+		//TODO GoABI0
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+}
+
 var csmithFixedBugs = []string{
 	// ccgo/v4
 	"--bitfields --max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid -s 1110506964",

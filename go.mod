@@ -8,7 +8,7 @@ require (
 	modernc.org/ace v1.1.1
 	modernc.org/cc/v4 v4.26.5
 	modernc.org/ccgo/v4 v4.28.1
-	modernc.org/ccorpus2 v1.5.6
+	modernc.org/ccorpus2 v1.5.8
 	modernc.org/fileutil v1.3.40
 	modernc.org/gc/v3 v3.1.1
 	modernc.org/goabi0 v0.2.0
