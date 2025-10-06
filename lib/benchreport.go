@@ -95,6 +95,7 @@ func main() {
 	for _, v := range benches {
 		fmt.Printf("%12s", v)
 	}
+	fmt.Println()
 }
 
 func geoMean(s []float64) float64 {
