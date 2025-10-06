@@ -119,7 +119,7 @@ func shortName(prefix, nm string, id int) (r string) {
 
 type variables map[cc.Node]variable
 
-func (v *variables) register(n cc.Node, f *fnCtx, c *ctx, inlineLevel int) {
+func (v *variables) register(n cc.Node, f *fnx, c *tux, inlineLevel int) {
 	m := *v
 	if m == nil {
 		m = variables{}
@@ -253,7 +253,7 @@ func (v *variables) register(n cc.Node, f *fnCtx, c *ctx, inlineLevel int) {
 	}
 }
 
-func (c *ctx) rename(s string) (r string) {
+func (c *tux) rename(s string) (r string) {
 	if _, ok := renamed[s]; !ok {
 		return s
 	}
@@ -308,12 +308,12 @@ type inlineStackItem struct {
 	returnVar   any
 }
 
-// Function compile context
-type fnCtx struct {
+// Function context
+type fnx struct {
 	allocs           int64
 	breakCtx         *breakContinueCtx
 	continueCtx      *breakContinueCtx
-	ctx              *ctx
+	ctx              *tux
 	exprStatementCtx *exprStatementCtx
 	inlineStack      *inlineStackItem
 	inlinedCallSites map[*cc.PostfixExpression]*escapedVar // For aggregate return result types
@@ -326,8 +326,8 @@ type fnCtx struct {
 	variables        variables
 }
 
-func (c *ctx) newFnCtx(n *cc.FunctionDefinition) (r *fnCtx) {
-	r = &fnCtx{
+func (c *tux) newFnx(n *cc.FunctionDefinition) (r *fnx) {
+	r = &fnx{
 		ctx:              c,
 		inlinedCallSites: map[*cc.PostfixExpression]*escapedVar{},
 		jumpTables:       map[*cc.SelectionStatement]*switchCtx{},
@@ -336,7 +336,7 @@ func (c *ctx) newFnCtx(n *cc.FunctionDefinition) (r *fnCtx) {
 	return r
 }
 
-func (fn *fnCtx) fill(c *ctx, n *cc.FunctionDefinition, inlineLevel int) {
+func (fn *fnx) fill(c *tux, n *cc.FunctionDefinition, inlineLevel int) {
 	if inlineLevel == maxInlineDepth {
 		c.err(n, "max inline depth reached")
 		return
@@ -431,31 +431,31 @@ func (fn *fnCtx) fill(c *ctx, n *cc.FunctionDefinition, inlineLevel int) {
 	})
 }
 
-func (f *fnCtx) id() (r int) {
+func (f *fnx) id() (r int) {
 	r = f.nextID
 	f.nextID++
 	return r
 }
 
-func (f *fnCtx) newBreakCtx(label string) string {
+func (f *fnx) newBreakCtx(label string) string {
 	f.breakCtx = &breakContinueCtx{label: label, prev: f.breakCtx}
 	return label
 }
 
-func (f *fnCtx) restoreBreakCtx() {
+func (f *fnx) restoreBreakCtx() {
 	f.breakCtx = f.breakCtx.prev
 }
 
-func (f *fnCtx) newContinueCtx(label string) string {
+func (f *fnx) newContinueCtx(label string) string {
 	f.continueCtx = &breakContinueCtx{label: label, prev: f.continueCtx}
 	return label
 }
 
-func (f *fnCtx) restoreContinueCtx() {
+func (f *fnx) restoreContinueCtx() {
 	f.continueCtx = f.continueCtx.prev
 }
 
-func (f *fnCtx) newSwitchCtx(expr any, typ cc.Type, cases0 []*cc.LabeledStatement, n cc.Node) (r *switchCtx) {
+func (f *fnx) newSwitchCtx(expr any, typ cc.Type, cases0 []*cc.LabeledStatement, n cc.Node) (r *switchCtx) {
 	isSigned := cc.IsSignedInteger(typ)
 	defaultCase := &switchCase{
 		isDefault: true,
@@ -536,7 +536,7 @@ func (f *fnCtx) newSwitchCtx(expr any, typ cc.Type, cases0 []*cc.LabeledStatemen
 	return f.switchCtx
 }
 
-func (f *fnCtx) alloc(n cc.Node, align, size int64) (r int64) {
+func (f *fnx) alloc(n cc.Node, align, size int64) (r int64) {
 	if align <= 0 || size < 0 {
 		f.ctx.err(n, "unsupported type")
 		align = 1
@@ -548,7 +548,7 @@ func (f *fnCtx) alloc(n cc.Node, align, size int64) (r int64) {
 	return r
 }
 
-func (c *ctx) signature(l []*cc.Parameter, isVariadic bool) {
+func (c *tux) signature(l []*cc.Parameter, isVariadic bool) {
 	c.w("(")
 	for _, v := range l {
 		if v.Type().Kind() == cc.Void {
@@ -577,8 +577,8 @@ func (c *ctx) signature(l []*cc.Parameter, isVariadic bool) {
 // FunctionDefinition:
 //	DeclarationSpecifiers Declarator DeclarationList CompoundStatement
 
-func (c *ctx) externalDeclarationFuncDef(n *cc.FunctionDefinition) {
-	f := c.newFnCtx(n)
+func (c *tux) externalDeclarationFuncDef(n *cc.FunctionDefinition) {
+	f := c.newFnx(n)
 	if c.failed {
 		return
 	}
@@ -684,7 +684,7 @@ func (c *ctx) externalDeclarationFuncDef(n *cc.FunctionDefinition) {
 }
 
 // DeclarationSpecifiers InitDeclaratorList AttributeSpecifierList ';'
-func (c *ctx) externalDeclarationDeclFull(n *cc.Declaration) {
+func (c *tux) externalDeclarationDeclFull(n *cc.Declaration) {
 	for l := n.InitDeclaratorList; l != nil; l = l.InitDeclaratorList {
 		d := l.InitDeclarator.Declarator
 		if d.IsTypename() { // typedef int i;
@@ -767,7 +767,7 @@ func (c *ctx) externalDeclarationDeclFull(n *cc.Declaration) {
 }
 
 // Declaration
-func (c *ctx) externalDeclarationDecl(n *cc.Declaration) {
+func (c *tux) externalDeclarationDecl(n *cc.Declaration) {
 	// c.w("\n# %v: %s\n", n.Position(), cc.NodeSource(n))
 	switch n.Case {
 	case cc.DeclarationDecl: // DeclarationSpecifiers InitDeclaratorList AttributeSpecifierList ';'
@@ -781,7 +781,7 @@ func (c *ctx) externalDeclarationDecl(n *cc.Declaration) {
 	}
 }
 
-func (c *ctx) externalDeclaration(n *cc.ExternalDeclaration) {
+func (c *tux) externalDeclaration(n *cc.ExternalDeclaration) {
 	switch n.Case {
 	case cc.ExternalDeclarationFuncDef: // FunctionDefinition
 		c.externalDeclarationFuncDef(n.FunctionDefinition)
@@ -796,7 +796,7 @@ func (c *ctx) externalDeclaration(n *cc.ExternalDeclaration) {
 	}
 }
 
-func (c *ctx) isHeader(n cc.Node) bool {
+func (c *tux) isHeader(n cc.Node) bool {
 	if n == nil {
 		return false
 	}
@@ -808,7 +808,7 @@ func (c *ctx) isHeader(n cc.Node) bool {
 }
 
 // v has no initializer
-func (c *ctx) declare(n cc.Node, v variable) {
+func (c *tux) declare(n cc.Node, v variable) {
 	switch x := v.(type) {
 	case *localVar:
 		c.w("\t%s =%s copy 0\n", x.name, c.baseType(n, x.d.Type()))

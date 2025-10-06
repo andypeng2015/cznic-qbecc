@@ -93,7 +93,7 @@ func (n *initItem) String() (r string) {
 	return fmt.Sprintf("%v: %s %s", n.n.Position(), cc.NodeSource(n.n), n.t)
 }
 
-func (c *ctx) isConstExpr(n cc.ExpressionNode) bool {
+func (c *tux) isConstExpr(n cc.ExpressionNode) bool {
 	switch x := n.Value().(type) {
 	case *cc.UnknownValue, cc.VoidValue:
 		return false
@@ -134,7 +134,7 @@ func (m *initItems) add(off int64, f *cc.Field, n cc.ExpressionNode, t cc.Type) 
 	m.s = append(m.s, it)
 }
 
-func (m *initItems) isConst(c *ctx) bool {
+func (m *initItems) isConst(c *tux) bool {
 	for _, v := range m.m {
 		for _, w := range v {
 			if !c.isConstExpr(w.n) {
@@ -145,7 +145,7 @@ func (m *initItems) isConst(c *ctx) bool {
 	return true
 }
 
-func (c *ctx) initLocalVar(n cc.Node, v *localVar, t cc.Type, m *initItems, offs []int64) {
+func (c *tux) initLocalVar(n cc.Node, v *localVar, t cc.Type, m *initItems, offs []int64) {
 	switch len(m.s) {
 	case 1:
 		item := m.s[0]
@@ -162,7 +162,7 @@ func (c *ctx) initLocalVar(n cc.Node, v *localVar, t cc.Type, m *initItems, offs
 	}
 }
 
-func (c *ctx) littleEndianUTF32string(s cc.UTF32StringValue) (r string) {
+func (c *tux) littleEndianUTF32string(s cc.UTF32StringValue) (r string) {
 	var b strings.Builder
 	for _, v := range s {
 		for i := 0; i < 4; i++ {
@@ -173,7 +173,7 @@ func (c *ctx) littleEndianUTF32string(s cc.UTF32StringValue) (r string) {
 	return b.String()
 }
 
-func (c *ctx) initEscapedVarConst(n cc.Node, v *escapedVar, t cc.Type, m *initItems, offs []int64) {
+func (c *tux) initEscapedVarConst(n cc.Node, v *escapedVar, t cc.Type, m *initItems, offs []int64) {
 	nm := fmt.Sprintf("$.ci%v", c.id())
 	p := c.temp("%s add %%.bp., %v\n", c.wordTag, v.offset)
 	c.w("\tcall $memcpy(%s %s, %[1]s %[3]s, %[1]s %[4]v)\n", c.wordTag, p, nm, c.sizeof(n, t))
@@ -184,7 +184,7 @@ func (c *ctx) initEscapedVarConst(n cc.Node, v *escapedVar, t cc.Type, m *initIt
 	})
 }
 
-func (c *ctx) initSize(items []*initItem) (r int64) {
+func (c *tux) initSize(items []*initItem) (r int64) {
 	for _, v := range items {
 		if v.t.Kind() == cc.Array {
 			return -1
@@ -223,7 +223,7 @@ func (c *ctx) initSize(items []*initItem) (r int64) {
 	}
 }
 
-func (c *ctx) initEscapedVar(n cc.Node, v *escapedVar, t cc.Type, m *initItems, offs []int64) {
+func (c *tux) initEscapedVar(n cc.Node, v *escapedVar, t cc.Type, m *initItems, offs []int64) {
 	if len(offs) != 0 && m.isConst(c) {
 		switch item := m.m[offs[0]][0]; {
 		case len(m.m) == 1 && c.isScalarType(t):
@@ -347,7 +347,7 @@ func (c *ctx) initEscapedVar(n cc.Node, v *escapedVar, t cc.Type, m *initItems, 
 	}
 }
 
-func (c *ctx) initStaticVar(n cc.Node, v variable, t cc.Type, m *initItems, offs []int64) {
+func (c *tux) initStaticVar(n cc.Node, v variable, t cc.Type, m *initItems, offs []int64) {
 	noff := int64(-1)
 	var size int64
 	if dbgInit {
@@ -557,7 +557,7 @@ outer:
 	}
 }
 
-func (c *ctx) initComplitConst(n cc.Node, v *complitVar, t cc.Type, m *initItems, offs []int64) {
+func (c *tux) initComplitConst(n cc.Node, v *complitVar, t cc.Type, m *initItems, offs []int64) {
 	nm := fmt.Sprintf("$.ci%v", c.id())
 	p := c.temp("%s add %%.bp., %v\n", c.wordTag, v.offset)
 	c.w("\tcall $memcpy(%s %s, %[1]s %[3]s, %[1]s %[4]v)\n", c.wordTag, p, nm, c.sizeof(n, t))
@@ -568,7 +568,7 @@ func (c *ctx) initComplitConst(n cc.Node, v *complitVar, t cc.Type, m *initItems
 	})
 }
 
-func (c *ctx) initComplit(n cc.Node, v *complitVar, t cc.Type, m *initItems, offs []int64) {
+func (c *tux) initComplit(n cc.Node, v *complitVar, t cc.Type, m *initItems, offs []int64) {
 	if len(offs) != 0 && m.isConst(c) {
 		switch item := m.m[offs[0]][0]; {
 		case len(m.m) == 1 && c.isScalarType(t):
@@ -637,7 +637,7 @@ func (c *ctx) initComplit(n cc.Node, v *complitVar, t cc.Type, m *initItems, off
 }
 
 // Outer
-func (c *ctx) initializerList(n *cc.InitializerList, v variable, t cc.Type) {
+func (c *tux) initializerList(n *cc.InitializerList, v variable, t cc.Type) {
 	if dbgInit {
 		trc("==== %v (IN): t=%v(%v)", n.Position(), t, t.Size())
 		indent++
@@ -657,7 +657,7 @@ func (c *ctx) initializerList(n *cc.InitializerList, v variable, t cc.Type) {
 }
 
 // Outer
-func (c *ctx) initializer(n *cc.Initializer, v variable, t cc.Type) {
+func (c *tux) initializer(n *cc.Initializer, v variable, t cc.Type) {
 	if dbgInit {
 		trc("==== %v: (IN): t=%v(%v)", n.Position(), t, t.Size())
 		indent++
@@ -693,7 +693,7 @@ func (c *ctx) initializer(n *cc.Initializer, v variable, t cc.Type) {
 	}
 }
 
-func (c *ctx) init(n *cc.Initializer, off int64, t cc.Type, m *initItems, f *cc.Field) {
+func (c *tux) init(n *cc.Initializer, off int64, t cc.Type, m *initItems, f *cc.Field) {
 	if dbgInit {
 		indent++
 		defer func() { indent-- }()
@@ -734,7 +734,7 @@ func (c *ctx) init(n *cc.Initializer, off int64, t cc.Type, m *initItems, f *cc.
 	}
 }
 
-func (c *ctx) initList(n cc.Node, r *initListReader, off int64, t cc.Type, m *initItems, f *cc.Field) {
+func (c *tux) initList(n cc.Node, r *initListReader, off int64, t cc.Type, m *initItems, f *cc.Field) {
 	if dbgInit {
 		indent++
 		defer func() { indent-- }()
@@ -765,7 +765,7 @@ func (c *ctx) initList(n cc.Node, r *initListReader, off int64, t cc.Type, m *in
 	}
 }
 
-func (c *ctx) indexDesignator(n *cc.Designator) (r int64) {
+func (c *tux) indexDesignator(n *cc.Designator) (r int64) {
 	r = -1
 	switch n.Case {
 	case cc.DesignatorIndex: // '[' ConstantExpression ']'
@@ -792,7 +792,7 @@ func (c *ctx) indexDesignator(n *cc.Designator) (r int64) {
 	return r
 }
 
-func (c *ctx) initArray(n cc.Node, r *initListReader, off int64, t *cc.ArrayType, m *initItems) {
+func (c *tux) initArray(n cc.Node, r *initListReader, off int64, t *cc.ArrayType, m *initItems) {
 	if dbgInit {
 		trc("(%s IN) %v: off=%v t=%v(%v): %s", t.Kind(), n.Position(), off, t, t.Size(), cc.NodeSource(r.peek()))
 		indent++
@@ -869,7 +869,7 @@ type fielder interface {
 	FieldByName(s string) *cc.Field
 }
 
-func (c *ctx) fieldDesignator(n *cc.Designator, t fielder) (r *cc.Field) {
+func (c *tux) fieldDesignator(n *cc.Designator, t fielder) (r *cc.Field) {
 	var fn string
 	switch n.Case {
 	case cc.DesignatorIndex: // '[' ConstantExpression ']'
@@ -893,7 +893,7 @@ func (c *ctx) fieldDesignator(n *cc.Designator, t fielder) (r *cc.Field) {
 	return r
 }
 
-func (c *ctx) initStruct(n cc.Node, r *initListReader, off int64, t *cc.StructType, m *initItems) {
+func (c *tux) initStruct(n cc.Node, r *initListReader, off int64, t *cc.StructType, m *initItems) {
 	if dbgInit {
 		trc("(%s IN) %v: off=%v t=%v(%v): %s", t.Kind(), n.Position(), off, t, t.Size(), cc.NodeSource(r.peek()))
 		indent++
@@ -977,7 +977,7 @@ func (c *ctx) initStruct(n cc.Node, r *initListReader, off int64, t *cc.StructTy
 	}
 }
 
-func (c *ctx) initUnion(n cc.Node, r *initListReader, off int64, t *cc.UnionType, m *initItems) {
+func (c *tux) initUnion(n cc.Node, r *initListReader, off int64, t *cc.UnionType, m *initItems) {
 	if dbgInit {
 		trc("(%s IN) %v: off=%v t=%v(%v): %s", t.Kind(), n.Position(), off, t, t.Size(), cc.NodeSource(r.peek()))
 		indent++

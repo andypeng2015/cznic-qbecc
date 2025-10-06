@@ -75,7 +75,7 @@ func (v *symbolValue) String() string {
 
 type ptr struct{ any }
 
-func (c *ctx) constBool(b bool) (r any) {
+func (c *tux) constBool(b bool) (r any) {
 	if b {
 		return int64Value(1)
 	}
@@ -83,7 +83,7 @@ func (c *ctx) constBool(b bool) (r any) {
 	return int64Value(0)
 }
 
-func (c *ctx) convertConst(n cc.Node, dstType, srcType cc.Type, v any) (r any) {
+func (c *tux) convertConst(n cc.Node, dstType, srcType cc.Type, v any) (r any) {
 	switch dstType.Kind() {
 	case cc.Enum:
 		dstType = dstType.(*cc.EnumType).UnderlyingType()
@@ -192,7 +192,7 @@ func (c *ctx) convertConst(n cc.Node, dstType, srcType cc.Type, v any) (r any) {
 	return r
 }
 
-func (c *ctx) convert(n cc.Node, dstType, srcType cc.Type, v any) (r any) {
+func (c *tux) convert(n cc.Node, dstType, srcType cc.Type, v any) (r any) {
 	if dstType.Kind() == cc.Enum {
 		dstType = dstType.(*cc.EnumType).UnderlyingType()
 	}
@@ -346,7 +346,7 @@ func (c *ctx) convert(n cc.Node, dstType, srcType cc.Type, v any) (r any) {
 	return r
 }
 
-func (c *ctx) value(n cc.Node, mode mode, t cc.Type, v cc.Value, neg bool) (r any) {
+func (c *tux) value(n cc.Node, mode mode, t cc.Type, v cc.Value, neg bool) (r any) {
 	var vt cc.Type
 	switch mode {
 	case void:
@@ -429,7 +429,7 @@ func (c *ctx) value(n cc.Node, mode mode, t cc.Type, v cc.Value, neg bool) (r an
 	}
 }
 
-func (c *ctx) primaryExpressionIdent(n *cc.PrimaryExpression, mode mode, t cc.Type) (r any) {
+func (c *tux) primaryExpressionIdent(n *cc.PrimaryExpression, mode mode, t cc.Type) (r any) {
 	d, info := c.variable(n)
 	switch mode {
 	case lvalue, aggRvalue:
@@ -496,7 +496,7 @@ func (c *ctx) primaryExpressionIdent(n *cc.PrimaryExpression, mode mode, t cc.Ty
 	}
 }
 
-func (c *ctx) primaryExpressionString(n *cc.PrimaryExpression, mode mode, t cc.Type) (r any) {
+func (c *tux) primaryExpressionString(n *cc.PrimaryExpression, mode mode, t cc.Type) (r any) {
 	switch mode {
 	case rvalue, constRvalue:
 		defer func() { r = c.convert(n, t, n.Type(), r) }()
@@ -522,7 +522,7 @@ func (c *ctx) primaryExpressionString(n *cc.PrimaryExpression, mode mode, t cc.T
 	}
 }
 
-func (c *ctx) utf16(n cc.Node, s cc.UTF16StringValue) string {
+func (c *tux) utf16(n cc.Node, s cc.UTF16StringValue) string {
 	b := bytes.NewBuffer(make([]byte, 0, 2*len(s)))
 	bo := c.ast.ABI.ByteOrder
 	for _, v := range s {
@@ -534,7 +534,7 @@ func (c *ctx) utf16(n cc.Node, s cc.UTF16StringValue) string {
 	return b.String()
 }
 
-func (c *ctx) utf32(n cc.Node, s cc.UTF32StringValue) string {
+func (c *tux) utf32(n cc.Node, s cc.UTF32StringValue) string {
 	b := bytes.NewBuffer(make([]byte, 0, 4*len(s)))
 	bo := c.ast.ABI.ByteOrder
 	for _, v := range s {
@@ -546,7 +546,7 @@ func (c *ctx) utf32(n cc.Node, s cc.UTF32StringValue) string {
 	return b.String()
 }
 
-func (c *ctx) primaryExpressionLString(n *cc.PrimaryExpression, mode mode, t cc.Type) (r any) {
+func (c *tux) primaryExpressionLString(n *cc.PrimaryExpression, mode mode, t cc.Type) (r any) {
 	switch mode {
 	case rvalue:
 		defer func() { r = c.convert(n, t, n.Type(), r) }()
@@ -566,7 +566,7 @@ func (c *ctx) primaryExpressionLString(n *cc.PrimaryExpression, mode mode, t cc.
 	}
 }
 
-func (c *ctx) primaryExpressionStmt(n *cc.CompoundStatement, mode mode, t cc.Type) (r any) {
+func (c *tux) primaryExpressionStmt(n *cc.CompoundStatement, mode mode, t cc.Type) (r any) {
 	switch mode {
 	case void:
 		c.compoundStatement(n)
@@ -591,7 +591,7 @@ func (c *ctx) primaryExpressionStmt(n *cc.CompoundStatement, mode mode, t cc.Typ
 }
 
 // GenericSelection
-func (c *ctx) primaryExpressionGeneric(n *cc.PrimaryExpression, mode mode, t cc.Type) (r any) {
+func (c *tux) primaryExpressionGeneric(n *cc.PrimaryExpression, mode mode, t cc.Type) (r any) {
 	switch mode {
 	case rvalue:
 		defer func() { r = c.convert(n, t, n.Type(), r) }()
@@ -603,7 +603,7 @@ func (c *ctx) primaryExpressionGeneric(n *cc.PrimaryExpression, mode mode, t cc.
 	}
 }
 
-func (c *ctx) primaryExpression(n *cc.PrimaryExpression, mode mode, t cc.Type) (r any) {
+func (c *tux) primaryExpression(n *cc.PrimaryExpression, mode mode, t cc.Type) (r any) {
 	switch n.Case {
 	case cc.PrimaryExpressionIdent: // IDENTIFIER
 		return c.primaryExpressionIdent(n, mode, t)
@@ -636,7 +636,7 @@ func (c *ctx) primaryExpression(n *cc.PrimaryExpression, mode mode, t cc.Type) (
 	}
 }
 
-func (c *ctx) load(n cc.Node, p any, et cc.Type) (r any) {
+func (c *tux) load(n cc.Node, p any, et cc.Type) (r any) {
 	switch x := p.(type) {
 	case *bitfieldPtr:
 		f := x.f
@@ -703,7 +703,7 @@ func (c *ctx) load(n cc.Node, p any, et cc.Type) (r any) {
 	}
 }
 
-func (c *ctx) store(n cc.Node, et cc.Type, v, p any) {
+func (c *tux) store(n cc.Node, et cc.Type, v, p any) {
 	switch x := p.(type) {
 	case *bitfieldPtr:
 		f := x.f
@@ -748,7 +748,7 @@ func (c *ctx) store(n cc.Node, et cc.Type, v, p any) {
 	}
 }
 
-func (c *ctx) isAggType(t cc.Type) (r bool) {
+func (c *tux) isAggType(t cc.Type) (r bool) {
 	switch t.Kind() {
 	case cc.Struct, cc.Union:
 		return true
@@ -757,7 +757,7 @@ func (c *ctx) isAggType(t cc.Type) (r bool) {
 	return c.isComplexType(t)
 }
 
-func (c *ctx) assignmentExpressionAssignAggTypeRhs(n *cc.AssignmentExpression, mode mode, t cc.Type) (r any) {
+func (c *tux) assignmentExpressionAssignAggTypeRhs(n *cc.AssignmentExpression, mode mode, t cc.Type) (r any) {
 	lhs := c.expr(n.UnaryExpression, lvalue, n.Type())
 	switch mode {
 	case void:
@@ -778,7 +778,7 @@ func (c *ctx) assignmentExpressionAssignAggTypeRhs(n *cc.AssignmentExpression, m
 	return r
 }
 
-func (c *ctx) assignmentExpressionAssignAggTypeLhs(n *cc.AssignmentExpression, mode mode, t cc.Type) (r any) {
+func (c *tux) assignmentExpressionAssignAggTypeLhs(n *cc.AssignmentExpression, mode mode, t cc.Type) (r any) {
 	switch mode {
 	default:
 		c.err(n, "internal error: %v %v", mode, cc.NodeSource(n))
@@ -788,7 +788,7 @@ func (c *ctx) assignmentExpressionAssignAggTypeLhs(n *cc.AssignmentExpression, m
 }
 
 // UnaryExpression '=' AssignmentExpression
-func (c *ctx) assignmentExpressionAssign(n *cc.AssignmentExpression, mode mode, t cc.Type) (r any) {
+func (c *tux) assignmentExpressionAssign(n *cc.AssignmentExpression, mode mode, t cc.Type) (r any) {
 	lt := n.UnaryExpression.Type()
 	rt := n.AssignmentExpression.Type()
 	if c.isAggType(rt) {
@@ -832,7 +832,7 @@ func (c *ctx) assignmentExpressionAssign(n *cc.AssignmentExpression, mode mode, 
 	}
 }
 
-func (c *ctx) isScalarType(t cc.Type) bool {
+func (c *tux) isScalarType(t cc.Type) bool {
 	switch t.Kind() {
 	case cc.Ptr:
 		return true
@@ -842,7 +842,7 @@ func (c *ctx) isScalarType(t cc.Type) bool {
 }
 
 // Only the subset we support.
-func (c *ctx) isIntegerType(t cc.Type) bool {
+func (c *tux) isIntegerType(t cc.Type) bool {
 	switch t.Kind() {
 	case
 		cc.Bool,
@@ -866,7 +866,7 @@ func (c *ctx) isIntegerType(t cc.Type) bool {
 }
 
 // Only the subset we support.
-func (c *ctx) isFloatingPointType(t cc.Type) bool {
+func (c *tux) isFloatingPointType(t cc.Type) bool {
 	switch t.Kind() {
 	case
 		cc.Double,
@@ -880,7 +880,7 @@ func (c *ctx) isFloatingPointType(t cc.Type) bool {
 }
 
 // Only the subset we support.
-func (c *ctx) isComplexType(t cc.Type) bool {
+func (c *tux) isComplexType(t cc.Type) bool {
 	switch t.Kind() {
 	case
 		cc.ComplexDouble,
@@ -893,7 +893,7 @@ func (c *ctx) isComplexType(t cc.Type) bool {
 	}
 }
 
-func (c *ctx) assignmentExpressionOp(n *cc.AssignmentExpression, mode mode, t cc.Type, op string) (r any) {
+func (c *tux) assignmentExpressionOp(n *cc.AssignmentExpression, mode mode, t cc.Type, op string) (r any) {
 	switch mode {
 	case void:
 		lhs, rhs := n.UnaryExpression, n.AssignmentExpression
@@ -984,7 +984,7 @@ func (c *ctx) assignmentExpressionOp(n *cc.AssignmentExpression, mode mode, t cc
 	}
 }
 
-func (c *ctx) assignmentExpression(n *cc.AssignmentExpression, mode mode, t cc.Type) (r any) {
+func (c *tux) assignmentExpression(n *cc.AssignmentExpression, mode mode, t cc.Type) (r any) {
 	switch n.Case {
 	case cc.AssignmentExpressionCond: // ConditionalExpression
 		return c.expr(n.ConditionalExpression, mode, t)
@@ -1016,7 +1016,7 @@ func (c *ctx) assignmentExpression(n *cc.AssignmentExpression, mode mode, t cc.T
 	}
 }
 
-func (c *ctx) funcDeclarator(n cc.ExpressionNode) (r *cc.Declarator) {
+func (c *tux) funcDeclarator(n cc.ExpressionNode) (r *cc.Declarator) {
 	if d := c.declaratorOf(unparen(n)); d != nil && d.Type().Kind() == cc.Function {
 		if t := d.Type().(*cc.FunctionType); len(t.Parameters()) != 0 {
 			return d
@@ -1046,7 +1046,7 @@ func (c *ctx) funcDeclarator(n cc.ExpressionNode) (r *cc.Declarator) {
 	return nil
 }
 
-func (c *ctx) funcType(n cc.ExpressionNode) (r *cc.FunctionType) {
+func (c *tux) funcType(n cc.ExpressionNode) (r *cc.FunctionType) {
 	if d := c.declaratorOf(unparen(n)); d != nil && d.Type().Kind() == cc.Function {
 		if r = d.Type().(*cc.FunctionType); len(r.Parameters()) != 0 {
 			return r
@@ -1092,7 +1092,7 @@ func (c *ctx) funcType(n cc.ExpressionNode) (r *cc.FunctionType) {
 }
 
 // PostfixExpression '(' ArgumentExpressionList ')'
-func (c *ctx) vaStart(n *cc.PostfixExpression, mode mode, t cc.Type) (r any) {
+func (c *tux) vaStart(n *cc.PostfixExpression, mode mode, t cc.Type) (r any) {
 	if n.ArgumentExpressionList == nil {
 		c.err(n, "missing argument")
 		return nothing
@@ -1125,7 +1125,7 @@ func (c *ctx) vaStart(n *cc.PostfixExpression, mode mode, t cc.Type) (r any) {
 }
 
 // PostfixExpression '(' ArgumentExpressionList ')'
-func (c *ctx) vaArg(n *cc.PostfixExpression, mode mode, t cc.Type) (r any) {
+func (c *tux) vaArg(n *cc.PostfixExpression, mode mode, t cc.Type) (r any) {
 	if !c.isBaseType(n, t) {
 		c.err(n, "unsupported type for va_arg: %s", t)
 		return nothing
@@ -1154,7 +1154,7 @@ func (c *ctx) vaArg(n *cc.PostfixExpression, mode mode, t cc.Type) (r any) {
 	}
 }
 
-func (c *ctx) isVaList(d *cc.Declarator) (r bool) {
+func (c *tux) isVaList(d *cc.Declarator) (r bool) {
 	if d == nil {
 		return false
 	}
@@ -1167,7 +1167,7 @@ func (c *ctx) isVaList(d *cc.Declarator) (r bool) {
 	return false
 }
 
-func (c *ctx) isMemcpy(n cc.ExpressionNode) (r bool) {
+func (c *tux) isMemcpy(n cc.ExpressionNode) (r bool) {
 	if d := c.declaratorOf(n); d != nil {
 		if !d.IsFuncDef() && (d.Name() == "memcpy" || d.Name() == "__builtin_memcpy") {
 			return true
@@ -1178,7 +1178,7 @@ func (c *ctx) isMemcpy(n cc.ExpressionNode) (r bool) {
 }
 
 // PostfixExpression '(' ArgumentExpressionList ')'
-func (c *ctx) builtinAlloca(n *cc.PostfixExpression, mode mode, t cc.Type) (r any) {
+func (c *tux) builtinAlloca(n *cc.PostfixExpression, mode mode, t cc.Type) (r any) {
 	if n.ArgumentExpressionList == nil {
 		c.err(n, "missing argument")
 		return nothing
@@ -1198,7 +1198,7 @@ func (c *ctx) builtinAlloca(n *cc.PostfixExpression, mode mode, t cc.Type) (r an
 }
 
 // PostfixExpression '(' ArgumentExpressionList ')'
-func (c *ctx) builtinInff(n *cc.PostfixExpression, mode mode, t cc.Type) (r any) {
+func (c *tux) builtinInff(n *cc.PostfixExpression, mode mode, t cc.Type) (r any) {
 	switch mode {
 	case rvalue, constRvalue:
 		defer func() { r = c.convertConst(n, t, n.Type(), r) }()
@@ -1212,7 +1212,7 @@ func (c *ctx) builtinInff(n *cc.PostfixExpression, mode mode, t cc.Type) (r any)
 }
 
 // PostfixExpression '(' ArgumentExpressionList ')'
-func (c *ctx) builtinNanf(n *cc.PostfixExpression, mode mode, t cc.Type) (r any) {
+func (c *tux) builtinNanf(n *cc.PostfixExpression, mode mode, t cc.Type) (r any) {
 	switch mode {
 	case rvalue, constRvalue:
 		defer func() { r = c.convertConst(n, t, n.Type(), r) }()
@@ -1226,7 +1226,7 @@ func (c *ctx) builtinNanf(n *cc.PostfixExpression, mode mode, t cc.Type) (r any)
 }
 
 // PostfixExpression '(' ArgumentExpressionList ')'
-func (c *ctx) builtinHugeValf(n *cc.PostfixExpression, mode mode, t cc.Type) (r any) {
+func (c *tux) builtinHugeValf(n *cc.PostfixExpression, mode mode, t cc.Type) (r any) {
 	switch mode {
 	case rvalue, constRvalue:
 		defer func() { r = c.convertConst(n, t, n.Type(), r) }()
@@ -1240,7 +1240,7 @@ func (c *ctx) builtinHugeValf(n *cc.PostfixExpression, mode mode, t cc.Type) (r 
 }
 
 // PostfixExpression '(' ArgumentExpressionList ')'
-func (c *ctx) builtinHugeVal(n *cc.PostfixExpression, mode mode, t cc.Type) (r any) {
+func (c *tux) builtinHugeVal(n *cc.PostfixExpression, mode mode, t cc.Type) (r any) {
 	switch mode {
 	case rvalue, constRvalue:
 		defer func() { r = c.convertConst(n, t, n.Type(), r) }()
@@ -1254,7 +1254,7 @@ func (c *ctx) builtinHugeVal(n *cc.PostfixExpression, mode mode, t cc.Type) (r a
 }
 
 // int __builtin_constant_p (exp)
-func (c *ctx) builtinConstantP(n cc.ExpressionNode, mode mode, t cc.Type) (r any) {
+func (c *tux) builtinConstantP(n cc.ExpressionNode, mode mode, t cc.Type) (r any) {
 	ret := 0
 	if c.isConstExpr(n) {
 		ret = 1
@@ -1271,7 +1271,7 @@ func (c *ctx) builtinConstantP(n cc.ExpressionNode, mode mode, t cc.Type) (r any
 }
 
 // PostfixExpression '(' ArgumentExpressionList ')'
-func (c *ctx) postfixExpressionCall(n *cc.PostfixExpression, mode mode, t cc.Type) (r any) {
+func (c *tux) postfixExpressionCall(n *cc.PostfixExpression, mode mode, t cc.Type) (r any) {
 	if x, ok := unparen(n.PostfixExpression).(*cc.PrimaryExpression); ok {
 		switch x.Case {
 		case cc.PrimaryExpressionIdent:
@@ -1511,7 +1511,7 @@ func (c *ctx) postfixExpressionCall(n *cc.PostfixExpression, mode mode, t cc.Typ
 	}
 }
 
-func (c *ctx) inline(callSite *cc.PostfixExpression, n *cc.FunctionDefinition, ct *cc.FunctionType) (r any) {
+func (c *tux) inline(callSite *cc.PostfixExpression, n *cc.FunctionDefinition, ct *cc.FunctionType) (r any) {
 	r = fmt.Sprintf("%%.ret%v", c.fn.id())
 	c.fn.inlineStack = &inlineStackItem{
 		outerResult: c.fn.returns,
@@ -1559,7 +1559,7 @@ func unparen(n cc.ExpressionNode) cc.ExpressionNode {
 
 // PostfixExpression "++"
 // PostfixExpression "--"
-func (c *ctx) postfixExpressionIncDec(n *cc.PostfixExpression, mode mode, t cc.Type, op string) (r any) {
+func (c *tux) postfixExpressionIncDec(n *cc.PostfixExpression, mode mode, t cc.Type, op string) (r any) {
 	_, info := c.variable(n.PostfixExpression)
 	idelta := int64(1)
 	if x, ok := n.PostfixExpression.Type().(*cc.PointerType); ok {
@@ -1607,7 +1607,7 @@ type bitfieldPtr struct {
 }
 
 // PostfixExpression '.' IDENTIFIER
-func (c *ctx) postfixExpressionSelect(n *cc.PostfixExpression, mode mode, t cc.Type) (r any) {
+func (c *tux) postfixExpressionSelect(n *cc.PostfixExpression, mode mode, t cc.Type) (r any) {
 	f := n.Field()
 	switch mode {
 	case lvalue:
@@ -1660,7 +1660,7 @@ func (c *ctx) postfixExpressionSelect(n *cc.PostfixExpression, mode mode, t cc.T
 }
 
 // PostfixExpression "->" IDENTIFIER
-func (c *ctx) postfixExpressionPSelect(n *cc.PostfixExpression, mode mode, t cc.Type) (r any) {
+func (c *tux) postfixExpressionPSelect(n *cc.PostfixExpression, mode mode, t cc.Type) (r any) {
 	f := n.Field()
 	switch mode {
 	case lvalue:
@@ -1721,7 +1721,7 @@ func (c *ctx) postfixExpressionPSelect(n *cc.PostfixExpression, mode mode, t cc.
 }
 
 // PostfixExpression '[' ExpressionList ']'
-func (c *ctx) postfixExpressionIndex(n *cc.PostfixExpression, mode mode, t cc.Type) (r any) {
+func (c *tux) postfixExpressionIndex(n *cc.PostfixExpression, mode mode, t cc.Type) (r any) {
 	var ptrExpr, indexExpr cc.ExpressionNode
 	switch {
 	case c.isIntegerType(n.PostfixExpression.Type()):
@@ -1801,7 +1801,7 @@ func (c *ctx) postfixExpressionIndex(n *cc.PostfixExpression, mode mode, t cc.Ty
 }
 
 // '(' TypeName ')' '{' InitializerList ',' '}'
-func (c *ctx) postfixExpressionComplit(n *cc.PostfixExpression, mode mode, t cc.Type) (r any) {
+func (c *tux) postfixExpressionComplit(n *cc.PostfixExpression, mode mode, t cc.Type) (r any) {
 	if dbgInit {
 		trc("(complit tn=%s IN) in={%s}", n.TypeName.Type(), cc.NodeSource(n.InitializerList))
 		defer func() {
@@ -1875,7 +1875,7 @@ func (c *ctx) postfixExpressionComplit(n *cc.PostfixExpression, mode mode, t cc.
 	return r
 }
 
-func (c *ctx) postfixExpression(n *cc.PostfixExpression, mode mode, t cc.Type) (r any) {
+func (c *tux) postfixExpression(n *cc.PostfixExpression, mode mode, t cc.Type) (r any) {
 	switch n.Case {
 	case cc.PostfixExpressionPrimary: // PrimaryExpression
 		return c.expr(n.PrimaryExpression, mode, t)
@@ -1899,7 +1899,7 @@ func (c *ctx) postfixExpression(n *cc.PostfixExpression, mode mode, t cc.Type) (
 	}
 }
 
-func (c *ctx) valueof(n cc.Node) (r cc.Value) {
+func (c *tux) valueof(n cc.Node) (r cc.Value) {
 	if x, ok := n.(cc.ExpressionNode); ok {
 		if r = x.Value(); r != nil && r != cc.Unknown {
 			return r
@@ -1922,7 +1922,7 @@ func (c *ctx) valueof(n cc.Node) (r cc.Value) {
 }
 
 // '-' CastExpression
-func (c *ctx) unaryExpressionMinus(n *cc.UnaryExpression, mode mode, t cc.Type) (r any) {
+func (c *tux) unaryExpressionMinus(n *cc.UnaryExpression, mode mode, t cc.Type) (r any) {
 	switch mode {
 	case void:
 		c.expr(n.CastExpression, mode, n.Type())
@@ -1941,7 +1941,7 @@ func (c *ctx) unaryExpressionMinus(n *cc.UnaryExpression, mode mode, t cc.Type) 
 }
 
 // '+' CastExpression
-func (c *ctx) unaryExpressionPlus(n *cc.UnaryExpression, mode mode, t cc.Type) (r any) {
+func (c *tux) unaryExpressionPlus(n *cc.UnaryExpression, mode mode, t cc.Type) (r any) {
 	switch mode {
 	case rvalue:
 		defer func() { r = c.convert(n, t, n.Type(), r) }()
@@ -1956,7 +1956,7 @@ func (c *ctx) unaryExpressionPlus(n *cc.UnaryExpression, mode mode, t cc.Type) (
 }
 
 // '&' CastExpression
-func (c *ctx) unaryExpressionAddrof(n *cc.UnaryExpression, mode mode, t cc.Type) (r any) {
+func (c *tux) unaryExpressionAddrof(n *cc.UnaryExpression, mode mode, t cc.Type) (r any) {
 	_, info := c.variable(n.CastExpression)
 	switch mode {
 	case rvalue:
@@ -1989,7 +1989,7 @@ func (c *ctx) unaryExpressionAddrof(n *cc.UnaryExpression, mode mode, t cc.Type)
 }
 
 // '*' CastExpression
-func (c *ctx) unaryExpressionDeref(n *cc.UnaryExpression, mode mode, t cc.Type) (r any) {
+func (c *tux) unaryExpressionDeref(n *cc.UnaryExpression, mode mode, t cc.Type) (r any) {
 	switch mode {
 	case void:
 		switch et := n.Type(); {
@@ -2087,7 +2087,7 @@ func (c *ctx) unaryExpressionDeref(n *cc.UnaryExpression, mode mode, t cc.Type) 
 }
 
 // "sizeof" UnaryExpression
-func (c *ctx) unaryExpressionSizeofExpr(n *cc.UnaryExpression, mode mode, t cc.Type) (r any) {
+func (c *tux) unaryExpressionSizeofExpr(n *cc.UnaryExpression, mode mode, t cc.Type) (r any) {
 	switch mode {
 	case rvalue:
 		defer func() { r = c.convert(n, t, n.Type(), r) }()
@@ -2112,7 +2112,7 @@ func (c *ctx) unaryExpressionSizeofExpr(n *cc.UnaryExpression, mode mode, t cc.T
 }
 
 // "sizeof" '(' TypeName ')'
-func (c *ctx) unaryExpressionSizeofType(n *cc.UnaryExpression, mode mode, t cc.Type) (r any) {
+func (c *tux) unaryExpressionSizeofType(n *cc.UnaryExpression, mode mode, t cc.Type) (r any) {
 	switch mode {
 	case rvalue:
 		defer func() { r = c.convert(n, t, n.Type(), r) }()
@@ -2126,7 +2126,7 @@ func (c *ctx) unaryExpressionSizeofType(n *cc.UnaryExpression, mode mode, t cc.T
 }
 
 // "_Alignof" UnaryExpression
-func (c *ctx) unaryExpressionAlignofExpr(n *cc.UnaryExpression, mode mode, t cc.Type) (r any) {
+func (c *tux) unaryExpressionAlignofExpr(n *cc.UnaryExpression, mode mode, t cc.Type) (r any) {
 	switch mode {
 	case rvalue:
 		defer func() { r = c.convert(n, t, n.Type(), r) }()
@@ -2140,7 +2140,7 @@ func (c *ctx) unaryExpressionAlignofExpr(n *cc.UnaryExpression, mode mode, t cc.
 }
 
 // "_Alignof" '(' TypeName ')'
-func (c *ctx) unaryExpressionAlignofType(n *cc.UnaryExpression, mode mode, t cc.Type) (r any) {
+func (c *tux) unaryExpressionAlignofType(n *cc.UnaryExpression, mode mode, t cc.Type) (r any) {
 	switch mode {
 	case rvalue:
 		defer func() { r = c.convert(n, t, n.Type(), r) }()
@@ -2155,7 +2155,7 @@ func (c *ctx) unaryExpressionAlignofType(n *cc.UnaryExpression, mode mode, t cc.
 
 // "++" UnaryExpression
 // "--" UnaryExpression
-func (c *ctx) unaryExpressionIncDec(n *cc.UnaryExpression, mode mode, t cc.Type, op string) (r any) {
+func (c *tux) unaryExpressionIncDec(n *cc.UnaryExpression, mode mode, t cc.Type, op string) (r any) {
 	_, info := c.variable(n.UnaryExpression)
 	idelta := int64(1)
 	if x, ok := n.UnaryExpression.Type().(*cc.PointerType); ok {
@@ -2199,7 +2199,7 @@ func (c *ctx) unaryExpressionIncDec(n *cc.UnaryExpression, mode mode, t cc.Type,
 }
 
 // '~' CastExpression
-func (c *ctx) unaryExpressionCpl(n *cc.UnaryExpression, mode mode, t cc.Type) (r any) {
+func (c *tux) unaryExpressionCpl(n *cc.UnaryExpression, mode mode, t cc.Type) (r any) {
 	switch mode {
 	case rvalue:
 		defer func() { r = c.convert(n, t, n.Type(), r) }()
@@ -2244,7 +2244,7 @@ func (c *ctx) unaryExpressionCpl(n *cc.UnaryExpression, mode mode, t cc.Type) (r
 }
 
 // '!' CastExpression
-func (c *ctx) unaryExpressionNot(n *cc.UnaryExpression, mode mode, t cc.Type) (r any) {
+func (c *tux) unaryExpressionNot(n *cc.UnaryExpression, mode mode, t cc.Type) (r any) {
 	switch mode {
 	case rvalue:
 		defer func() { r = c.convert(n, t, c.ast.Int, r) }()
@@ -2266,7 +2266,7 @@ func (c *ctx) unaryExpressionNot(n *cc.UnaryExpression, mode mode, t cc.Type) (r
 	}
 }
 
-func (c *ctx) unaryExpression(n *cc.UnaryExpression, mode mode, t cc.Type) (r any) {
+func (c *tux) unaryExpression(n *cc.UnaryExpression, mode mode, t cc.Type) (r any) {
 	switch n.Case {
 	case cc.UnaryExpressionPostfix: //  PostfixExpression
 		return c.expr(n.PostfixExpression, mode, t)
@@ -2306,7 +2306,7 @@ func (c *ctx) unaryExpression(n *cc.UnaryExpression, mode mode, t cc.Type) (r an
 	return nothing
 }
 
-func (c *ctx) usualArithmeticConversions(a, b cc.Type) (r cc.Type) {
+func (c *tux) usualArithmeticConversions(a, b cc.Type) (r cc.Type) {
 	if a.Kind() == cc.Ptr && (c.isIntegerType(b) || b.Kind() == cc.Ptr) {
 		return a
 	}
@@ -2318,7 +2318,7 @@ func (c *ctx) usualArithmeticConversions(a, b cc.Type) (r cc.Type) {
 	return cc.UsualArithmeticConversions(a, b)
 }
 
-func (c *ctx) relop(lhs, rhs cc.ExpressionNode, mode mode, t cc.Type, op string) (r any) {
+func (c *tux) relop(lhs, rhs cc.ExpressionNode, mode mode, t cc.Type, op string) (r any) {
 	lt, rt := lhs.Type(), rhs.Type()
 	ct := c.usualArithmeticConversions(lt, rt)
 	switch op {
@@ -2351,7 +2351,7 @@ func (c *ctx) relop(lhs, rhs cc.ExpressionNode, mode mode, t cc.Type, op string)
 	}
 }
 
-func (c *ctx) relationalExpression(n *cc.RelationalExpression, mode mode, t cc.Type) (r any) {
+func (c *tux) relationalExpression(n *cc.RelationalExpression, mode mode, t cc.Type) (r any) {
 	switch n.Case {
 	case cc.RelationalExpressionShift: //  ShiftExpression
 		return c.expr(n.ShiftExpression, mode, t)
@@ -2369,7 +2369,7 @@ func (c *ctx) relationalExpression(n *cc.RelationalExpression, mode mode, t cc.T
 	}
 }
 
-func (c *ctx) equalityExpression(n *cc.EqualityExpression, mode mode, t cc.Type) (r any) {
+func (c *tux) equalityExpression(n *cc.EqualityExpression, mode mode, t cc.Type) (r any) {
 	switch n.Case {
 	case cc.EqualityExpressionRel: // RelationalExpression
 		return c.expr(n.RelationalExpression, mode, t)
@@ -2383,7 +2383,7 @@ func (c *ctx) equalityExpression(n *cc.EqualityExpression, mode mode, t cc.Type)
 	}
 }
 
-func (c *ctx) elemSize(t cc.Type) (r int64) {
+func (c *tux) elemSize(t cc.Type) (r int64) {
 	switch x := t.Undecay().(type) {
 	case *cc.ArrayType:
 		return x.Elem().Undecay().Size()
@@ -2394,7 +2394,7 @@ func (c *ctx) elemSize(t cc.Type) (r int64) {
 	}
 }
 
-func (c *ctx) arithmeticOpRvalue(n, lhs, rhs cc.ExpressionNode, mode mode, t cc.Type, op string, ct cc.Type, lmul, rmul, div int64) (r any) {
+func (c *tux) arithmeticOpRvalue(n, lhs, rhs cc.ExpressionNode, mode mode, t cc.Type, op string, ct cc.Type, lmul, rmul, div int64) (r any) {
 	// trc("%s: lhs=%s rhs=%s mode=%v t=%v op=%s ct=%v", n.Position(), cc.NodeSource(lhs), cc.NodeSource(rhs), mode, t, op, ct)
 	defer func() { r = c.convert(lhs, t, ct, r) }()
 
@@ -2413,7 +2413,7 @@ func (c *ctx) arithmeticOpRvalue(n, lhs, rhs cc.ExpressionNode, mode mode, t cc.
 	return r
 }
 
-func (c *ctx) arithmeticOpLvalue(n, lhs, rhs cc.ExpressionNode, mode mode, t cc.Type, op string, ct cc.Type, lmul, rmul, div int64) (r any) {
+func (c *tux) arithmeticOpLvalue(n, lhs, rhs cc.ExpressionNode, mode mode, t cc.Type, op string, ct cc.Type, lmul, rmul, div int64) (r any) {
 	_, info := c.variable(lhs)
 	switch mode {
 	case lvalue:
@@ -2459,7 +2459,7 @@ func (c *ctx) arithmeticOpLvalue(n, lhs, rhs cc.ExpressionNode, mode mode, t cc.
 	return r
 }
 
-func (c *ctx) arithmeticOpConstRvalue(n, lhs, rhs cc.ExpressionNode, mode mode, t cc.Type, op string, ct cc.Type, lmul, rmul, div int64) (r any) {
+func (c *tux) arithmeticOpConstRvalue(n, lhs, rhs cc.ExpressionNode, mode mode, t cc.Type, op string, ct cc.Type, lmul, rmul, div int64) (r any) {
 	if lmul != 1 || rmul != 1 || div != 1 {
 		c.err(lhs, "internal error: %v %s %s %s", mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs))
 	}
@@ -2569,7 +2569,7 @@ func (c *ctx) arithmeticOpConstRvalue(n, lhs, rhs cc.ExpressionNode, mode mode, 
 	}
 }
 
-func (c *ctx) arithmeticOpAggRvalueComplexDouble(n, lhs, rhs cc.ExpressionNode, mode mode, t cc.Type, op string, lt, rt, ct cc.Type, lmul, rmul, div int64) (r any) {
+func (c *tux) arithmeticOpAggRvalueComplexDouble(n, lhs, rhs cc.ExpressionNode, mode mode, t cc.Type, op string, lt, rt, ct cc.Type, lmul, rmul, div int64) (r any) {
 	if lmul != 1 || rmul != 1 || div != 1 {
 		c.err(lhs, "internal error: %v %s %s %s", mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs))
 		return r
@@ -2723,7 +2723,7 @@ func (c *ctx) arithmeticOpAggRvalueComplexDouble(n, lhs, rhs cc.ExpressionNode, 
 	return r
 }
 
-func (c *ctx) arithmeticOpAggRvalueComplexFloat(n, lhs, rhs cc.ExpressionNode, mode mode, t cc.Type, op string, lt, rt, ct cc.Type, lmul, rmul, div int64) (r any) {
+func (c *tux) arithmeticOpAggRvalueComplexFloat(n, lhs, rhs cc.ExpressionNode, mode mode, t cc.Type, op string, lt, rt, ct cc.Type, lmul, rmul, div int64) (r any) {
 	if lmul != 1 || rmul != 1 || div != 1 {
 		c.err(lhs, "internal error: %v %s %s %s", mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs))
 		return r
@@ -2831,11 +2831,11 @@ func (c *ctx) arithmeticOpAggRvalueComplexFloat(n, lhs, rhs cc.ExpressionNode, m
 	return r
 }
 
-func (c *ctx) complexFloat(n cc.Node, v c64) (re, im any) {
+func (c *tux) complexFloat(n cc.Node, v c64) (re, im any) {
 	return c.complexFloatPart(n, v.re), c.complexFloatPart(n, v.im)
 }
 
-func (c *ctx) complexFloatPart(n cc.Node, v any) any {
+func (c *tux) complexFloatPart(n cc.Node, v any) any {
 	switch x := v.(type) {
 	case ptr:
 		return c.load(n, x.any, c.ast.Float)
@@ -2844,11 +2844,11 @@ func (c *ctx) complexFloatPart(n cc.Node, v any) any {
 	}
 }
 
-func (c *ctx) complexDouble(n cc.Node, v c128) (re, im any) {
+func (c *tux) complexDouble(n cc.Node, v c128) (re, im any) {
 	return c.complexDoublePart(n, v.re), c.complexDoublePart(n, v.im)
 }
 
-func (c *ctx) complexDoublePart(n cc.Node, v any) any {
+func (c *tux) complexDoublePart(n cc.Node, v any) any {
 	switch x := v.(type) {
 	case ptr:
 		return c.load(n, x.any, c.ast.Double)
@@ -2857,7 +2857,7 @@ func (c *ctx) complexDoublePart(n cc.Node, v any) any {
 	}
 }
 
-func (c *ctx) arithmeticOp(n, lhs, rhs cc.ExpressionNode, mode mode, t cc.Type, op string) (r any) {
+func (c *tux) arithmeticOp(n, lhs, rhs cc.ExpressionNode, mode mode, t cc.Type, op string) (r any) {
 	lt, rt := lhs.Type(), rhs.Type()
 	ct := c.usualArithmeticConversions(lt, rt)
 	rmul := int64(1)
@@ -2941,7 +2941,7 @@ func (c *ctx) arithmeticOp(n, lhs, rhs cc.ExpressionNode, mode mode, t cc.Type, 
 	return r
 }
 
-func (c *ctx) additiveExpression(n *cc.AdditiveExpression, mode mode, t cc.Type) (r any) {
+func (c *tux) additiveExpression(n *cc.AdditiveExpression, mode mode, t cc.Type) (r any) {
 	switch n.Case {
 	case cc.AdditiveExpressionMul: // MultiplicativeExpression
 		return c.expr(n.MultiplicativeExpression, mode, t)
@@ -2955,7 +2955,7 @@ func (c *ctx) additiveExpression(n *cc.AdditiveExpression, mode mode, t cc.Type)
 	}
 }
 
-func (c *ctx) toBaseType(n cc.Node, v any, t cc.Type) (r any) {
+func (c *tux) toBaseType(n cc.Node, v any, t cc.Type) (r any) {
 	if c.isIntegerType(t) && t.Size() < 4 {
 		return c.convert(n, c.ast.Int, t, v)
 	}
@@ -2964,7 +2964,7 @@ func (c *ctx) toBaseType(n cc.Node, v any, t cc.Type) (r any) {
 }
 
 // returns w 0 or w 1 only.
-func (c *ctx) bool(n cc.ExpressionNode) (r any) {
+func (c *tux) bool(n cc.ExpressionNode) (r any) {
 	switch {
 	case c.isZero(n):
 		c.expr(n, rvalue, n.Type())
@@ -2980,7 +2980,7 @@ func (c *ctx) bool(n cc.ExpressionNode) (r any) {
 }
 
 // LogicalOrExpression "||" LogicalAndExpression
-func (c *ctx) logicalOrExpressionLOr(n *cc.LogicalOrExpression, mode mode, t cc.Type) (r any) {
+func (c *tux) logicalOrExpressionLOr(n *cc.LogicalOrExpression, mode mode, t cc.Type) (r any) {
 	switch mode {
 	case rvalue:
 		defer func() { r = c.convert(n, t, c.ast.Int, r) }()
@@ -3016,7 +3016,7 @@ func (c *ctx) logicalOrExpressionLOr(n *cc.LogicalOrExpression, mode mode, t cc.
 }
 
 // LogicalAndExpression "&&" InclusiveOrExpression
-func (c *ctx) logicalAndExpressionLAnd(n *cc.LogicalAndExpression, mode mode, t cc.Type) (r any) {
+func (c *tux) logicalAndExpressionLAnd(n *cc.LogicalAndExpression, mode mode, t cc.Type) (r any) {
 	switch mode {
 	case rvalue:
 		defer func() { r = c.convert(n, t, n.Type(), r) }()
@@ -3052,7 +3052,7 @@ func (c *ctx) logicalAndExpressionLAnd(n *cc.LogicalAndExpression, mode mode, t 
 	}
 }
 
-func (c *ctx) logicalOrExpression(n *cc.LogicalOrExpression, mode mode, t cc.Type) (r any) {
+func (c *tux) logicalOrExpression(n *cc.LogicalOrExpression, mode mode, t cc.Type) (r any) {
 	switch n.Case {
 	case cc.LogicalOrExpressionLAnd: // LogicalAndExpression
 		return c.expr(n.LogicalAndExpression, mode, t)
@@ -3064,7 +3064,7 @@ func (c *ctx) logicalOrExpression(n *cc.LogicalOrExpression, mode mode, t cc.Typ
 	}
 }
 
-func (c *ctx) logicalAndExpression(n *cc.LogicalAndExpression, mode mode, t cc.Type) (r any) {
+func (c *tux) logicalAndExpression(n *cc.LogicalAndExpression, mode mode, t cc.Type) (r any) {
 	switch n.Case {
 	case cc.LogicalAndExpressionOr: // InclusiveOrExpression
 		return c.expr(n.InclusiveOrExpression, mode, t)
@@ -3076,7 +3076,7 @@ func (c *ctx) logicalAndExpression(n *cc.LogicalAndExpression, mode mode, t cc.T
 	}
 }
 
-func (c *ctx) multiplicativeExpression(n *cc.MultiplicativeExpression, mode mode, t cc.Type) (r any) {
+func (c *tux) multiplicativeExpression(n *cc.MultiplicativeExpression, mode mode, t cc.Type) (r any) {
 	switch n.Case {
 	case cc.MultiplicativeExpressionCast: // CastExpression
 		return c.expr(n.CastExpression, mode, t)
@@ -3092,7 +3092,7 @@ func (c *ctx) multiplicativeExpression(n *cc.MultiplicativeExpression, mode mode
 	}
 }
 
-func (c *ctx) inclusiveOrExpression(n *cc.InclusiveOrExpression, mode mode, t cc.Type) (r any) {
+func (c *tux) inclusiveOrExpression(n *cc.InclusiveOrExpression, mode mode, t cc.Type) (r any) {
 	switch n.Case {
 	case cc.InclusiveOrExpressionXor: // ExclusiveOrExpression
 		return c.expr(n.ExclusiveOrExpression, mode, t)
@@ -3104,7 +3104,7 @@ func (c *ctx) inclusiveOrExpression(n *cc.InclusiveOrExpression, mode mode, t cc
 	}
 }
 
-func (c *ctx) exclusiveOrExpression(n *cc.ExclusiveOrExpression, mode mode, t cc.Type) (r any) {
+func (c *tux) exclusiveOrExpression(n *cc.ExclusiveOrExpression, mode mode, t cc.Type) (r any) {
 	switch n.Case {
 	case cc.ExclusiveOrExpressionAnd: // AndExpression
 		return c.expr(n.AndExpression, mode, t)
@@ -3116,7 +3116,7 @@ func (c *ctx) exclusiveOrExpression(n *cc.ExclusiveOrExpression, mode mode, t cc
 	}
 }
 
-func (c *ctx) andExpression(n *cc.AndExpression, mode mode, t cc.Type) (r any) {
+func (c *tux) andExpression(n *cc.AndExpression, mode mode, t cc.Type) (r any) {
 	switch n.Case {
 	case cc.AndExpressionEq: // EqualityExpression
 		return c.expr(n.EqualityExpression, mode, t)
@@ -3128,7 +3128,7 @@ func (c *ctx) andExpression(n *cc.AndExpression, mode mode, t cc.Type) (r any) {
 	}
 }
 
-func (c *ctx) shiftop(lhs, rhs cc.ExpressionNode, mode mode, t cc.Type, op string) (r any) {
+func (c *tux) shiftop(lhs, rhs cc.ExpressionNode, mode mode, t cc.Type, op string) (r any) {
 	lt, rt := lhs.Type(), rhs.Type()
 	plt := cc.IntegerPromotion(lt)
 	prt := cc.IntegerPromotion(rt)
@@ -3165,7 +3165,7 @@ func (c *ctx) shiftop(lhs, rhs cc.ExpressionNode, mode mode, t cc.Type, op strin
 	return r
 }
 
-func (c *ctx) shiftExpression(n *cc.ShiftExpression, mode mode, t cc.Type) (r any) {
+func (c *tux) shiftExpression(n *cc.ShiftExpression, mode mode, t cc.Type) (r any) {
 	switch n.Case {
 	case cc.ShiftExpressionAdd: // AdditiveExpression
 		return c.expr(n.AdditiveExpression, mode, t)
@@ -3180,7 +3180,7 @@ func (c *ctx) shiftExpression(n *cc.ShiftExpression, mode mode, t cc.Type) (r an
 }
 
 // '(' TypeName ')' CastExpression
-func (c *ctx) castExpressionCast(n *cc.CastExpression, mode mode, t cc.Type) (r any) {
+func (c *tux) castExpressionCast(n *cc.CastExpression, mode mode, t cc.Type) (r any) {
 	if s := strings.TrimSpace(cc.NodeSource(n.CastExpression)); strings.HasPrefix(s, "__builtin_va_arg(") {
 		if !c.isBaseType(n.CastExpression, n.TypeName.Type()) {
 			c.err(n, "unsupported type for va_arg: %s", n.TypeName.Type())
@@ -3228,7 +3228,7 @@ func (c *ctx) castExpressionCast(n *cc.CastExpression, mode mode, t cc.Type) (r 
 	return r
 }
 
-func (c *ctx) castExpression(n *cc.CastExpression, mode mode, t cc.Type) (r any) {
+func (c *tux) castExpression(n *cc.CastExpression, mode mode, t cc.Type) (r any) {
 	switch n.Case {
 	case cc.CastExpressionUnary: // UnaryExpression
 		return c.expr(n.UnaryExpression, mode, t)
@@ -3241,7 +3241,7 @@ func (c *ctx) castExpression(n *cc.CastExpression, mode mode, t cc.Type) (r any)
 }
 
 // LogicalOrExpression '?' ExpressionList ':' ConditionalExpression
-func (c *ctx) conditionalExpressionCond(n *cc.ConditionalExpression, mode mode, t cc.Type) (r any) {
+func (c *tux) conditionalExpressionCond(n *cc.ConditionalExpression, mode mode, t cc.Type) (r any) {
 	//	jnz lorExpr, @a, @b
 	// @a
 	//	r = exprList
@@ -3375,7 +3375,7 @@ func (c *ctx) conditionalExpressionCond(n *cc.ConditionalExpression, mode mode, 
 	}
 }
 
-func (c *ctx) conditionalExpression(n *cc.ConditionalExpression, mode mode, t cc.Type) (r any) {
+func (c *tux) conditionalExpression(n *cc.ConditionalExpression, mode mode, t cc.Type) (r any) {
 	switch n.Case {
 	case cc.ConditionalExpressionLOr: // LogicalOrExpression
 		return c.expr(n.LogicalOrExpression, mode, t)
@@ -3388,7 +3388,7 @@ func (c *ctx) conditionalExpression(n *cc.ConditionalExpression, mode mode, t cc
 }
 
 // ExpressionList ',' AssignmentExpression
-func (c *ctx) expressionList(n *cc.ExpressionList, mode mode, t cc.Type) (r any) {
+func (c *tux) expressionList(n *cc.ExpressionList, mode mode, t cc.Type) (r any) {
 	for ; n != nil; n = n.ExpressionList {
 		mode2 := mode
 		t2 := t
@@ -3402,7 +3402,7 @@ func (c *ctx) expressionList(n *cc.ExpressionList, mode mode, t cc.Type) (r any)
 }
 
 // ConditionalExpression
-func (c *ctx) ConstantExpression(n *cc.ConstantExpression, mode mode, t cc.Type) (r any) {
+func (c *tux) ConstantExpression(n *cc.ConstantExpression, mode mode, t cc.Type) (r any) {
 	if v := n.ConditionalExpression.Value(); v != nil {
 		return c.value(n, mode, t, v, false)
 	}
@@ -3411,7 +3411,7 @@ func (c *ctx) ConstantExpression(n *cc.ConstantExpression, mode mode, t cc.Type)
 	return r
 }
 
-func (c *ctx) expr(n cc.ExpressionNode, mode mode, t cc.Type) (r any) {
+func (c *tux) expr(n cc.ExpressionNode, mode mode, t cc.Type) (r any) {
 	if n == nil && mode == void {
 		return nothing
 	}

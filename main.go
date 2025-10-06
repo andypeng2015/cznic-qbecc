@@ -111,8 +111,8 @@
 // # Hardening
 //
 //  * There are 1000+ individual C test cases in use.
-//  * Each commit is fuzzed using [CSmith] for 4 hours or 4000 tests, whichever comes first.
-//  * On targets supporting [Valgrind], C binaries are tested via `valgrind --tool=memcheck`.
+//  * Fuzzing by [CSmith].
+//  * Memory correctness check by [Valgrind].
 //
 // # C Standards Support
 //

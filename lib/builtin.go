@@ -16,7 +16,7 @@ type args map[string]any
 //
 // %a -> %.n, %b -> %.n+1, ...
 // %ret is the return value, if any.
-func (c *ctx) builtin(s string, args args) (r any) {
+func (c *tux) builtin(s string, args args) (r any) {
 	m := map[string]string{}
 	for s != "" {
 		sigil := s[0]
@@ -65,7 +65,7 @@ func (c *ctx) builtin(s string, args args) (r any) {
 }
 
 // int __builtin_clz(unsigned int x);
-func (c *ctx) builtinClz(n cc.ExpressionNode, mode mode, t cc.Type) (r any) {
+func (c *tux) builtinClz(n cc.ExpressionNode, mode mode, t cc.Type) (r any) {
 	e := c.expr(n, rvalue, c.ast.UInt)
 	switch mode {
 	case rvalue:
@@ -110,7 +110,7 @@ func (c *ctx) builtinClz(n cc.ExpressionNode, mode mode, t cc.Type) (r any) {
 }
 
 // int __builtin_clzl(unsigned long x);
-func (c *ctx) builtinClzl(n cc.ExpressionNode, mode mode, t cc.Type) (r any) {
+func (c *tux) builtinClzl(n cc.ExpressionNode, mode mode, t cc.Type) (r any) {
 	if c.ast.ULong.Size() == 32 {
 		return c.builtinClz(n, mode, t)
 	}
@@ -119,7 +119,7 @@ func (c *ctx) builtinClzl(n cc.ExpressionNode, mode mode, t cc.Type) (r any) {
 }
 
 // int __builtin_clzll(unsigned long long x);
-func (c *ctx) clzll(n cc.ExpressionNode, mode mode, t cc.Type) (r any) {
+func (c *tux) clzll(n cc.ExpressionNode, mode mode, t cc.Type) (r any) {
 	e := c.expr(n, rvalue, c.ast.ULongLong)
 	switch mode {
 	case rvalue:
@@ -170,7 +170,7 @@ func (c *ctx) clzll(n cc.ExpressionNode, mode mode, t cc.Type) (r any) {
 }
 
 // int __builtin_ctz (unsigned int x);
-func (c *ctx) builtinCtz(n cc.ExpressionNode, mode mode, t cc.Type) (r any) {
+func (c *tux) builtinCtz(n cc.ExpressionNode, mode mode, t cc.Type) (r any) {
 	e := c.expr(n, rvalue, c.ast.UInt)
 	switch mode {
 	case rvalue:
@@ -215,7 +215,7 @@ func (c *ctx) builtinCtz(n cc.ExpressionNode, mode mode, t cc.Type) (r any) {
 }
 
 // int __builtin_ctzl (unsigned long x);
-func (c *ctx) builtinCtzl(n cc.ExpressionNode, mode mode, t cc.Type) (r any) {
+func (c *tux) builtinCtzl(n cc.ExpressionNode, mode mode, t cc.Type) (r any) {
 	if c.ast.ULong.Size() == 32 {
 		return c.builtinCtz(n, mode, t)
 	}
@@ -224,7 +224,7 @@ func (c *ctx) builtinCtzl(n cc.ExpressionNode, mode mode, t cc.Type) (r any) {
 }
 
 // int __builtin_ctzll (unsigned long long);
-func (c *ctx) builtinCtzll(n cc.ExpressionNode, mode mode, t cc.Type) (r any) {
+func (c *tux) builtinCtzll(n cc.ExpressionNode, mode mode, t cc.Type) (r any) {
 	e := c.expr(n, rvalue, c.ast.ULongLong)
 	switch mode {
 	case rvalue:
@@ -275,7 +275,7 @@ func (c *ctx) builtinCtzll(n cc.ExpressionNode, mode mode, t cc.Type) (r any) {
 }
 
 // int __isfinitef(float x);
-func (c *ctx) isfinitef(n cc.ExpressionNode, mode mode, t cc.Type) (r any) {
+func (c *tux) isfinitef(n cc.ExpressionNode, mode mode, t cc.Type) (r any) {
 	e := c.expr(n, rvalue, c.ast.Float)
 	switch mode {
 	case rvalue:
@@ -293,7 +293,7 @@ func (c *ctx) isfinitef(n cc.ExpressionNode, mode mode, t cc.Type) (r any) {
 }
 
 // int __isfinite(double x);
-func (c *ctx) isfinite(n cc.ExpressionNode, mode mode, t cc.Type) (r any) {
+func (c *tux) isfinite(n cc.ExpressionNode, mode mode, t cc.Type) (r any) {
 	e := c.expr(n, rvalue, c.ast.Double)
 	switch mode {
 	case rvalue:
@@ -311,12 +311,12 @@ func (c *ctx) isfinite(n cc.ExpressionNode, mode mode, t cc.Type) (r any) {
 }
 
 // int __isfinitel(long double x);
-func (c *ctx) isfinitel(n cc.ExpressionNode, mode mode, t cc.Type) (r any) {
+func (c *tux) isfinitel(n cc.ExpressionNode, mode mode, t cc.Type) (r any) {
 	return c.isfinite(n, mode, t)
 }
 
 // _Bool __builtin_add_overflowInt64(int64_t a, int64_t b, int64_t* p);
-func (c *ctx) builtinAddOverflowInt64(n *cc.ArgumentExpressionList, mode mode, t cc.Type) (r any) {
+func (c *tux) builtinAddOverflowInt64(n *cc.ArgumentExpressionList, mode mode, t cc.Type) (r any) {
 	a := c.expr(n.AssignmentExpression, rvalue, c.ast.LongLong)
 	n = n.ArgumentExpressionList
 	b := c.expr(n.AssignmentExpression, rvalue, c.ast.LongLong)
@@ -347,7 +347,7 @@ func (c *ctx) builtinAddOverflowInt64(n *cc.ArgumentExpressionList, mode mode, t
 }
 
 // _Bool __builtin_add_overflowUint64(uint64_t a, uint64_t b, uint64_t* p);
-func (c *ctx) builtinAddOverflowUint64(n *cc.ArgumentExpressionList, mode mode, t cc.Type) (r any) {
+func (c *tux) builtinAddOverflowUint64(n *cc.ArgumentExpressionList, mode mode, t cc.Type) (r any) {
 	a := c.expr(n.AssignmentExpression, rvalue, c.ast.LongLong)
 	n = n.ArgumentExpressionList
 	b := c.expr(n.AssignmentExpression, rvalue, c.ast.LongLong)
@@ -374,7 +374,7 @@ func (c *ctx) builtinAddOverflowUint64(n *cc.ArgumentExpressionList, mode mode, 
 }
 
 // _Bool __builtin_mul_overflowInt64(int64_t a, int64_t b, int64_t* p);
-func (c *ctx) builtinMulOverflowInt64(n *cc.ArgumentExpressionList, mode mode, t cc.Type) (r any) {
+func (c *tux) builtinMulOverflowInt64(n *cc.ArgumentExpressionList, mode mode, t cc.Type) (r any) {
 	a := c.expr(n.AssignmentExpression, rvalue, c.ast.LongLong)
 	n = n.ArgumentExpressionList
 	b := c.expr(n.AssignmentExpression, rvalue, c.ast.LongLong)
@@ -415,7 +415,7 @@ func (c *ctx) builtinMulOverflowInt64(n *cc.ArgumentExpressionList, mode mode, t
 }
 
 // _Bool __builtin_mul_overflowUint64(uint64_t a, uint64_t b, uint64_t* p);
-func (c *ctx) builtinMulOverflowUint64(n *cc.ArgumentExpressionList, mode mode, t cc.Type) (r any) {
+func (c *tux) builtinMulOverflowUint64(n *cc.ArgumentExpressionList, mode mode, t cc.Type) (r any) {
 	a := c.expr(n.AssignmentExpression, rvalue, c.ast.LongLong)
 	n = n.ArgumentExpressionList
 	b := c.expr(n.AssignmentExpression, rvalue, c.ast.LongLong)
@@ -466,7 +466,7 @@ func (c *ctx) builtinMulOverflowUint64(n *cc.ArgumentExpressionList, mode mode, 
 }
 
 // _Bool __builtin_sub_overflowInt64(int64_t a, int64_t b, int64_t* p);
-func (c *ctx) builtinSubOverflowInt64(n *cc.ArgumentExpressionList, mode mode, t cc.Type) (r any) {
+func (c *tux) builtinSubOverflowInt64(n *cc.ArgumentExpressionList, mode mode, t cc.Type) (r any) {
 	a := c.expr(n.AssignmentExpression, rvalue, c.ast.LongLong)
 	n = n.ArgumentExpressionList
 	b := c.expr(n.AssignmentExpression, rvalue, c.ast.LongLong)
@@ -500,7 +500,7 @@ func (c *ctx) builtinSubOverflowInt64(n *cc.ArgumentExpressionList, mode mode, t
 }
 
 // _Bool __builtin_sub_overflowUint64(uint64_t a, uint64_t b, uint64_t* p);
-func (c *ctx) builtinSubOverflowUint64(n *cc.ArgumentExpressionList, mode mode, t cc.Type) (r any) {
+func (c *tux) builtinSubOverflowUint64(n *cc.ArgumentExpressionList, mode mode, t cc.Type) (r any) {
 	a := c.expr(n.AssignmentExpression, rvalue, c.ast.LongLong)
 	n = n.ArgumentExpressionList
 	b := c.expr(n.AssignmentExpression, rvalue, c.ast.LongLong)

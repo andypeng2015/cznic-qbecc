@@ -173,7 +173,7 @@ func (l *linkerObject) inspectSSA(ssa []byte, nm string) (ok bool) {
 	return true
 }
 
-func (l *linkerObject) goabi0(w io.Writer, ssa []byte, nm string, externs map[string]*linkerObject, includes bool) (ok bool) {
+func (l *linkerObject) goabi0(w io.Writer, ssa []byte, nm string, externs map[string]*linkerObject, includes bool, atomics *bool) (ok bool) {
 	a := strings.Split(string(ssa), "\n")
 	wi := 0
 	for _, v := range a {
@@ -193,8 +193,19 @@ func (l *linkerObject) goabi0(w io.Writer, ssa []byte, nm string, externs map[st
 		return false
 	}
 
+	needAtomics := *atomics
+
+	defer func() {
+		if needAtomics {
+			*atomics = true
+		}
+	}()
+
 	rewritten := parser.RewriteSource(func(nm string) (r string) {
 		cname := unquote(nm[1:])
+		if !needAtomics && (strings.HasPrefix(cname, "__atomic_") || cname == "__sync_") {
+			needAtomics = true
+		}
 		if !isQBEExported(nm) {
 			return nm
 		}
@@ -438,11 +449,12 @@ func (t *Task) linkGoABI0() {
 	}()
 
 	includes := true
+	atomics := false
 	for _, lo := range t.linkerObjects {
 		cf := lo.compilerFile
 		switch cf.outType {
 		case fileQbeSSA:
-			if !lo.goabi0(w, cf.out.([]byte), cf.name, externs, includes) {
+			if !lo.goabi0(w, cf.out.([]byte), cf.name, externs, includes, &atomics) {
 				return
 			}
 		case fileLib:
@@ -453,7 +465,7 @@ func (t *Task) linkGoABI0() {
 		}
 		includes = false
 	}
-	if err := t.saveGoPrototypes(goFn, ""); err != nil {
+	if err := t.saveGoPrototypes(goFn, "", atomics); err != nil {
 		t.err(fileNode(goFn), "%v", err)
 	}
 }
@@ -531,15 +543,23 @@ func loadPackage(importPath string) (pkg *gc.Package, err error) {
 	return cfg.NewPackage("", importPath, "", nil, false, gc.TypeCheckNone)
 }
 
-func (task *Task) goPrototypes(prolog string) (b *bytes.Buffer, err error) {
+func (task *Task) goPrototypes(prolog string, atomics bool) (b *bytes.Buffer, err error) {
+	var s string
+	if atomics {
+		s = `
+	"sync"
+	"sync/atomic"
+	"unsafe"
+`
+	}
 	if prolog == "" {
 		prolog = fmt.Sprintf(`package %s
 
 import (
-	"modernc.org/libc"
+%s	"modernc.org/libc"
 )
 
-`, task.packageName)
+`, task.packageName, s)
 	}
 	hasMain := false
 	b = bytes.NewBuffer([]byte(prolog))
@@ -583,11 +603,119 @@ func main() {
 	return b, nil
 }
 
-func (task *Task) saveGoPrototypes(fn, prolog string) (err error) {
-	b, err := task.goPrototypes(prolog)
+func (task *Task) saveGoPrototypes(fn, prolog string, atomics bool) (err error) {
+	b, err := task.goPrototypes(prolog, atomics)
 	if err != nil {
 		return err
 	}
 
+	if atomics {
+		b.WriteString(abi0Atomics)
+	}
 	return os.WriteFile(fn, b.Bytes(), 0660)
 }
+
+const abi0Atomics = `
+var __atomicMu sync.Mutex
+
+func __qbe_sync_synchronize(tls *libc.TLS) {
+	__atomicMu.Lock()
+	__atomicMu.Unlock()
+}
+
+func __atomic_store_nInt8(tls *libc.TLS, p uintptr, val int32, memorder int32) {
+	__atomicMu.Lock()
+
+	defer __atomicMu.Unlock()
+
+	*(*int8)(unsafe.Pointer(p)) = int8(val)
+}
+
+func __atomic_store_nUint8(tls *libc.TLS, p uintptr, val int32, memorder int32) {
+	__atomicMu.Lock()
+
+	defer __atomicMu.Unlock()
+
+	*(*uint8)(unsafe.Pointer(p)) = uint8(val)
+}
+
+func __atomic_store_nInt16(tls *libc.TLS, p uintptr, val int32, memorder int32) {
+	__atomicMu.Lock()
+
+	defer __atomicMu.Unlock()
+
+	*(*int16)(unsafe.Pointer(p)) = int16(val)
+}
+
+func __atomic_store_nUint16(tls *libc.TLS, p uintptr, val int32, memorder int32) {
+	__atomicMu.Lock()
+
+	defer __atomicMu.Unlock()
+
+	*(*uint16)(unsafe.Pointer(p)) = uint16(val)
+}
+
+func __atomic_store_nInt32(tls *libc.TLS, p uintptr, val int32, memorder int32) {
+	atomic.StoreInt32((*int32)(unsafe.Pointer(p)), val)
+}
+
+func __atomic_store_nUint32(tls *libc.TLS, p uintptr, val uint32, memorder int32) {
+	atomic.StoreUint32((*uint32)(unsafe.Pointer(p)), val)
+}
+
+func __atomic_store_nInt64(tls *libc.TLS, p uintptr, val int64, memorder int32) {
+	atomic.StoreInt64((*int64)(unsafe.Pointer(p)), val)
+}
+
+func __atomic_store_nUint64(tls *libc.TLS, p uintptr, val uint64, memorder int32) {
+	atomic.StoreUint64((*uint64)(unsafe.Pointer(p)), val)
+}
+
+func __atomic_load_nInt8(tls *libc.TLS, p uintptr, memorder int32) int32 {
+	__atomicMu.Lock()
+
+	defer __atomicMu.Unlock()
+
+	return int32(*(*int8)(unsafe.Pointer(p)))
+}
+
+func __atomic_load_nUint8(tls *libc.TLS, p uintptr, memorder int32) int32 {
+	__atomicMu.Lock()
+
+	defer __atomicMu.Unlock()
+
+	return int32(*(*uint8)(unsafe.Pointer(p)))
+}
+
+func __atomic_load_nInt16(tls *libc.TLS, p uintptr, memorder int32) int32 {
+	__atomicMu.Lock()
+
+	defer __atomicMu.Unlock()
+
+	return int32(*(*int16)(unsafe.Pointer(p)))
+}
+
+func __atomic_load_nUint16(tls *libc.TLS, p uintptr, memorder int32) int32 {
+	__atomicMu.Lock()
+
+	defer __atomicMu.Unlock()
+
+	return int32(*(*uint16)(unsafe.Pointer(p)))
+}
+
+func __atomic_load_nInt32(tls *libc.TLS, p uintptr, memorder int32) int32 {
+	return atomic.LoadInt32((*int32)(unsafe.Pointer(p)))
+}
+
+func __atomic_load_nUint32(tls *libc.TLS, p uintptr, memorder int32) int32 {
+	return int32(atomic.LoadUint32((*uint32)(unsafe.Pointer(p))))
+}
+
+func __atomic_load_nInt64(tls *libc.TLS, p uintptr, memorder int32) int64 {
+	return atomic.LoadInt64((*int64)(unsafe.Pointer(p)))
+}
+
+func __atomic_load_nUint64(tls *libc.TLS, p uintptr, memorder int32) uint64 {
+	return atomic.LoadUint64((*uint64)(unsafe.Pointer(p)))
+}
+`

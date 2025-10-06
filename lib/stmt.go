@@ -112,7 +112,7 @@ const (
 )
 
 // ExpressionList ';'
-func (c *ctx) expressionStatement(n *cc.ExpressionStatement) {
+func (c *tux) expressionStatement(n *cc.ExpressionStatement) {
 	if n.ExpressionList == nil {
 		return
 	}
@@ -133,7 +133,7 @@ func (c *ctx) expressionStatement(n *cc.ExpressionStatement) {
 }
 
 // "return" ExpressionList ';'
-func (c *ctx) jumpStatementReturn(n *cc.JumpStatement) {
+func (c *tux) jumpStatementReturn(n *cc.JumpStatement) {
 	s := any("")
 	switch {
 	case c.fn.returns.Kind() != cc.Void:
@@ -176,7 +176,7 @@ func (c *ctx) jumpStatementReturn(n *cc.JumpStatement) {
 	}
 }
 
-func (c *ctx) jumpStatement(n *cc.JumpStatement) {
+func (c *tux) jumpStatement(n *cc.JumpStatement) {
 	switch n.Case {
 	case cc.JumpStatementGoto: // "goto" IDENTIFIER ';'
 		c.w("\tjmp @%s\n", n.Token2.Src())
@@ -194,7 +194,7 @@ func (c *ctx) jumpStatement(n *cc.JumpStatement) {
 	}
 }
 
-func (c *ctx) statement(n *cc.Statement) {
+func (c *tux) statement(n *cc.Statement) {
 	c.pos(n)
 	switch n.Case {
 	case cc.StatementLabeled: // LabeledStatement
@@ -217,7 +217,7 @@ func (c *ctx) statement(n *cc.Statement) {
 	}
 }
 
-func (c *ctx) labeledStatement(n *cc.LabeledStatement) {
+func (c *tux) labeledStatement(n *cc.LabeledStatement) {
 	switch n.Case {
 	case cc.LabeledStatementLabel: // IDENTIFIER ':' Statement
 		c.w("@%s\n", n.Token.Src())
@@ -234,7 +234,7 @@ func (c *ctx) labeledStatement(n *cc.LabeledStatement) {
 	}
 }
 
-func (c *ctx) selectionStatement(n *cc.SelectionStatement) {
+func (c *tux) selectionStatement(n *cc.SelectionStatement) {
 	switch n.Case {
 	case cc.SelectionStatementIf: // "if" '(' ExpressionList ')' Statement
 		c.selectionStatementIf(n)
@@ -321,7 +321,7 @@ case 20:
 */
 
 // "switch" '(' ExpressionList ')' Statement
-func (c *ctx) selectionStatementSwitch(n *cc.SelectionStatement) {
+func (c *tux) selectionStatementSwitch(n *cc.SelectionStatement) {
 	el := n.ExpressionList
 	et := el.Type()
 
@@ -417,7 +417,7 @@ func (c *ctx) selectionStatementSwitch(n *cc.SelectionStatement) {
 }
 
 // "case" ConstantExpression ':' Statement
-func (c *ctx) labeledStatementSwitchLabel(n *cc.LabeledStatement) {
+func (c *tux) labeledStatementSwitchLabel(n *cc.LabeledStatement) {
 	ctx := c.fn.switchCtx
 	cs := ctx.cases[ctx.case2index[n]]
 	c.w("%s\n\tjmp %s\n", c.label(), cs.label)
@@ -425,17 +425,17 @@ func (c *ctx) labeledStatementSwitchLabel(n *cc.LabeledStatement) {
 	c.statement(n.Statement)
 }
 
-func (c *ctx) jumpStatementBreak(n *cc.JumpStatement) {
+func (c *tux) jumpStatementBreak(n *cc.JumpStatement) {
 	c.w("%s\n\tjmp %s\n", c.label(), c.fn.breakCtx.label)
 	c.w("%s\n", c.label())
 }
 
-func (c *ctx) jumpStatementContinue(n *cc.JumpStatement) {
+func (c *tux) jumpStatementContinue(n *cc.JumpStatement) {
 	c.w("%s\n\tjmp %s\n", c.label(), c.fn.continueCtx.label)
 	c.w("%s\n", c.label())
 }
 
-func (c *ctx) isZero(n cc.ExpressionNode) (r bool) {
+func (c *tux) isZero(n cc.ExpressionNode) (r bool) {
 	switch x := n.Value().(type) {
 	case *cc.UnknownValue:
 		return false
@@ -452,7 +452,7 @@ func (c *ctx) isZero(n cc.ExpressionNode) (r bool) {
 	}
 }
 
-func (c *ctx) isNonzero(n cc.ExpressionNode) (r bool) {
+func (c *tux) isNonzero(n cc.ExpressionNode) (r bool) {
 	switch x := n.Value().(type) {
 	case *cc.UnknownValue:
 		return false
@@ -470,7 +470,7 @@ func (c *ctx) isNonzero(n cc.ExpressionNode) (r bool) {
 }
 
 // "if" '(' ExpressionList ')' Statement
-func (c *ctx) selectionStatementIf(n *cc.SelectionStatement) {
+func (c *tux) selectionStatementIf(n *cc.SelectionStatement) {
 	a := c.label()
 	z := c.label()
 	//	jnz expr @a, @z
@@ -496,7 +496,7 @@ func (c *ctx) selectionStatementIf(n *cc.SelectionStatement) {
 }
 
 // "if" '(' ExpressionList ')' Statement "else" Statement
-func (c *ctx) selectionStatementIfElse(n *cc.SelectionStatement) {
+func (c *tux) selectionStatementIfElse(n *cc.SelectionStatement) {
 	a := c.label()
 	b := c.label()
 	z := c.label()
@@ -537,7 +537,7 @@ func (c *ctx) selectionStatementIfElse(n *cc.SelectionStatement) {
 	}
 }
 
-func (c *ctx) iterationStatement(n *cc.IterationStatement) {
+func (c *tux) iterationStatement(n *cc.IterationStatement) {
 	switch n.Case {
 	case cc.IterationStatementWhile: // "while" '(' ExpressionList ')' Statement
 		c.iterationStatementWhile(n)
@@ -553,7 +553,7 @@ func (c *ctx) iterationStatement(n *cc.IterationStatement) {
 }
 
 // "do" Statement "while" '(' ExpressionList ')' ';'
-func (c *ctx) iterationStatementDo(n *cc.IterationStatement) {
+func (c *tux) iterationStatementDo(n *cc.IterationStatement) {
 	a := c.label()
 	cont := c.fn.newContinueCtx(c.label())
 	z := c.fn.newBreakCtx(c.label())
@@ -582,7 +582,7 @@ func (c *ctx) iterationStatementDo(n *cc.IterationStatement) {
 }
 
 // "while" '(' ExpressionList ')' Statement
-func (c *ctx) iterationStatementWhile(n *cc.IterationStatement) {
+func (c *tux) iterationStatementWhile(n *cc.IterationStatement) {
 	a := c.fn.newContinueCtx(c.label())
 	b := c.label()
 	z := c.fn.newBreakCtx(c.label())
@@ -614,7 +614,7 @@ func (c *ctx) iterationStatementWhile(n *cc.IterationStatement) {
 }
 
 // "for" '(' Declaration ExpressionList ';' ExpressionList ')' Statement
-func (c *ctx) iterationStatementForDecl(n *cc.IterationStatement) {
+func (c *tux) iterationStatementForDecl(n *cc.IterationStatement) {
 	a := c.label()
 	b := c.label()
 	cont := c.fn.newContinueCtx(c.label())
@@ -655,7 +655,7 @@ func (c *ctx) iterationStatementForDecl(n *cc.IterationStatement) {
 }
 
 // "for" '(' ExpressionList ';' ExpressionList ';' ExpressionList ')' Statement
-func (c *ctx) iterationStatementFor(n *cc.IterationStatement) {
+func (c *tux) iterationStatementFor(n *cc.IterationStatement) {
 	a := c.label()
 	b := c.label()
 	cont := c.fn.newContinueCtx(c.label())
@@ -695,11 +695,11 @@ func (c *ctx) iterationStatementFor(n *cc.IterationStatement) {
 	c.w("%s\n", z)
 }
 
-func (c *ctx) label() string {
+func (c *tux) label() string {
 	return fmt.Sprintf("@.%v", c.id())
 }
 
-func (c *ctx) blockItemDeclAutomatic(n *cc.InitDeclarator) {
+func (c *tux) blockItemDeclAutomatic(n *cc.InitDeclarator) {
 	if n.Asm != nil {
 		c.err(n, "assembler statements not supported")
 		return
@@ -717,7 +717,7 @@ func (c *ctx) blockItemDeclAutomatic(n *cc.InitDeclarator) {
 }
 
 // Declaration
-func (c *ctx) blockItemDecl(n *cc.Declaration) {
+func (c *tux) blockItemDecl(n *cc.Declaration) {
 	// c.w("\n# %v: %s\n", n.Position(), cc.NodeSource(n))
 	switch n.Case {
 	case cc.DeclarationDecl: // DeclarationSpecifiers InitDeclaratorList AttributeSpecifierList ';'
@@ -756,7 +756,7 @@ func (c *ctx) blockItemDecl(n *cc.Declaration) {
 	}
 }
 
-func (c *ctx) blockItem(n *cc.BlockItem) {
+func (c *tux) blockItem(n *cc.BlockItem) {
 	switch n.Case {
 	case cc.BlockItemDecl: // Declaration
 		c.blockItemDecl(n.Declaration)
@@ -774,7 +774,7 @@ func (c *ctx) blockItem(n *cc.BlockItem) {
 // CompoundStatement:
 //	'{' BlockItemList '}'
 
-func (c *ctx) compoundStatement(n *cc.CompoundStatement) {
+func (c *tux) compoundStatement(n *cc.CompoundStatement) {
 	for l := n.BlockItemList; l != nil; l = l.BlockItemList {
 		c.blockItem(l.BlockItem)
 	}

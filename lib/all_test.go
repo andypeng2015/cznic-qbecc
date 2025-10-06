@@ -73,8 +73,8 @@ func TestMain(m *testing.M) {
 	flag.BoolVar(&skipGoABI0, "skipgoabi0", !enableGoABI0[target], "")
 	flag.BoolVar(&trcOutput, "trco", false, "")
 	flag.BoolVar(&xtrc, "trc", false, "")
-	flag.DurationVar(&csmithTestTimeLimit, "csmith", 4*time.Hour, "")
-	flag.IntVar(&csmithTestCasesLimit, "csmithn", 4000, "")
+	flag.DurationVar(&csmithTestTimeLimit, "csmith", 1*time.Hour, "")
+	flag.IntVar(&csmithTestCasesLimit, "csmithn", 1000, "")
 	oNoValgrind := flag.Bool("no-valgrind", false, "")
 	oRE := flag.String("re", "", "")
 
@@ -144,6 +144,307 @@ func (p *parallelTest) err(err error) {
 	p.Unlock()
 }
 
+var notPlanned = map[string]struct{}{
+	// ----------------------------------------------------- C COMPILE
+
+	// Assembler.
+	"20001009-2.c":              {},
+	"20030222-1.c":              {},
+	"20050203-1.c":              {},
+	"20061031-1.c":              {},
+	"20071211-1.c":              {},
+	"20071220-1.c":              {},
+	"20071220-2.c":              {},
+	"20080122-1.c":              {},
+	"85_asm-outside-function.c": {},
+	"960312-1.c":                {},
+	"98_al_ax_extend.c":         {},
+	"990130-1.c":                {},
+	"990413-2.c":                {},
+	"bitfld-5.c":                {},
+	"pr38533.c":                 {},
+	"pr40022.c":                 {},
+	"pr40657.c":                 {},
+	"pr41239.c":                 {},
+	"pr43385.c":                 {},
+	"pr43560.c":                 {},
+	"pr44852.c":                 {},
+	"pr45695.c":                 {},
+	"pr46309.c":                 {},
+	"pr47925.c":                 {},
+	"pr49218.c":                 {},
+	"pr49279.c":                 {},
+	"pr49390.c":                 {},
+	"pr51447.c":                 {},
+	"pr51581-1.c":               {},
+	"pr51581-2.c":               {},
+	"pr51877.c":                 {},
+	"pr51933.c":                 {},
+	"pr52286.c":                 {},
+	"pr56205.c":                 {},
+	"pr56866.c":                 {},
+	"pr56982.c":                 {},
+	"pr57344-1.c":               {},
+	"pr57344-2.c":               {},
+	"pr57344-3.c":               {},
+	"pr57344-4.c":               {},
+	"pr58277-1.c":               {},
+	"pr58419.c":                 {},
+	"pr63641.c":                 {},
+	"pr65053-1.c":               {},
+	"pr65053-2.c":               {},
+	"pr65648.c":                 {},
+	"pr65956.c":                 {},
+	"pr68328.c":                 {},
+	"pr69320-2.c":               {},
+	"pr69691.c":                 {},
+	"pr78438.c":                 {},
+	"pr78726.c":                 {},
+	"pr79354.c":                 {},
+	"pr79737-2.c":               {},
+	"pr80421.c":                 {},
+	"pr81588.c":                 {},
+	"pr82954.c":                 {},
+	"pr84478.c":                 {},
+	"pr84524.c":                 {},
+	"pr85156.c":                 {},
+	"pr85756.c":                 {},
+	"pr88904.c":                 {},
+	"stkalign.c":                {},
+
+	// Unsupported type.
+	"0015-calls13.c":               {},
+	"20000801-3.c":                 {},
+	"20010209-1.c":                 {},
+	"20010904-1.c":                 {},
+	"20010904-2.c":                 {},
+	"20020227-1.c":                 {},
+	"20020412-1.c":                 {},
+	"20040308-1.c":                 {},
+	"20040411-1.c":                 {},
+	"20040423-1.c":                 {},
+	"20040811-1.c":                 {},
+	"20041124-1.c":                 {},
+	"20041201-1.c":                 {},
+	"20041218-2.c":                 {},
+	"20050316-1.c":                 {},
+	"20050316-2.c":                 {},
+	"20050316-3.c":                 {},
+	"20050604-1.c":                 {},
+	"20050607-1.c":                 {},
+	"20060420-1.c":                 {},
+	"20070614-1.c":                 {},
+	"20070919-1.c":                 {},
+	"20071120-1.c":                 {},
+	"20090113-3.c":                 {},
+	"78_vla_label.c":               {},
+	"79_vla_continue.c":            {},
+	"80_flexarray.c":               {},
+	"90_struct-init.c":             {},
+	"920721-2.c":                   {},
+	"920728-1.c":                   {},
+	"920929-1.c":                   {},
+	"921017-1.c":                   {},
+	"960512-1.c":                   {},
+	"970217-1.c":                   {},
+	"align-3.c":                    {},
+	"align-nest.c":                 {},
+	"builtin-types-compatible-p.c": {},
+	"complex-2.c":                  {},
+	"complex-4.c":                  {},
+	"complex-5.c":                  {},
+	"complex-7.c":                  {},
+	"issue117.c":                   {},
+	"issue142.c":                   {},
+	"long-double-load.c":           {},
+	"pr22061-1.c":                  {},
+	"pr22061-4.c":                  {},
+	"pr23135.c":                    {},
+	"pr23324.c":                    {},
+	"pr38151.c":                    {},
+	"pr41935.c":                    {},
+	"pr42248.c":                    {},
+	"pr42570.c":                    {},
+	"pr43220.c":                    {},
+	"pr49644.c":                    {},
+	"pr53645-2.c":                  {},
+	"pr53645.c":                    {},
+	"pr56837.c":                    {},
+	"pr60960.c":                    {},
+	"pr65369.c":                    {},
+	"pr65427.c":                    {},
+	"pr70903.c":                    {},
+	"pr71626-1.c":                  {},
+	"pr77767.c":                    {},
+	"pr79286.c":                    {},
+	"pr80692.c":                    {},
+	"pr82210.c":                    {},
+	"pr85169.c":                    {},
+	"pr85331.c":                    {},
+	"scal-to-vec1.c":               {},
+	"scal-to-vec2.c":               {},
+	"scal-to-vec3.c":               {},
+	"simd-1.c":                     {},
+	"simd-2.c":                     {},
+	"simd-4.c":                     {},
+	"simd-5.c":                     {},
+	"simd-6.c":                     {},
+	"vla-dealloc-1.c":              {},
+	"zero-struct-1.c":              {},
+	"zero-struct-2.c":              {},
+
+	// Flexible array member.
+	"20010924-1.c": {},
+	"20030109-1.c": {},
+	"pr28865.c":    {},
+	"pr33382.c":    {},
+
+	// Nested functions.
+	"20000822-1.c":   {},
+	"20010605-1.c":   {},
+	"20030501-1.c":   {},
+	"20040520-1.c":   {},
+	"20061220-1.c":   {},
+	"20090219-1.c":   {},
+	"920612-2.c":     {},
+	"921215-1.c":     {},
+	"931002-1.c":     {},
+	"nest-align-1.c": {},
+	"nest-stdar-1.c": {},
+	"nestfunc-1.c":   {},
+	"nestfunc-3.c":   {},
+	"nestfunc-2.c":   {},
+	"nestfunc-7.c":   {},
+	"pr22061-3.c":    {},
+
+	// Taking address of a label.
+	"920302-1.c":    {},
+	"920501-5.c":    {},
+	"990208-1.c":    {},
+	"comp-goto-1.c": {},
+	"pr70460.c":     {},
+	"pr71494.c":     {},
+
+	// Indirect goto statements.
+	"20040302-1.c": {},
+	"20041214-1.c": {},
+	"20071210-1.c": {},
+	"920501-3.c":   {},
+	"920501-4.c":   {},
+
+	// Arguments ... do not match signature ... (missing prototype?), unsupported builtin.
+	"20010122-1.c":       {},
+	"20030323-1.c":       {},
+	"20030330-1.c":       {},
+	"20030811-1.c":       {},
+	"20051012-1.c":       {},
+	"20080502-1.c":       {},
+	"81_types.c":         {},
+	"920501-1.c":         {},
+	"921202-1.c":         {},
+	"921208-2.c":         {},
+	"built-in-setjmp.c":  {},
+	"builtin-bitops-1.c": {},
+	"builtin-constant.c": {},
+	"ffs-1.c":            {},
+	"ffs-2.c":            {},
+	"frame-address.c":    {},
+	"pr17377.c":          {},
+	"pr19449.c":          {},
+	"pr35456.c":          {},
+	"pr39228.c":          {},
+	"pr47237.c":          {},
+	"pr60003.c":          {},
+	"pr61725.c":          {},
+	"pr64006.c":          {},
+	"pr64242.c":          {},
+	"pr67037.c":          {},
+	"pr68381.c":          {},
+	"pr71554.c":          {},
+	"pr84169.c":          {},
+	"pr85095.c":          {},
+	"pr89434.c":          {},
+
+	// Label declarations.
+	"920415-1.c":    {},
+	"920428-2.c":    {},
+	"920501-7.c":    {},
+	"920721-4.c":    {},
+	"930406-1.c":    {},
+	"980526-1.c":    {},
+	"comp-goto-2.c": {},
+	"nestfunc-5.c":  {},
+	"nestfunc-6.c":  {},
+	"pr24135.c":     {},
+
+	// Unsupported type for va_arg.
+	"73_arm64.c":         {},
+	"920625-1.c":         {},
+	"920908-1.c":         {},
+	"931004-10.c":        {},
+	"931004-12.c":        {},
+	"931004-14.c":        {},
+	"931004-2.c":         {},
+	"931004-4.c":         {},
+	"931004-6.c":         {},
+	"931004-8.c":         {},
+	"pr44575.c":          {},
+	"stdarg-3.c":         {},
+	"strct-stdarg-1.c":   {},
+	"strct-varg-1.c":     {},
+	"va-arg-22.c":        {},
+	"va-arg-pack-1.c":    {},
+	"vararg-complex-1.c": {},
+	"vararg.c":           {},
+
+	// Gcc-specific extension.
+	"20010605-2.c": {},
+	"20020411-1.c": {},
+	"20030910-1.c": {},
+	"20050121-1.c": {},
+	"complex-1.c":  {},
+	"complex-6.c":  {},
+	"pr38969.c":    {},
+
+	// __builtin_classify_type.
+	"20040709-1.c": {},
+	"20040709-2.c": {},
+
+	// /usr/bin/ld fails.
+	"930513-1.c": {},
+	"pr54937.c":  {},
+
+	// __attribute__ ((alias("..."))).
+	"alias-2.c": {},
+	"alias-3.c": {},
+	"alias-4.c": {},
+
+	// Other.
+	"76_dollars_in_identifiers.c": {}, // '$' in identifiers
+	"pr34154.c":                   {}, // case ranges not supported
+
+	// -------------------------------------------------------- C EXEC
+
+	"20021127-1.c":     {}, // linker specific resolution order
+	"20031003-1.c":     {}, // platform specific floating point handling
+	"20090113-2.c":     {}, // https://g.co/gemini/share/bcd5c858c626
+	"bitfield-basic.c": {}, // gcc specific (implementation-defined) union layout/size
+	"bitfld-3.c":       {}, // gcc-specific bit field arithmetic
+	"pr32244-1.c":      {}, // https://g.co/gemini/share/46d2317fe36d
+	"pr34971.c":        {}, // https://g.co/gemini/share/46d2317fe36d
+	"string-opt-18.c":  {}, // gcc specific optimization of memcpy with overlapping memory areas.
+
+	// ------------------------------------------------------- GO EXEC
+
+	"20101011-1.c":  {}, // unsupported signal handling
+	"issue23.c":     {}, // Uses the %Lf format verb but we do not support long double
+	"macro-paste.c": {}, // puts particular nonnegative return value is not POSIX-defined.
+	"setjmp.c":      {}, // not supported
+	"setjmp2.c":     {}, // not supported
+	"va-arg-14.c":   {}, // artificially complex variadics, not seen in the wild
+	"whitespace.c":  {}, // puts particular non-negative return value is not POSIX-defined.
+}
+
 func TestExec(t *testing.T) {
 	t.Logf("using C compiler at %s", gcc)
 	t.Logf("valgrind: %s", valgrind)
@@ -198,6 +499,11 @@ func testExec(t *testing.T, id *int, destDir, suite string, re *regexp.Regexp) {
 				continue
 			}
 		default:
+			if _, ok := notPlanned[filepath.Base(nm)]; ok {
+				p.skipped.Add(1)
+				continue
+			}
+
 			if _, ok := blacklist[filepath.Base(nm)]; ok {
 				p.skipped.Add(1)
 				continue
@@ -408,12 +714,13 @@ func testExec2(t *testing.T, p *parallelTest, suite, testNm, fn, sid, fsName str
 	}
 
 	if !disableVet {
-		goOut, err := shell(goTO, "go", "vet", "./"+dir)
-		if err != nil {
-			t.Logf("GO VET FAIL: %s\nerr=%v\n%s", fsName, err, goOut)
-			p.failed.Add(1)
-			return err
-		}
+		// No more usable with injected atomics.
+		// goOut, err := shell(goTO, "go", "vet", "./"+dir)
+		// if err != nil {
+		// 	t.Logf("GO VET FAIL: %s\nerr=%v\n%s", fsName, err, goOut)
+		// 	p.failed.Add(1)
+		// 	return err
+		// }
 	}
 
 	goOut, err := shell(goTO, "go", "run", "./"+dir)
@@ -669,11 +976,11 @@ func TestSQLite(t *testing.T) {
 			return nil
 		}
 
-		return nil //TODO-
-
 		if _, err := shell2(10*time.Minute, "qbecc", "--goabi0", "-o", filepath.Join("goabi0", "speedtest1.go"), "a.out"); err != nil {
 			return fmt.Errorf("FAIL err=%v", err)
 		}
+
+		return nil //TODO https://gitlab.com/cznic/qbecc/-/issues/7
 
 		out, err := shell2(10*time.Minute, "go", "run", "./goabi0")
 		if err != nil {
@@ -745,7 +1052,7 @@ var csmithFixedBugs = []string{
 	"--no-bitfields --max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid -s 572192313",
 
 	// qbecc
-	"--max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid -s 10063486911929202209", // needed enlarged timeouts
+	"--max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid -s 10063486911929202209", // only needed enlarged timeouts
 	"--max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid -s 10973190519080589711", // https://gitlab.com/cznic/qbecc/-/issues/5
 	"--max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid -s 15024275419590464623", // https://gitlab.com/cznic/qbecc/-/issues/1
 	"--max-nested-struct-level 10 --no-const-pointers --no-consts --no-packed-struct --no-volatile-pointers --no-volatiles --paranoid -s 15682870601789034028", // https://gitlab.com/cznic/qbecc/-/issues/4

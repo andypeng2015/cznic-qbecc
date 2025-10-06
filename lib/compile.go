@@ -95,8 +95,8 @@ type complit struct {
 	variable *staticVar
 }
 
-// Translation unit compile context
-type ctx struct {
+// Translation unit context
+type tux struct {
 	ast              *cc.AST
 	buf              // QBE SSA
 	complexT         cc.Type
@@ -107,7 +107,7 @@ type ctx struct {
 	directives       map[string]int
 	file             *compilerFile
 	files            map[string]int // .file num path
-	fn               *fnCtx
+	fn               *fnx
 	inlineFns        map[*cc.Declarator]*cc.FunctionDefinition
 	nextID           int
 	renameStatic     map[string]string
@@ -117,7 +117,7 @@ type ctx struct {
 	typesByID        map[string]*qtype // id: qtype
 	typesByName      map[string]*qtype // name: qtype
 	typesInDeclOrder []string          // name: qtype
-	uid              uint32            // compilation unit
+	uid              uint32
 	unsupportedTypes map[cc.Type]bool
 	variables        variables
 	wordSize         int64
@@ -127,9 +127,9 @@ type ctx struct {
 	needAtomics bool
 }
 
-func (t *Task) newCtx(ast *cc.AST, file *compilerFile) (r *ctx) {
+func (t *Task) newTux(ast *cc.AST, file *compilerFile) (r *tux) {
 	file.base = filepath.Base(file.name)
-	r = &ctx{
+	r = &tux{
 		ast:          ast,
 		directives:   map[string]int{},
 		file:         file,
@@ -202,7 +202,7 @@ func (t *Task) newCtx(ast *cc.AST, file *compilerFile) (r *ctx) {
 	return r
 }
 
-func (c *ctx) registerQType(n cc.Node, nm string, t cc.Type) {
+func (c *tux) registerQType(n cc.Node, nm string, t cc.Type) {
 	for {
 		if t.Size() == 0 {
 			c.err(n, "unsupported type: %s", t)
@@ -245,7 +245,7 @@ func (c *ctx) registerQType(n cc.Node, nm string, t cc.Type) {
 	}
 }
 
-func (c *ctx) isVLA(t cc.Type) (r bool) {
+func (c *tux) isVLA(t cc.Type) (r bool) {
 	switch x := t.Undecay().(type) {
 	case *cc.ArrayType:
 		if x.SizeExpression() != nil && x.SizeExpression().Value() == nil {
@@ -255,7 +255,7 @@ func (c *ctx) isVLA(t cc.Type) (r bool) {
 	return false
 }
 
-func (c *ctx) isUnsupportedType(t cc.Type) (r bool) {
+func (c *tux) isUnsupportedType(t cc.Type) (r bool) {
 	r, ok := c.unsupportedTypes[t]
 	if ok {
 		return r
@@ -331,7 +331,7 @@ func (c *ctx) isUnsupportedType(t cc.Type) (r bool) {
 	return r
 }
 
-func (c *ctx) sizeof(n cc.Node, t cc.Type) int64 {
+func (c *tux) sizeof(n cc.Node, t cc.Type) int64 {
 	if c.isUnsupportedType(t) {
 		if n != nil {
 			c.err(n, "unsupported type: %s", t)
@@ -342,13 +342,13 @@ func (c *ctx) sizeof(n cc.Node, t cc.Type) int64 {
 	return t.Size()
 }
 
-func (c *ctx) err(n cc.Node, s string, args ...any) {
+func (c *tux) err(n cc.Node, s string, args ...any) {
 	c.failed = true
 	c.t.err(n, s, args...)
 }
 
 // define a new temp var, return its name
-func (c *ctx) temp(s string, args ...any) (r string) {
+func (c *tux) temp(s string, args ...any) (r string) {
 	var id int
 	switch {
 	case c.fn != nil:
@@ -362,7 +362,7 @@ func (c *ctx) temp(s string, args ...any) (r string) {
 	return r
 }
 
-func (c *ctx) variable(n cc.Node) (d *cc.Declarator, v variable) {
+func (c *tux) variable(n cc.Node) (d *cc.Declarator, v variable) {
 	// defer func() {
 	// 	trc("%v: %s %T -> %p %v (fn=%p)", n.Position(), cc.NodeSource(n), n, d, v, c.fn)
 	// }()
@@ -387,7 +387,7 @@ func (c *ctx) variable(n cc.Node) (d *cc.Declarator, v variable) {
 	}
 }
 
-func (c *ctx) translationUnit(n *cc.TranslationUnit) (ok bool) {
+func (c *tux) translationUnit(n *cc.TranslationUnit) (ok bool) {
 	for ; n != nil; n = n.TranslationUnit {
 		c.externalDeclaration(n.ExternalDeclaration)
 	}
@@ -407,7 +407,7 @@ func (c *ctx) translationUnit(n *cc.TranslationUnit) (ok bool) {
 	return true
 }
 
-func (c *ctx) safeString(s string) (r string) {
+func (c *tux) safeString(s string) (r string) {
 	var parts []string
 	for i := 0; i < len(s); i++ {
 		parts = append(parts, fmt.Sprintf("b %v", s[i]))
@@ -415,7 +415,7 @@ func (c *ctx) safeString(s string) (r string) {
 	return strings.Join(parts, ", ")
 }
 
-func (c *ctx) directive(s string, args ...any) {
+func (c *tux) directive(s string, args ...any) {
 	s = fmt.Sprintf(s, args...)
 	id, ok := c.directives[s]
 	if !ok {
@@ -425,7 +425,7 @@ func (c *ctx) directive(s string, args ...any) {
 	c.w("\tstorew %v, $__qbe_directive.%x\n", id, c.uid)
 }
 
-func (c *ctx) pos(n cc.Node) {
+func (c *tux) pos(n cc.Node) {
 	if !c.t.g || n == nil || c.fn == nil {
 		return
 	}
@@ -444,13 +444,13 @@ func (c *ctx) pos(n cc.Node) {
 	c.directive(".loc %v %v %v", id, p.Line, p.Column)
 }
 
-func (c *ctx) id() (r int) {
+func (c *tux) id() (r int) {
 	r = c.nextID
 	c.nextID++
 	return r
 }
 
-func (c *ctx) addString(s string) (r string) {
+func (c *tux) addString(s string) (r string) {
 	if c.strings == nil {
 		c.strings = map[string]string{}
 	}
@@ -483,7 +483,7 @@ var (
 	dlr        = []byte("$\"")
 )
 
-func (t *Task) asmFile(in string, c *ctx) (err error) {
+func (t *Task) asmFile(in string, c *tux) (err error) {
 	ssa := bytes.TrimSpace(c.b.Bytes())
 	strippedNm := stripExtCH(in)
 	fn := strippedNm + ".ssa"
@@ -595,7 +595,7 @@ func (t *Task) compileOne(in *compilerFile) bool {
 		return false
 	}
 
-	c := t.newCtx(ast, in)
+	c := t.newTux(ast, in)
 	if c.failed {
 		return false
 	}
@@ -621,7 +621,7 @@ func (t *Task) compileOne(in *compilerFile) bool {
 	return !c.failed
 }
 
-func (c *ctx) emitComplits() {
+func (c *tux) emitComplits() {
 	for len(c.complits) != 0 {
 		l := c.complits[0]
 		c.complits = c.complits[1:]
@@ -631,13 +631,13 @@ func (c *ctx) emitComplits() {
 	}
 }
 
-func (c *ctx) emitTypes() {
+func (c *tux) emitTypes() {
 	for _, v := range c.typesInDeclOrder {
 		c.emitType(v)
 	}
 }
 
-func (c *ctx) emitType(nm string) {
+func (c *tux) emitType(nm string) {
 	t := *c.typesByName[nm]
 	if len(t) == 0 {
 		return
@@ -682,7 +682,7 @@ func (t *Task) compile() (ok bool) {
 				return false
 			}
 
-			c := &ctx{file: v}
+			c := &tux{file: v}
 			c.b.Write(b)
 			if err := t.asmFile(v.name, c); err != nil {
 				t.err(fileNode(v.name), "%v", err)
@@ -1009,7 +1009,7 @@ func round(n, to int64) int64 {
 	return n
 }
 
-func (c *ctx) declaratorOf(n cc.ExpressionNode) (r *cc.Declarator) {
+func (c *tux) declaratorOf(n cc.ExpressionNode) (r *cc.Declarator) {
 	for n != nil {
 		n = unparen(n)
 		switch x := n.(type) {
@@ -1194,7 +1194,7 @@ func unquote(s string) string {
 }
 
 // QuickJS sizes 8-60
-func (c *ctx) blit(n cc.Node, src, dest any, size int64) {
+func (c *tux) blit(n cc.Node, src, dest any, size int64) {
 	if size <= 0 {
 		c.err(n, "invalid blit size: %v", size)
 		return
@@ -1209,7 +1209,7 @@ func (c *ctx) blit(n cc.Node, src, dest any, size int64) {
 }
 
 // QuickJS sizes 2-232
-func (c *ctx) memzero(n cc.Node, p any, size int64) {
+func (c *tux) memzero(n cc.Node, p any, size int64) {
 	switch {
 	case size <= 0:
 		c.err(n, "invalid memzero size: %v", size)

@@ -12,7 +12,7 @@ import (
 )
 
 // BASETY := 'w' | 'l' | 's' | 'd' # Base types
-func (c *ctx) baseType(n cc.Node, t cc.Type) (r string) {
+func (c *tux) baseType(n cc.Node, t cc.Type) (r string) {
 	sz := c.sizeof(n, t)
 	switch t.Kind() {
 	case cc.Ptr:
@@ -51,7 +51,7 @@ func (c *ctx) baseType(n cc.Node, t cc.Type) (r string) {
 }
 
 // BASETY := 'w' | 'l' | 's' | 'd' # Base types
-func (c *ctx) isBaseType(n cc.Node, t cc.Type) bool {
+func (c *tux) isBaseType(n cc.Node, t cc.Type) bool {
 	sz := c.sizeof(n, t)
 	switch t.Kind() {
 	case cc.Ptr, cc.Function:
@@ -70,7 +70,7 @@ func (c *ctx) isBaseType(n cc.Node, t cc.Type) bool {
 }
 
 // EXTTY  := BASETY | 'b' | 'h'    # Extended types
-func (c *ctx) extType(n cc.Node, t cc.Type) (r string) {
+func (c *tux) extType(n cc.Node, t cc.Type) (r string) {
 	sz := c.sizeof(n, t)
 	if sz >= 4 {
 		return c.baseType(n, t)
@@ -95,7 +95,7 @@ func (c *ctx) extType(n cc.Node, t cc.Type) (r string) {
 
 // ABITY  := BASETY | SUBWTY | :IDENT
 // SUBWTY := 'sb' | 'ub' | 'sh' | 'uh'  # Sub-word types
-func (c *ctx) abiType(n cc.Node, t cc.Type) string {
+func (c *tux) abiType(n cc.Node, t cc.Type) string {
 	switch t.Kind() {
 	case cc.Struct, cc.Union:
 		return ":" + c.typename(n, t)
@@ -122,7 +122,7 @@ func (c *ctx) abiType(n cc.Node, t cc.Type) string {
 	}
 }
 
-func (c *ctx) loadType(n cc.Node, et cc.Type) (r string) {
+func (c *tux) loadType(n cc.Node, et cc.Type) (r string) {
 	switch c.sizeof(n, et) {
 	case 1, 2, 4:
 		return "w"
@@ -148,7 +148,7 @@ var sizeToTag = map[int64]string{
 
 type qtype []qtypeField
 
-func (c *ctx) newQtype(n cc.Node, t cc.Type) (r qtype) {
+func (c *tux) newQtype(n cc.Node, t cc.Type) (r qtype) {
 	// trc(" IN: %v: %s %v", pos(n), cc.NodeSource(n), t)
 	defer func() {
 		// trc("OUT: %v: %s %v %q %+v (A)", pos(n), cc.NodeSource(n), t, r.id(), r)
@@ -293,7 +293,7 @@ func (t *qtype) id() (r string) {
 	return strings.TrimRight(r, ",")
 }
 
-func (c *ctx) typename(n cc.Node, t cc.Type) string {
+func (c *tux) typename(n cc.Node, t cc.Type) string {
 	qt := c.newQtype(n, t)
 	id := qt.id()
 	return c.typeID2Name[id]
