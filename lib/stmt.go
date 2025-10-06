@@ -117,6 +117,10 @@ func (c *tux) expressionStatement(n *cc.ExpressionStatement) {
 		return
 	}
 
+	if c.fn.tempsNesting == 0 {
+		defer c.fn.rewindTemps()
+	}
+
 	switch esCtx, t := c.fn.exprStatementCtx, n.ExpressionList.Type(); {
 	case esCtx != nil && t.Kind() != cc.Void:
 		switch {
@@ -134,6 +138,10 @@ func (c *tux) expressionStatement(n *cc.ExpressionStatement) {
 
 // "return" ExpressionList ';'
 func (c *tux) jumpStatementReturn(n *cc.JumpStatement) {
+	if c.fn.tempsNesting == 0 {
+		defer c.fn.rewindTemps()
+	}
+
 	s := any("")
 	switch {
 	case c.fn.returns.Kind() != cc.Void:

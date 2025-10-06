@@ -621,6 +621,10 @@ func (c *tux) primaryExpression(n *cc.PrimaryExpression, mode mode, t cc.Type) (
 	case cc.PrimaryExpressionExpr: // '(' ExpressionList ')'
 		return c.expr(n.ExpressionList, mode, t)
 	case cc.PrimaryExpressionStmt: // '(' CompoundStatement ')'
+		c.fn.tempsNesting++
+
+		defer func() { c.fn.tempsNesting-- }()
+
 		c.fn.exprStatementCtx = &exprStatementCtx{prev: c.fn.exprStatementCtx}
 
 		defer func() {
@@ -1411,6 +1415,10 @@ func (c *tux) postfixExpressionCall(n *cc.PostfixExpression, mode mode, t cc.Typ
 	r = nothing
 	switch {
 	case inline:
+		c.fn.tempsNesting++
+
+		defer func() { c.fn.tempsNesting-- }()
+
 		ifn := c.inlineFns[d]
 		if ifn == nil {
 			c.err(n, "internal error: %v %s", mode, cc.NodeSource(n))

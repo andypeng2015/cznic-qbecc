@@ -349,16 +349,27 @@ func (c *tux) err(n cc.Node, s string, args ...any) {
 
 // define a new temp var, return its name
 func (c *tux) temp(s string, args ...any) (r string) {
+	s = fmt.Sprintf(s, args...)
 	var id int
-	switch {
-	case c.fn != nil:
-		id = c.fn.id()
+	switch fn := c.fn; {
+	case fn != nil:
+		switch {
+		case strings.HasPrefix(s, "w"):
+			id = fn.tempsW.get(fn)
+		case strings.HasPrefix(s, "l"):
+			id = fn.tempsL.get(fn)
+		case strings.HasPrefix(s, "s"):
+			id = fn.tempsS.get(fn)
+		case strings.HasPrefix(s, "d"):
+			id = fn.tempsD.get(fn)
+		default:
+			id = fn.id()
+		}
 	default:
 		id = c.id()
 	}
 	r = fmt.Sprintf("%%.%v", id)
-	c.w("\t%s =", r)
-	c.w(s, args...)
+	c.w("\t%s =%s", r, s)
 	return r
 }
 

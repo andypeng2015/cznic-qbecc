@@ -308,6 +308,24 @@ type inlineStackItem struct {
 	returnVar   any
 }
 
+type intPool struct {
+	pool []int
+	x    int
+}
+
+func (p *intPool) get(c *fnx) (r int) {
+	if p.x == len(p.pool) {
+		p.pool = append(p.pool, c.id())
+	}
+	r = p.pool[p.x]
+	p.x++
+	return r
+}
+
+func (p *intPool) rewind() {
+	p.x = 0
+}
+
 // Function context
 type fnx struct {
 	allocs           int64
@@ -323,6 +341,11 @@ type fnx struct {
 	returns          cc.Type
 	static           []*cc.InitDeclarator
 	switchCtx        *switchCtx
+	tempsD           intPool
+	tempsL           intPool
+	tempsNesting     int
+	tempsS           intPool
+	tempsW           intPool
 	variables        variables
 }
 
@@ -334,6 +357,13 @@ func (c *tux) newFnx(n *cc.FunctionDefinition) (r *fnx) {
 	}
 	r.fill(c, n, 0)
 	return r
+}
+
+func (fn *fnx) rewindTemps() {
+	fn.tempsW.rewind()
+	fn.tempsL.rewind()
+	fn.tempsS.rewind()
+	fn.tempsD.rewind()
 }
 
 func (fn *fnx) fill(c *tux, n *cc.FunctionDefinition, inlineLevel int) {
@@ -632,7 +662,7 @@ func (c *tux) externalDeclarationFuncDef(n *cc.FunctionDefinition) {
 	c.w(" {\n")
 	c.w("@start.0\n")
 	if f.allocs != 0 {
-		c.w("\t%%.bp. =%s alloc8 %v\n", c.wordTag, f.allocs)
+		c.w("\t%%.bp. =%s alloc16 %v\n", c.wordTag, f.allocs)
 	}
 	for _, v := range ft.Parameters() {
 		if d := v.Declarator; d != nil && c.isVLA(d.Type()) {
