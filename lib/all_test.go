@@ -945,7 +945,7 @@ func TestSQLite(t *testing.T) {
 	})
 
 	if err := util.InDir(dir, func() error {
-		if _, err := shell2(10*time.Minute, "sh", "-c", "QBECCFLAGS=--keep-ssa,--extended-errors qbecc -g -w -DSQLITE_ENABLE_RTREE speedtest1.c sqlite3.c -lm"); err != nil {
+		if _, err := shell2(10*time.Minute, "sh", "-c", "QBECCFLAGS=--keep-ssa,--extended-errors,--dump-ssa qbecc -g -w -DSQLITE_ENABLE_RTREE speedtest1.c sqlite3.c -lm"); err != nil {
 			return fmt.Errorf("FAIL err=%v", err)
 		}
 
@@ -976,11 +976,9 @@ func TestSQLite(t *testing.T) {
 			return nil
 		}
 
-		if _, err := shell2(10*time.Minute, "qbecc", "--goabi0", "-o", filepath.Join("goabi0", "speedtest1.go"), "a.out"); err != nil {
+		if _, err := shell2(10*time.Minute, "qbecc", "--dump-ssa", "--goabi0", "-o", filepath.Join("goabi0", "speedtest1.go"), "a.out"); err != nil {
 			return fmt.Errorf("FAIL err=%v", err)
 		}
-
-		return nil //TODO https://gitlab.com/cznic/qbecc/-/issues/7
 
 		out, err := shell2(10*time.Minute, "go", "run", "./goabi0")
 		if err != nil {

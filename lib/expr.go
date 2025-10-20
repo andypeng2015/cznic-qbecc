@@ -1158,16 +1158,23 @@ func (c *tux) vaArg(n *cc.PostfixExpression, mode mode, t cc.Type) (r any) {
 	}
 }
 
+func (c *tux) isVaListType(t cc.Type) (r bool) {
+	if x, ok := t.(*cc.PointerType); ok {
+		return x.Elem().String() == "__qbe_va_list_elem"
+	}
+
+	return false
+}
+
 func (c *tux) isVaList(d *cc.Declarator) (r bool) {
 	if d == nil {
 		return false
 	}
 
 	if x, ok := d.Type().(*cc.PointerType); ok {
-		if x.Elem().String() == "__qbe_va_list_elem" {
-			return true
-		}
+		return x.Elem().String() == "__qbe_va_list_elem"
 	}
+
 	return false
 }
 
@@ -1366,7 +1373,7 @@ func (c *tux) postfixExpressionCall(n *cc.PostfixExpression, mode mode, t cc.Typ
 		switch {
 		case len(exprs) < len(params):
 			param := params[len(exprs)]
-			isVaList = c.isVaList(param.Declarator)
+			isVaList = c.isVaList(param.Declarator) || c.isVaListType(et)
 			et = params[len(exprs)].Type()
 		default:
 			switch {
