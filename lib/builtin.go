@@ -8,6 +8,7 @@ import (
 	"fmt"
 
 	"modernc.org/cc/v4"
+	"modernc.org/libqbe"
 )
 
 type args map[string]any
@@ -524,4 +525,68 @@ func (c *tux) builtinSubOverflowUint64(n *cc.ArgumentExpressionList, mode mode, 
 		c.err(n, "internal error: %v %s", mode, cc.NodeSource(n))
 		return r
 	}
+}
+
+// void __builtin_va_copy(__builtin_va_list dst, __builtin_va_list src);
+func (c *tux) builtinVaCopy(n *cc.ArgumentExpressionList, mode mode, t cc.Type) (r any) {
+	n0 := n
+	var destIsParam, srcIsParam bool
+	if d := c.declaratorOf(n.AssignmentExpression); d != nil {
+		destIsParam = d.IsParam()
+	}
+	dest := c.expr(n.AssignmentExpression, rvalue, c.ast.LongLong)
+	n = n.ArgumentExpressionList
+	if d := c.declaratorOf(n.AssignmentExpression); d != nil {
+		srcIsParam = d.IsParam()
+	}
+	src := c.expr(n.AssignmentExpression, rvalue, c.ast.LongLong)
+	args := args{
+		"abi":  libqbe.GoABI0SSAVar,
+		"dest": c.temp("l copy %s\n", dest),
+		"src":  c.temp("l copy %s\n", src),
+		"sz":   fmt.Sprint(c.vaListSize),
+	}
+	switch mode {
+	case void:
+		switch {
+		case !destIsParam && !srcIsParam:
+			return c.builtin(`
+			call $"memcpy"(l %dest, l %src, l %sz)
+`, args)
+		case !destIsParam && srcIsParam:
+			return c.builtin(`
+			jnz %abi, @lnz, @lz
+		@lnz
+			storel %src, %dest
+			jmp @le
+		@lz
+			call $"memcpy"(l %dest, l %src, l %sz)
+		@le
+`, args)
+		case destIsParam && !srcIsParam:
+			return c.builtin(`
+			jnz %abi, @lnz, @lz
+		@lnz
+			%a =l loadl %src
+			%dest =l copy %a
+			jmp @le
+		@lz
+			call $"memcpy"(l %dest, l %src, l %sz)
+		@le
+`, args)
+		case destIsParam && srcIsParam:
+			return c.builtin(`
+			jnz %abi, @lnz, @lz
+		@lnz
+			%dest =l copy %src
+			jmp @le
+		@lz
+			call $"memcpy"(l %dest, l %src, l %sz)
+		@le
+`, args)
+		}
+	default:
+		c.err(n0, "internal error: %s %s destIsParam=%v srcIsParam=%v", mode, cc.NodeSource(n0), destIsParam, srcIsParam)
+	}
+	return r
 }

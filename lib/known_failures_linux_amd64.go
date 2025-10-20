@@ -6,8 +6,4 @@ package qbecc // import "modernc.org/qbecc/lib"
 
 var csmithBlacklist []string
 
-var blacklist = map[string]struct{}{
-	// GO EXEC FAIL:
-
-	"va-arg-10.c": {}, //TODO https://gitlab.com/cznic/qbecc/-/issues/8
-}
+var blacklist = map[string]struct{}{}

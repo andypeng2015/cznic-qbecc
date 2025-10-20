@@ -119,6 +119,7 @@ type tux struct {
 	typesInDeclOrder []string          // name: qtype
 	uid              uint32
 	unsupportedTypes map[cc.Type]bool
+	vaListSize       int64
 	variables        variables
 	wordSize         int64
 	wordTag          string
@@ -149,6 +150,9 @@ func (t *Task) newTux(ast *cc.AST, file *compilerFile) (r *tux) {
 			switch x := w.(type) {
 			case *cc.Declarator:
 				if x.IsTypename() { // typedef int i;
+					if x.Name() == "__builtin_va_list" {
+						r.vaListSize = x.Type().Size()
+					}
 					break
 				}
 

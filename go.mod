@@ -12,7 +12,7 @@ require (
 	modernc.org/fileutil v1.3.40
 	modernc.org/gc/v3 v3.1.1
 	modernc.org/goabi0 v0.2.0
-	modernc.org/libqbe v0.4.0
+	modernc.org/libqbe v0.5.0
 	modernc.org/opt v0.1.4
 	modernc.org/quickjs v0.16.2
 	modernc.org/token v1.1.0

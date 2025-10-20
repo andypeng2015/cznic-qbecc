@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	"modernc.org/cc/v4"
+	"modernc.org/libqbe"
 )
 
 var renamed = map[string]struct{}{
@@ -661,6 +662,7 @@ func (c *tux) externalDeclarationFuncDef(n *cc.FunctionDefinition) {
 	c.signature(ft.Parameters(), ft.IsVariadic())
 	c.w(" {\n")
 	c.w("@start.0\n")
+	c.w("\t%s =w copy 0\n", libqbe.GoABI0SSAVar)
 	if f.allocs != 0 {
 		c.w("\t%%.bp. =%s alloc16 %v\n", c.wordTag, f.allocs)
 	}

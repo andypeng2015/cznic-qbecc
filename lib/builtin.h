@@ -19,14 +19,10 @@ typedef __qbe_va_list_elem __builtin_va_list[1];
 #endif
 
 typedef __builtin_va_list __gnuc_va_list;
+void __builtin_va_copy(__builtin_va_list dst, __builtin_va_list src);
 
 #ifndef __builtin_va_arg
 #define __builtin_va_arg(va, type) ((type)__builtin_va_arg(va))
-#endif
-
-#ifndef __builtin_va_copy
-// The char* cast is required for Go ABI0 - keep it.
-#define __builtin_va_copy(dest, src) memcpy((char*)dest, (char*)src, sizeof(__builtin_va_list))
 #endif
 
 #ifndef __builtin_va_end

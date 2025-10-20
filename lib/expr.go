@@ -1312,6 +1312,8 @@ func (c *tux) postfixExpressionCall(n *cc.PostfixExpression, mode mode, t cc.Typ
 				return c.builtinHugeValf(n, mode, t)
 			case "__builtin_nanf":
 				return c.builtinNanf(n, mode, t)
+			case "__builtin_va_copy":
+				return c.builtinVaCopy(n.ArgumentExpressionList, mode, t)
 			case "__builtin_va_start":
 				return c.vaStart(n, mode, t)
 			case "__builtin_va_arg":
