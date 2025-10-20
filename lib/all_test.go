@@ -791,7 +791,7 @@ func TestZlib(t *testing.T) {
 	})
 
 	if err := util.InDir(dir, func() error {
-		out, err := shell2(5*time.Minute, "sh", "-c", "CC=qbecc ./configure --static --64 && make test")
+		out, err := shellEcho(5*time.Minute, "sh", "-c", "CC=qbecc ./configure --static --64 && make test")
 		if err != nil {
 			return fmt.Errorf("FAIL err=%v", err)
 		}
@@ -806,8 +806,9 @@ func TestZlib(t *testing.T) {
 	}
 }
 
-func shell2(timeout time.Duration, cmd string, args ...string) (out []byte, err error) {
+func shellEcho(timeout time.Duration, cmd string, args ...string) (out []byte, err error) {
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
+
 	defer cancel()
 
 	b := bytes.NewBuffer(nil)
@@ -817,6 +818,14 @@ func shell2(timeout time.Duration, cmd string, args ...string) (out []byte, err 
 	xec.Stderr = io.MultiWriter(b, os.Stderr)
 	err = xec.Run()
 	return b.Bytes(), err
+}
+
+func shellQuiet(timeout time.Duration, cmd string, args ...string) (out []byte, err error) {
+	ctx, cancel := context.WithTimeout(context.Background(), timeout)
+
+	defer cancel()
+
+	return exec.CommandContext(ctx, cmd, args...).CombinedOutput()
 }
 
 func TestQuickJS(t *testing.T) {
@@ -842,7 +851,7 @@ func TestQuickJS(t *testing.T) {
 	})
 
 	if err := util.InDir(dir, func() error {
-		if _, err := shell2(time.Minute,
+		if _, err := shellEcho(time.Minute,
 			"sed",
 			"-i",
 			"-e", `s/DEFINES+=-DHAVE_CLOSEFROM/# DEFINES+=-DHAVE_CLOSEFROM/`,
@@ -850,7 +859,7 @@ func TestQuickJS(t *testing.T) {
 		); err != nil {
 			return fmt.Errorf("FAIL err=%v", err)
 		}
-		if _, err := shell2(time.Minute,
+		if _, err := shellEcho(time.Minute,
 			"sed",
 			"-i",
 			"-e", `s/DIRECT_DISPATCH \+1/DIRECT_DISPATCH 0/`,
@@ -859,7 +868,7 @@ func TestQuickJS(t *testing.T) {
 		); err != nil {
 			return fmt.Errorf("FAIL err=%v", err)
 		}
-		if _, err := shell2(time.Minute,
+		if _, err := shellEcho(time.Minute,
 			"sed",
 			"-i",
 			"-e", `s/ret = select(fd_max.*/ret = 0;/`,
@@ -868,13 +877,13 @@ func TestQuickJS(t *testing.T) {
 			return fmt.Errorf("FAIL err=%v", err)
 		}
 
-		if _, err := shell2(10*time.Minute, "sh", "-c", "QBECCFLAGS=--keep-ssa,--extended-errors make CC=qbecc qjs"); err != nil {
+		if _, err := shellEcho(10*time.Minute, "sh", "-c", "QBECCFLAGS=--keep-ssa,--extended-errors make CC=qbecc qjs"); err != nil {
 			return fmt.Errorf("FAIL err=%v", err)
 		}
 
 		switch {
 		case valgrind != "" && !testing.Short():
-			if _, err := shell2(30*time.Minute,
+			if _, err := shellEcho(30*time.Minute,
 				valgrind,
 				"--tool=memcheck",
 				"--leak-check=full",
@@ -885,7 +894,7 @@ func TestQuickJS(t *testing.T) {
 				return fmt.Errorf("FAIL err=%v", err)
 			}
 		default:
-			out, err := shell2(10*time.Minute, "./qjs", "--std", filepath.Join("tests", "microbench.js"))
+			out, err := shellEcho(10*time.Minute, "./qjs", "--std", filepath.Join("tests", "microbench.js"))
 			if err != nil {
 				return fmt.Errorf("FAIL/C err=%v", err)
 			}
@@ -899,11 +908,11 @@ func TestQuickJS(t *testing.T) {
 			return nil
 		}
 
-		if _, err := shell2(10*time.Minute, "qbecc", "--goabi0", "-o", filepath.Join("goabi0", "qjs.go"), "qjs"); err != nil {
+		if _, err := shellEcho(10*time.Minute, "qbecc", "--goabi0", "-o", filepath.Join("goabi0", "qjs.go"), "qjs"); err != nil {
 			return fmt.Errorf("FAIL err=%v", err)
 		}
 
-		out, err := shell2(10*time.Minute, "go", "run", "./goabi0", "--", filepath.Join("tests", "microbench.js"))
+		out, err := shellEcho(10*time.Minute, "go", "run", "./goabi0", "--", filepath.Join("tests", "microbench.js"))
 		if err != nil {
 			return fmt.Errorf("FAIL/GOAB0 err=%v", err)
 		}
@@ -945,13 +954,13 @@ func TestSQLite(t *testing.T) {
 	})
 
 	if err := util.InDir(dir, func() error {
-		if _, err := shell2(10*time.Minute, "sh", "-c", "QBECCFLAGS=--keep-ssa,--extended-errors qbecc -g -w -DSQLITE_ENABLE_RTREE speedtest1.c sqlite3.c -lm"); err != nil {
+		if _, err := shellEcho(10*time.Minute, "sh", "-c", "QBECCFLAGS=--keep-ssa,--extended-errors qbecc -g -w -DSQLITE_ENABLE_RTREE speedtest1.c sqlite3.c -lm"); err != nil {
 			return fmt.Errorf("FAIL err=%v", err)
 		}
 
 		switch {
 		case valgrind != "" && !testing.Short():
-			if _, err := shell2(30*time.Minute,
+			if _, err := shellEcho(30*time.Minute,
 				valgrind,
 				"--tool=memcheck",
 				"--leak-check=no", //TODO should be "=full". Report the leak upstream and re-enable when fixed.
@@ -962,7 +971,7 @@ func TestSQLite(t *testing.T) {
 				return fmt.Errorf("FAIL err=%v", err)
 			}
 		default:
-			out, err := shell2(10*time.Minute, "./a.out")
+			out, err := shellEcho(10*time.Minute, "./a.out")
 			if err != nil {
 				return fmt.Errorf("FAIL/C err=%v", err)
 			}
@@ -976,11 +985,11 @@ func TestSQLite(t *testing.T) {
 			return nil
 		}
 
-		if _, err := shell2(10*time.Minute, "qbecc", "--goabi0", "-o", filepath.Join("goabi0", "speedtest1.go"), "a.out"); err != nil {
+		if _, err := shellEcho(10*time.Minute, "qbecc", "--goabi0", "-o", filepath.Join("goabi0", "speedtest1.go"), "a.out"); err != nil {
 			return fmt.Errorf("FAIL err=%v", err)
 		}
 
-		out, err := shell2(10*time.Minute, "go", "run", "./goabi0")
+		out, err := shellEcho(10*time.Minute, "go", "run", "./goabi0")
 		if err != nil {
 			return fmt.Errorf("FAIL/GOAB0 err=%v", err)
 		}
@@ -1455,7 +1464,7 @@ func benchmarkHostCC(b *testing.B, opt string) {
 	}
 
 	if err := util.InDir(qdir, func() error {
-		if _, err := shell2(time.Minute,
+		if _, err := shellEcho(time.Minute,
 			"sed",
 			"-i",
 			"-e", fmt.Sprintf(`s/-O2/%s/`, opt),
@@ -1464,7 +1473,7 @@ func benchmarkHostCC(b *testing.B, opt string) {
 			b.Fatal(err)
 		}
 
-		if _, err := shell2(10*time.Minute, "sh", "-c", "make qjs 2>&1 > /dev/null"); err != nil {
+		if _, err := shellEcho(10*time.Minute, "sh", "-c", "make qjs 2>&1 > /dev/null"); err != nil {
 			return fmt.Errorf("FAIL err=%v", err)
 		}
 
@@ -1499,6 +1508,37 @@ func benchmarkHostCC(b *testing.B, opt string) {
 				b.Fatalf("err=%v out=%s", err, out)
 			}
 		})
+	}
+
+	dir := filepath.Join(destDir, "sqlite")
+	if _, _, err := fileutil.CopyDir(ccorpus2.FS, dir, "assets/sqlite-amalgamation", nil); err != nil {
+		b.Fatal(err)
+	}
+
+	if _, err := util.CopyFile(filepath.Join(dir, "speedtest1.c"), filepath.Join("testdata", "sqlite", "speedtest1.c"), nil); err != nil {
+		b.Fatal(err)
+	}
+
+	if err := util.InDir(dir, func() error {
+		if _, err := shellEcho(10*time.Minute, gcc, opt, "-w", "-DSQLITE_ENABLE_RTREE", "speedtest1.c", "sqlite3.c", "-lm"); err != nil {
+			return fmt.Errorf("FAIL err=%v", err)
+		}
+
+		b.Run("sqlite", func(b *testing.B) {
+			for i := 0; i < b.N; i++ {
+				out, err := shellQuiet(10*time.Minute, "./a.out")
+				if err != nil {
+					b.Errorf("err=%v", err)
+				}
+
+				if strings.Contains(strings.ToLower(string(out)), "error") {
+					b.Errorf("error(s) detected")
+				}
+			}
+		})
+		return nil
+	}); err != nil {
+		b.Fatal(err)
 	}
 }
 
@@ -1604,7 +1644,7 @@ func BenchmarkQBECC(b *testing.B) {
 	}
 
 	if err := util.InDir(qdir, func() error {
-		if _, err := shell2(time.Minute,
+		if _, err := shellEcho(time.Minute,
 			"sed",
 			"-i",
 			"-e", `s/DEFINES+=-DHAVE_CLOSEFROM/# DEFINES+=-DHAVE_CLOSEFROM/`,
@@ -1613,7 +1653,7 @@ func BenchmarkQBECC(b *testing.B) {
 			return fmt.Errorf("FAIL err=%v", err)
 		}
 
-		if _, err := shell2(time.Minute,
+		if _, err := shellEcho(time.Minute,
 			"sed",
 			"-i",
 			"-e", `s/DIRECT_DISPATCH \+1/DIRECT_DISPATCH 0/`,
@@ -1623,7 +1663,7 @@ func BenchmarkQBECC(b *testing.B) {
 			return fmt.Errorf("FAIL err=%v", err)
 		}
 
-		if _, err := shell2(time.Minute,
+		if _, err := shellEcho(time.Minute,
 			"sed",
 			"-i",
 			"-e", `s/ret = select(fd_max.*/ret = 0;/`,
@@ -1632,7 +1672,7 @@ func BenchmarkQBECC(b *testing.B) {
 			return fmt.Errorf("FAIL err=%v", err)
 		}
 
-		if _, err := shell2(10*time.Minute, "sh", "-c", "QBECCFLAGS=--extended-errors make CC=qbecc qjs 2>&1 > /dev/null"); err != nil {
+		if _, err := shellEcho(10*time.Minute, "sh", "-c", "QBECCFLAGS=--extended-errors make CC=qbecc qjs 2>&1 > /dev/null"); err != nil {
 			return fmt.Errorf("FAIL err=%v", err)
 		}
 
@@ -1667,6 +1707,37 @@ func BenchmarkQBECC(b *testing.B) {
 				b.Fatalf("err=%v out=%s", err, out)
 			}
 		})
+	}
+
+	dir := filepath.Join(destDir, "sqlite")
+	if _, _, err := fileutil.CopyDir(ccorpus2.FS, dir, "assets/sqlite-amalgamation", nil); err != nil {
+		b.Fatal(err)
+	}
+
+	if _, err := util.CopyFile(filepath.Join(dir, "speedtest1.c"), filepath.Join("testdata", "sqlite", "speedtest1.c"), nil); err != nil {
+		b.Fatal(err)
+	}
+
+	if err := util.InDir(dir, func() error {
+		if _, err := shellEcho(10*time.Minute, "qbecc", "-w", "-DSQLITE_ENABLE_RTREE", "speedtest1.c", "sqlite3.c", "-lm"); err != nil {
+			return fmt.Errorf("FAIL err=%v", err)
+		}
+
+		b.Run("sqlite", func(b *testing.B) {
+			for i := 0; i < b.N; i++ {
+				out, err := shellQuiet(10*time.Minute, "./a.out")
+				if err != nil {
+					b.Errorf("err=%v", err)
+				}
+
+				if strings.Contains(strings.ToLower(string(out)), "error") {
+					b.Errorf("error(s) detected")
+				}
+			}
+		})
+		return nil
+	}); err != nil {
+		b.Fatal(err)
 	}
 }
 
@@ -1794,7 +1865,7 @@ func BenchmarkGOABI0(b *testing.B) {
 	}
 
 	if err := util.InDir(qdir, func() error {
-		if _, err := shell2(time.Minute,
+		if _, err := shellEcho(time.Minute,
 			"sed",
 			"-i",
 			"-e", `s/DEFINES+=-DHAVE_CLOSEFROM/# DEFINES+=-DHAVE_CLOSEFROM/`,
@@ -1803,7 +1874,7 @@ func BenchmarkGOABI0(b *testing.B) {
 			return fmt.Errorf("FAIL err=%v", err)
 		}
 
-		if _, err := shell2(time.Minute,
+		if _, err := shellEcho(time.Minute,
 			"sed",
 			"-i",
 			"-e", `s/DIRECT_DISPATCH \+1/DIRECT_DISPATCH 0/`,
@@ -1813,7 +1884,7 @@ func BenchmarkGOABI0(b *testing.B) {
 			return fmt.Errorf("FAIL err=%v", err)
 		}
 
-		if _, err := shell2(time.Minute,
+		if _, err := shellEcho(time.Minute,
 			"sed",
 			"-i",
 			"-e", `s/ret = select(fd_max.*/ret = 0;/`,
@@ -1822,15 +1893,15 @@ func BenchmarkGOABI0(b *testing.B) {
 			return fmt.Errorf("FAIL err=%v", err)
 		}
 
-		if _, err := shell2(10*time.Minute, "sh", "-c", "QBECCFLAGS=--keep-ssa,--extended-errors make CC=qbecc qjs 2>&1 > /dev/null"); err != nil {
+		if _, err := shellEcho(10*time.Minute, "sh", "-c", "QBECCFLAGS=--keep-ssa,--extended-errors make CC=qbecc qjs 2>&1 > /dev/null"); err != nil {
 			return fmt.Errorf("FAIL err=%v", err)
 		}
 
-		if _, err := shell2(10*time.Minute, "qbecc", "--goabi0", "-o", filepath.Join("goabi0", "qjs.go"), "qjs"); err != nil {
+		if _, err := shellEcho(10*time.Minute, "qbecc", "--goabi0", "-o", filepath.Join("goabi0", "qjs.go"), "qjs"); err != nil {
 			return fmt.Errorf("FAIL err=%v", err)
 		}
 
-		if _, err := shell2(10*time.Minute, "go", "build", "-o", "qjs-goabi0", "./goabi0"); err != nil {
+		if _, err := shellEcho(10*time.Minute, "go", "build", "-o", "qjs-goabi0", "./goabi0"); err != nil {
 			return fmt.Errorf("FAIL/GOAB0 err=%v", err)
 		}
 
@@ -1865,6 +1936,45 @@ func BenchmarkGOABI0(b *testing.B) {
 				b.Fatalf("err=%v out=%s", err, out)
 			}
 		})
+	}
+
+	dir := filepath.Join(destDir, "sqlite")
+	if _, _, err := fileutil.CopyDir(ccorpus2.FS, dir, "assets/sqlite-amalgamation", nil); err != nil {
+		b.Fatal(err)
+	}
+
+	if _, err := util.CopyFile(filepath.Join(dir, "speedtest1.c"), filepath.Join("testdata", "sqlite", "speedtest1.c"), nil); err != nil {
+		b.Fatal(err)
+	}
+
+	if err := util.InDir(dir, func() error {
+		if _, err := shellEcho(10*time.Minute, "qbecc", "--keep-ssa", "-w", "-DSQLITE_ENABLE_RTREE", "speedtest1.c", "sqlite3.c", "-lm"); err != nil {
+			return fmt.Errorf("FAIL err=%v", err)
+		}
+
+		if _, err := shellEcho(10*time.Minute, "qbecc", "--goabi0", "-o", filepath.Join("goabi0", "speedtest1.go"), "a.out"); err != nil {
+			return fmt.Errorf("FAIL err=%v", err)
+		}
+
+		if _, err := shellEcho(10*time.Minute, "go", "build", "-o", "speedtest1", "./goabi0"); err != nil {
+			return fmt.Errorf("FAIL err=%v", err)
+		}
+
+		b.Run("sqlite", func(b *testing.B) {
+			for i := 0; i < b.N; i++ {
+				out, err := shellQuiet(10*time.Minute, "./speedtest1")
+				if err != nil {
+					b.Errorf("err=%v", err)
+				}
+
+				if strings.Contains(strings.ToLower(string(out)), "error") {
+					b.Errorf("error(s) detected")
+				}
+			}
+		})
+		return nil
+	}); err != nil {
+		b.Fatal(err)
 	}
 }
 
@@ -1990,5 +2100,55 @@ func BenchmarkCCGO(b *testing.B) {
 			}
 			b.StopTimer()
 		})
+	}
+
+	dir := filepath.Join(destDir, "sqlite")
+	if _, _, err := fileutil.CopyDir(ccorpus2.FS, dir, "assets/sqlite-amalgamation", nil); err != nil {
+		b.Fatal(err)
+	}
+
+	if _, err := util.CopyFile(filepath.Join(dir, "speedtest1.c"), filepath.Join("testdata", "sqlite", "speedtest1.c"), nil); err != nil {
+		b.Fatal(err)
+	}
+
+	if err := util.InDir(dir, func() error {
+		args := []string{
+			"ccgo",
+			"-DSQLITE_ENABLE_RTREE",
+			"speedtest1.c",
+			"sqlite3.c",
+			"-o", "main.go",
+		}
+		task := ccgo.NewTask(
+			goos,
+			goarch,
+			args,
+			io.Discard,
+			io.Discard,
+			nil,
+		)
+		if err = task.Main(); err != nil {
+			b.Fatal(err)
+		}
+
+		if _, err := shellEcho(10*time.Minute, "go", "build", "-o", "speedtest1", "main.go"); err != nil {
+			return fmt.Errorf("FAIL err=%v", err)
+		}
+
+		b.Run("sqlite", func(b *testing.B) {
+			for i := 0; i < b.N; i++ {
+				out, err := shellQuiet(10*time.Minute, "./speedtest1")
+				if err != nil {
+					b.Errorf("err=%v", err)
+				}
+
+				if strings.Contains(strings.ToLower(string(out)), "error") {
+					b.Errorf("error(s) detected")
+				}
+			}
+		})
+		return nil
+	}); err != nil {
+		b.Fatal(err)
 	}
 }
