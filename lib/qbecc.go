@@ -70,6 +70,8 @@ var (
 	builtin string
 	//go:embed atomic_linux_amd64.s
 	atomicLinuxAmd64 string
+	//go:embed atomic_linux_arm64.s
+	atomicLinuxArm64 string
 )
 
 func init() {

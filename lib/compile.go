@@ -550,6 +550,8 @@ func (t *Task) asmFile(in string, c *tux) (err error) {
 		switch s := fmt.Sprintf("%s/%s", t.goos, t.goarch); s {
 		case "linux/amd64":
 			asm.w("\n%s\n", atomicLinuxAmd64)
+		case "linux/arm64":
+			asm.w("\n%s\n", atomicLinuxArm64)
 		default:
 			err = fmt.Errorf("%s: atomic builtins not supported on %s", in, s)
 			t.err(fileNode(in), "atomic builtins not supported on %s", s)
