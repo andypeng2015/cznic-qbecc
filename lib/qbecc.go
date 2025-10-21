@@ -70,6 +70,8 @@ var (
 	builtin string
 	//go:embed atomic_linux_amd64.s
 	atomicLinuxAmd64 string
+	//go:embed atomic_linux_arm64.s
+	atomicLinuxArm64 string
 )
 
 func init() {
@@ -123,17 +125,18 @@ type Task struct {
 	wordSize      int64  // 32b: 4, 64b: 8
 	wordTag       string // 32b: "w", 64b: "l"
 
-	ansi           bool     // -ansi
-	abi0Wrap       string   // --asmwrap
-	c              bool     // -c, compile or assemble the source files, but do not link.
-	cc             string   // --cc=<string>, C compiler to use for linking.
-	dbgKeepHostAsm bool     // --dbg-keep-host-asm
-	dumpSSA        bool     // --dump-ssa
-	fnoAsm         bool     // -fno-asm
-	g              bool     // -g
-	goabi0         bool     // --goabi0, produce Go asm file.
-	goarch         string   // --goarch=<string>, target GOARCH
-	goos           string   // --goos=<string>, target GOOS
+	ansi           bool   // -ansi
+	abi0Wrap       string // --asmwrap
+	c              bool   // -c, compile or assemble the source files, but do not link.
+	cc             string // --cc=<string>, C compiler to use for linking.
+	dbgKeepHostAsm bool   // --dbg-keep-host-asm
+	dumpSSA        bool   // --dump-ssa
+	fnoAsm         bool   // -fno-asm
+	g              bool   // -g
+	goabi0         bool   // --goabi0, produce Go asm file.
+	goarch         string // --goarch=<string>, target GOARCH
+	goos           string // --goos=<string>, target GOOS
+	gotarget       string
 	idirafter      []string // -idirafter
 	iquote         []string // -iquote, #include "foo.h" search path
 	isystem        []string // -isystem, #include <foo.h> search path
@@ -176,6 +179,7 @@ func NewTask(options *Options, args ...string) (r *Task, err error) {
 		cc:          gcc,
 		goarch:      goarch,
 		goos:        goos,
+		gotarget:    target,
 		options:     options,
 		packageName: "main",
 	}, nil
@@ -292,7 +296,7 @@ func (t *Task) Main() (err error) {
 	}
 
 	if t.abi0Wrap != "" {
-		return (&abi0wrap{}).run(t.abi0Wrap)
+		return (&abi0wrap{target: t.gotarget}).run(t.abi0Wrap)
 	}
 
 	switch t.goarch {

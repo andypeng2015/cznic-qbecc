@@ -152,15 +152,26 @@ var sizeToTag = map[int64]string{
 
 type qtype []qtypeField
 
+func (c *tux) normalizeType(t cc.Type) (r cc.Type) {
+	switch t.Kind() {
+	case cc.Int128:
+		return c.int128
+	case cc.UInt128:
+		return c.uint128
+	}
+
+	return t
+}
+
 func (c *tux) newQtype(n cc.Node, t cc.Type) (r qtype) {
-	// trc(" IN: %v: %s %v", pos(n), cc.NodeSource(n), t)
+	// trc(" IN: %v: %s t=%v", pos(n), cc.NodeSource(n), t)
 	defer func() {
-		// trc("OUT: %v: %s %v %q %+v (A)", pos(n), cc.NodeSource(n), t, r.id(), r)
+		// trc("OUT: %v: %s t=%v id=%q r=%+v (A)", pos(n), cc.NodeSource(n), t, r.id(), r)
 		r = r.normalize()
-		// trc("OUT: %v: %s %v %q %+v (B)", pos(n), cc.NodeSource(n), t, r.id(), r)
+		// trc("OUT: %v: %s t=%v id=%q r=%+v (B)", pos(n), cc.NodeSource(n), t, r.id(), r)
 	}()
 
-	if t = t.Undecay(); t.Size() <= 0 {
+	if t = c.normalizeType(t).Undecay(); t.Size() <= 0 {
 		return nil
 	}
 
@@ -247,6 +258,9 @@ func (c *tux) newQtype(n cc.Node, t cc.Type) (r qtype) {
 			c.err(n, "internal error: %v", x.Kind())
 			return r
 		case cc.ComplexLongDouble:
+			c.err(n, "internal error: %v", x.Kind())
+			return r
+		case cc.Int128, cc.UInt128:
 			c.err(n, "internal error: %v", x.Kind())
 			return r
 		default:

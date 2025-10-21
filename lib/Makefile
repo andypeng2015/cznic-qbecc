@@ -14,7 +14,7 @@ all: editor
 asm:
 	echo "//go:build ignore" > atomic_${GOOS}_${GOARCH}.s
 	gcc atomic.c -S
-	cat atomic.s >> atomic_linux_amd64.s
+	cat atomic.s >> atomic_${GOOS}_${GOARCH}.s
 	rm atomic.s
 
 bench:

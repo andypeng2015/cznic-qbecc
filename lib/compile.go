@@ -266,6 +266,7 @@ func (c *tux) isVLA(t cc.Type) (r bool) {
 }
 
 func (c *tux) isUnsupportedType(t cc.Type) (r bool) {
+	t = c.normalizeType(t)
 	r, ok := c.unsupportedTypes[t]
 	if ok {
 		return r
@@ -323,9 +324,9 @@ func (c *tux) isUnsupportedType(t cc.Type) (r bool) {
 			cc.Float64,
 			cc.Float64x:
 
-			return true
+			r = true
 		case cc.Int128, cc.UInt128:
-			return false
+			// ok
 		}
 
 		if t.VectorSize() > 0 {
@@ -335,7 +336,7 @@ func (c *tux) isUnsupportedType(t cc.Type) (r bool) {
 	if c.unsupportedTypes == nil {
 		c.unsupportedTypes = map[cc.Type]bool{}
 	}
-	if t.Align() < 0 || t.Align() > 8 || t.Size() < 0 {
+	if t.Align() < 0 /* || t.Align() > 8 */ || t.Size() < 0 {
 		r = true
 	}
 	c.unsupportedTypes[t] = r
@@ -549,6 +550,8 @@ func (t *Task) asmFile(in string, c *tux) (err error) {
 		switch s := fmt.Sprintf("%s/%s", t.goos, t.goarch); s {
 		case "linux/amd64":
 			asm.w("\n%s\n", atomicLinuxAmd64)
+		case "linux/arm64":
+			asm.w("\n%s\n", atomicLinuxArm64)
 		default:
 			err = fmt.Errorf("%s: atomic builtins not supported on %s", in, s)
 			t.err(fileNode(in), "atomic builtins not supported on %s", s)
