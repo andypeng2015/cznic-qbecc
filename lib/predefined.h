@@ -34,3 +34,5 @@ typedef __PTRDIFF_TYPE__ __predefined_ptrdiff_t;
 struct __qbe_complex { double real; double imag; };
 struct __qbe_complexf { float real; float imag; };
 struct __qbe_complexl { long double real; long double imag; };
+struct __qbe_int128 { long long signed a, b; };
+struct __qbe_uint128 { long long unsigned a, b; };

@@ -105,6 +105,10 @@ func (c *tux) abiType(n cc.Node, t cc.Type) string {
 		return ":" + c.typename(n, c.complexT)
 	case cc.ComplexLongDouble:
 		return ":" + c.typename(n, c.complexlT)
+	case cc.Int128:
+		return ":" + c.typename(n, c.int128)
+	case cc.UInt128:
+		return ":" + c.typename(n, c.uint128)
 	default:
 		isInt := c.isIntegerType(t)
 		sign := "u"

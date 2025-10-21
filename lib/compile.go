@@ -109,6 +109,7 @@ type tux struct {
 	files            map[string]int // .file num path
 	fn               *fnx
 	inlineFns        map[*cc.Declarator]*cc.FunctionDefinition
+	int128           cc.Type
 	nextID           int
 	renameStatic     map[string]string
 	strings          map[string]string // value: name
@@ -118,6 +119,7 @@ type tux struct {
 	typesByName      map[string]*qtype // name: qtype
 	typesInDeclOrder []string          // name: qtype
 	uid              uint32
+	uint128          cc.Type
 	unsupportedTypes map[cc.Type]bool
 	vaListSize       int64
 	variables        variables
@@ -172,6 +174,10 @@ func (t *Task) newTux(ast *cc.AST, file *compilerFile) (r *tux) {
 					r.complexfT = t
 				case "__qbe_complexl":
 					r.complexlT = t
+				case "__qbe_int128":
+					r.int128 = t
+				case "__qbe_uint128":
+					r.uint128 = t
 				default:
 					continue
 				}
@@ -315,10 +321,11 @@ func (c *tux) isUnsupportedType(t cc.Type) (r bool) {
 			cc.Float32,
 			cc.Float32x,
 			cc.Float64,
-			cc.Float64x,
-			cc.Int128:
+			cc.Float64x:
 
 			return true
+		case cc.Int128, cc.UInt128:
+			return false
 		}
 
 		if t.VectorSize() > 0 {
@@ -543,7 +550,7 @@ func (t *Task) asmFile(in string, c *tux) (err error) {
 		case "linux/amd64":
 			asm.w("\n%s\n", atomicLinuxAmd64)
 		default:
-			err := fmt.Errorf("%s: atomic builtins not supported on %s", in, s)
+			err = fmt.Errorf("%s: atomic builtins not supported on %s", in, s)
 			t.err(fileNode(in), "atomic builtins not supported on %s", s)
 			return err
 		}
