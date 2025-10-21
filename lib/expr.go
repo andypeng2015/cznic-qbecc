@@ -5,6 +5,8 @@
 package qbecc // import "modernc.org/qbecc/lib"
 
 import (
+	"bytes"
+	"encoding/binary"
 	"fmt"
 	"math"
 	"math/big"
@@ -23,6 +25,13 @@ const (
 	constLvalue
 	constRvalue
 )
+
+type c64 struct{ re, im any }
+type c128 struct{ re, im any }
+
+func (c c128) String() string {
+	return fmt.Sprintf("{re:%T(%[1]v),im:%T(%[2]v)}", c.re, c.im)
+}
 
 const nothing = "<void>"
 
@@ -58,13 +67,23 @@ type symbolValue struct {
 func (v *symbolValue) String() string {
 	switch {
 	case v.off != 0:
-		return fmt.Sprintf("%s%+v", v.sym, v.off)
+		return fmt.Sprintf("%s+%v", v.sym, uint64(v.off))
 	default:
 		return v.sym
 	}
 }
 
-func (c *ctx) convertConst(n cc.Node, dstType, srcType cc.Type, v any) (r any) {
+type ptr struct{ any }
+
+func (c *tux) constBool(b bool) (r any) {
+	if b {
+		return int64Value(1)
+	}
+
+	return int64Value(0)
+}
+
+func (c *tux) convertConst(n cc.Node, dstType, srcType cc.Type, v any) (r any) {
 	switch dstType.Kind() {
 	case cc.Enum:
 		dstType = dstType.(*cc.EnumType).UnderlyingType()
@@ -80,6 +99,20 @@ func (c *ctx) convertConst(n cc.Node, dstType, srcType cc.Type, v any) (r any) {
 	dstSize := c.sizeof(n, dstType)
 	srcSize := c.sizeof(n, srcType)
 	switch {
+	case dstType.Kind() == cc.Bool:
+		switch x := v.(type) {
+		case int64Value:
+			return c.constBool(x != 0)
+		case uint64Value:
+			return c.constBool(x != 0)
+		case float32Value:
+			return c.constBool(x != 0)
+		case float64Value:
+			return c.constBool(x != 0)
+		default:
+			c.err(n, "internal error: %s(%v, %v) <- %s(%v, %v) %v %T", dstType, dstType.Kind(), dstSize, srcType, srcType.Kind(), srcSize, cc.NodeSource(n), x)
+			return r
+		}
 	case dstType == srcType:
 		return v
 	case dstType.Kind() == srcType.Kind():
@@ -107,7 +140,8 @@ func (c *ctx) convertConst(n cc.Node, dstType, srcType cc.Type, v any) (r any) {
 			case uint64Value:
 				return int64Value(uint64(x) & m)
 			default:
-				panic(todo("%v: %s(%v, %v) <- %s(%v, %v) %v %T", n.Position(), dstType, dstType.Kind(), dstSize, srcType, srcType.Kind(), srcSize, cc.NodeSource(n), x))
+				c.err(n, "internal error: %s(%v, %v) <- %s(%v, %v) %v %T", dstType, dstType.Kind(), dstSize, srcType, srcType.Kind(), srcSize, cc.NodeSource(n), x)
+				return r
 			}
 		default:
 			return v
@@ -121,7 +155,8 @@ func (c *ctx) convertConst(n cc.Node, dstType, srcType cc.Type, v any) (r any) {
 			case uint64Value:
 				return float32Value(float32(uint64(x)))
 			default:
-				panic(todo("%v: %s(%v, %v) <- %s(%v, %v) %v %T", n.Position(), dstType, dstType.Kind(), dstSize, srcType, srcType.Kind(), srcSize, cc.NodeSource(n), x))
+				c.err(n, "internal error: %s(%v, %v) <- %s(%v, %v) %v %T", dstType, dstType.Kind(), dstSize, srcType, srcType.Kind(), srcSize, cc.NodeSource(n), x)
+				return r
 			}
 		case cc.Double:
 			switch x := v.(type) {
@@ -130,23 +165,34 @@ func (c *ctx) convertConst(n cc.Node, dstType, srcType cc.Type, v any) (r any) {
 			case uint64Value:
 				return float64Value(float64(uint64(x)))
 			default:
-				panic(todo("%v: %s(%v, %v) <- %s(%v, %v) %v %T", n.Position(), dstType, dstType.Kind(), dstSize, srcType, srcType.Kind(), srcSize, cc.NodeSource(n), x))
+				c.err(n, "internal error: %s(%v, %v) <- %s(%v, %v) %v %T", dstType, dstType.Kind(), dstSize, srcType, srcType.Kind(), srcSize, cc.NodeSource(n), x)
+				return r
 			}
 		}
 	case dstType.Kind() == cc.Float && srcType.Kind() == cc.Double:
 		switch x := v.(type) {
 		case float64Value:
-			return float32Value(float64(x))
+			return float32Value(x)
 		default:
-			panic(todo("%v: %s(%v, %v) <- %s(%v, %v) %v %T", n.Position(), dstType, dstType.Kind(), dstSize, srcType, srcType.Kind(), srcSize, cc.NodeSource(n), x))
+			c.err(n, "internal error: %s(%v, %v) <- %s(%v, %v) %v %T", dstType, dstType.Kind(), dstSize, srcType, srcType.Kind(), srcSize, cc.NodeSource(n), x)
+			return r
+		}
+	case dstType.Kind() == cc.Double && srcType.Kind() == cc.Float:
+		switch x := v.(type) {
+		case float32Value:
+			return float64Value(x)
+		default:
+			c.err(n, "internal error: %s(%v, %v) <- %s(%v, %v) %v %T", dstType, dstType.Kind(), dstSize, srcType, srcType.Kind(), srcSize, cc.NodeSource(n), x)
+			return r
 		}
 	}
 
 	// trc("%v: %s(%v, %v) <- %s(%v, %v) %v %T", n.Position(), dstType, dstType.Kind(), dstSize, srcType, srcType.Kind(), srcSize, cc.NodeSource(n), v)
-	panic(todo("%v: %s(%v, %v) <- %s(%v, %v) %v %T", n.Position(), dstType, dstType.Kind(), dstSize, srcType, srcType.Kind(), srcSize, cc.NodeSource(n), v))
+	c.err(n, "internal error: %s(%v, %v) <- %s(%v, %v) %v %T", dstType, dstType.Kind(), dstSize, srcType, srcType.Kind(), srcSize, cc.NodeSource(n), v)
+	return r
 }
 
-func (c *ctx) convert(n cc.Node, dstType, srcType cc.Type, v any) (r any) {
+func (c *tux) convert(n cc.Node, dstType, srcType cc.Type, v any) (r any) {
 	if dstType.Kind() == cc.Enum {
 		dstType = dstType.(*cc.EnumType).UnderlyingType()
 	}
@@ -159,11 +205,25 @@ func (c *ctx) convert(n cc.Node, dstType, srcType cc.Type, v any) (r any) {
 	// 	trc("%v: %s(%v, %v) <- %s(%v, %v) '%v': %v", n.Position(), dstType, dstType.Kind(), dstSize, srcType, srcType.Kind(), srcSize, cc.NodeSource(n), r)
 	// }()
 	switch {
+	case dstType.Kind() == cc.Bool:
+		switch x := v.(type) {
+		case int64Value:
+			return c.constBool(x != 0)
+		case uint64Value:
+			return c.constBool(x != 0)
+		case float32Value:
+			return c.constBool(x != 0)
+		case float64Value:
+			return c.constBool(x != 0)
+		default:
+			return c.temp("w cne%s %s, 0\n", c.baseType(n, srcType), v)
+		}
 	case dstType == srcType:
 		return v
 	case dstType.Kind() == srcType.Kind():
 		switch dstType.Kind() {
 		case
+			cc.Bool,
 			cc.Ptr,
 			cc.Int, cc.UInt,
 			cc.Char, cc.SChar, cc.UChar,
@@ -250,21 +310,18 @@ func (c *ctx) convert(n cc.Node, dstType, srcType cc.Type, v any) (r any) {
 		case k == cc.Float:
 			return c.temp("d exts %s\n", v)
 		case c.isIntegerType(srcType):
+			sign := "u"
+			if cc.IsSignedInteger(srcType) {
+				sign = "s"
+			}
 			switch srcSize {
+			case 1, 2:
+				w := c.temp("w ext%s %s\n", c.abiType(n, srcType), v)
+				return c.temp("d %swtof %s\n", sign, w)
 			case 4:
-				switch {
-				case cc.IsSignedInteger(srcType):
-					return c.temp("d swtof %s\n", v)
-				default:
-					return c.temp("d uwtof %s\n", v)
-				}
+				return c.temp("d %swtof %s\n", sign, v)
 			case 8:
-				switch {
-				case cc.IsSignedInteger(srcType):
-					return c.temp("d sltof %s\n", v)
-				default:
-					return c.temp("d ultof %s\n", v)
-				}
+				return c.temp("d %sltof %s\n", sign, v)
 			}
 		}
 	case c.isIntegerType(dstType) && c.isFloatingPointType(srcType):
@@ -285,10 +342,11 @@ func (c *ctx) convert(n cc.Node, dstType, srcType cc.Type, v any) (r any) {
 			return v
 		}
 	}
-	panic(todo("%v: %s(%v, %v) <- %s(%v, %v) %v", n.Position(), dstType, dstType.Kind(), dstSize, srcType, srcType.Kind(), srcSize, cc.NodeSource(n)))
+	c.err(n, "internal error: %s(%v, %v) <- %s(%v, %v) %v", dstType, dstType.Kind(), dstSize, srcType, srcType.Kind(), srcSize, cc.NodeSource(n))
+	return r
 }
 
-func (c *ctx) value(n cc.Node, mode mode, t cc.Type, v cc.Value, neg bool) (r any) {
+func (c *tux) value(n cc.Node, mode mode, t cc.Type, v cc.Value, neg bool) (r any) {
 	var vt cc.Type
 	switch mode {
 	case void:
@@ -297,8 +355,37 @@ func (c *ctx) value(n cc.Node, mode mode, t cc.Type, v cc.Value, neg bool) (r an
 		defer func() { r = c.convert(n, t, vt, r) }()
 	case constRvalue:
 		defer func() { r = c.convertConst(n, t, vt, r) }()
+	case lvalue:
+		c.err(n, "internal error: %s %s", mode, cc.NodeSource(n))
+		return r
+	case aggRvalue:
+		_, info := c.variable(n)
+		switch t.Kind() {
+		case cc.ComplexDouble:
+			switch x := info.(type) {
+			case *escapedVar:
+				switch y := v.(type) {
+				case cc.Complex128Value:
+					r = c.temp("%s add %%.bp., %v\n", c.wordTag, x.offset)
+					c.w("\tstored %v, %v\n", float64Value(real(y)), r)
+					im := c.temp("%s add %s, 8\n", c.wordTag, r)
+					c.w("\tstored %v, %v\n", float64Value(imag(y)), im)
+					return r
+				default:
+					c.err(n, "internal error: %s %s %T %v", mode, cc.NodeSource(n), y, t.Kind())
+					return r
+				}
+			default:
+				c.err(n, "internal error: %s %s %T %v %T", mode, cc.NodeSource(n), v, t.Kind(), x)
+				return r
+			}
+		default:
+			c.err(n, "internal error: %s %s %T %v", mode, cc.NodeSource(n), v, t.Kind())
+			return r
+		}
 	default:
-		panic(todo("%v: %s %s", n.Position(), mode, cc.NodeSource(n)))
+		c.err(n, "internal error: %s %s %T", mode, cc.NodeSource(n), v)
+		return r
 	}
 
 	switch x := v.(type) {
@@ -337,33 +424,33 @@ func (c *ctx) value(n cc.Node, mode mode, t cc.Type, v cc.Value, neg bool) (r an
 			return float64Value(float64(f))
 		}
 	default:
-		panic(todo("%v: %s %T", n.Position(), cc.NodeSource(n), x))
+		c.err(n, "internal error: %s %T", cc.NodeSource(n), x)
+		return r
 	}
 }
 
-func (c *ctx) primaryExpressionIdent(n *cc.PrimaryExpression, mode mode, t cc.Type) (r any) {
+func (c *tux) primaryExpressionIdent(n *cc.PrimaryExpression, mode mode, t cc.Type) (r any) {
 	d, info := c.variable(n)
 	switch mode {
-	case lvalue:
+	case lvalue, aggRvalue:
 		switch x := info.(type) {
-		case *local:
+		case *localVar:
 			return x.name
-		case *escaped:
+		case *escapedVar:
 			return c.temp("%s add %%.bp., %v\n", c.wordTag, x.offset)
-		case *static:
+		case *staticVar:
 			return c.temp("%s copy %s\n", c.wordTag, x.name)
 		default:
-			// ~/src/modernc.org/ccorpus2/assets/gcc-9.1.0/gcc/testsuite/gcc.c-torture/execute/20000412-3.c
-			// struct function argument
-			panic(todo("%v: %T", n.Position(), x))
+			c.err(n, "internal error: %T", x)
+			return r
 		}
 	case rvalue:
 		defer func() { r = c.convert(n, t, n.Type(), r) }()
 
 		switch x := info.(type) {
-		case *local:
+		case *localVar:
 			return c.temp("%s copy %s\n", c.baseType(n, d.Type()), x.name)
-		case *escaped:
+		case *escapedVar:
 			switch d.Type().Kind() {
 			case cc.Array:
 				return c.temp("%s add %%.bp., %v\n", c.wordTag, x.offset)
@@ -371,7 +458,7 @@ func (c *ctx) primaryExpressionIdent(n *cc.PrimaryExpression, mode mode, t cc.Ty
 				p := c.temp("%s add %%.bp., %v\n", c.wordTag, x.offset)
 				return c.load(n, p, d.Type())
 			}
-		case *static:
+		case *staticVar:
 			switch d.Type().Kind() {
 			case cc.Function, cc.Array:
 				return x.name
@@ -383,33 +470,35 @@ func (c *ctx) primaryExpressionIdent(n *cc.PrimaryExpression, mode mode, t cc.Ty
 				return c.value(n, mode, t, x.Value(), false)
 			}
 
-			panic(todo("%v: %T %v", n.Position(), x, cc.NodeSource(n)))
+			c.err(n, "internal error: %T %v", x, cc.NodeSource(n))
+			return r
 		}
 	case void:
 		return nothing
 	case constLvalue:
 		switch x := info.(type) {
-		case *static:
+		case *staticVar:
 			return &symbolValue{sym: x.name}
 		default:
-			// all_test.go:341: C COMPILE FAIL: ~/src/modernc.org/ccorpus2/assets/gcc-9.1.0/gcc/testsuite/gcc.c-torture/execute/20030224-2.c
-			panic(todo("%v: %T", n.Position(), x))
+			c.err(n, "internal error: %T", x)
+			return r
 		}
 	case constRvalue:
 		switch x := info.(type) {
-		case *static:
+		case *staticVar:
 			return x.name
 		default:
-			panic(todo("%v: %T", n.Position(), x))
+			return c.value(n, mode, t, n.Value(), false)
 		}
 	default:
-		panic(todo("%v: mode=%v %v", n.Position(), mode, cc.NodeSource(n)))
+		c.err(n, "internal error: mode=%v %v", mode, cc.NodeSource(n))
+		return r
 	}
 }
 
-func (c *ctx) primaryExpressionString(n *cc.PrimaryExpression, mode mode, t cc.Type) (r any) {
+func (c *tux) primaryExpressionString(n *cc.PrimaryExpression, mode mode, t cc.Type) (r any) {
 	switch mode {
-	case rvalue:
+	case rvalue, constRvalue:
 		defer func() { r = c.convert(n, t, n.Type(), r) }()
 
 		switch t.Kind() {
@@ -418,35 +507,103 @@ func (c *ctx) primaryExpressionString(n *cc.PrimaryExpression, mode mode, t cc.T
 			case cc.Char, cc.SChar, cc.UChar, cc.Void:
 				return c.addString(string(n.Value().(cc.StringValue)))
 			default:
-				panic(todo("%v: e=%s %v", n.Position(), e, cc.NodeSource(n)))
+				c.err(n, "internal error: e=%s %v", e, cc.NodeSource(n))
+				return r
 			}
 		default:
-			panic(todo("%v: t=%s %v", n.Position(), t, cc.NodeSource(n)))
+			c.err(n, "internal error: t=%s %v", t, cc.NodeSource(n))
+			return r
 		}
 	case lvalue, constLvalue:
 		return c.addString(string(n.Value().(cc.StringValue)))
 	default:
-		panic(todo("%v: mode=%v %v", n.Position(), mode, cc.NodeSource(n)))
+		c.err(n, "internal error: mode=%v %v", mode, cc.NodeSource(n))
+		return r
 	}
 }
 
-func (c *ctx) primaryExpressionStmt(n *cc.CompoundStatement, mode mode, t cc.Type) (r any) {
+func (c *tux) utf16(n cc.Node, s cc.UTF16StringValue) string {
+	b := bytes.NewBuffer(make([]byte, 0, 2*len(s)))
+	bo := c.ast.ABI.ByteOrder
+	for _, v := range s {
+		if err := binary.Write(b, bo, v); err != nil {
+			c.err(n, "%s", err)
+			return ""
+		}
+	}
+	return b.String()
+}
+
+func (c *tux) utf32(n cc.Node, s cc.UTF32StringValue) string {
+	b := bytes.NewBuffer(make([]byte, 0, 4*len(s)))
+	bo := c.ast.ABI.ByteOrder
+	for _, v := range s {
+		if err := binary.Write(b, bo, v); err != nil {
+			c.err(n, "%s", err)
+			return ""
+		}
+	}
+	return b.String()
+}
+
+func (c *tux) primaryExpressionLString(n *cc.PrimaryExpression, mode mode, t cc.Type) (r any) {
+	switch mode {
+	case rvalue:
+		defer func() { r = c.convert(n, t, n.Type(), r) }()
+
+		switch x := n.Value().(type) {
+		case cc.UTF32StringValue:
+			return c.addString(c.utf32(n, x))
+		case cc.UTF16StringValue:
+			return c.addString(c.utf16(n, x))
+		default:
+			c.err(n, "internal error: %T %v", x, cc.NodeSource(n))
+			return r
+		}
+	default:
+		c.err(n, "internal error: mode=%v %v", mode, cc.NodeSource(n))
+		return r
+	}
+}
+
+func (c *tux) primaryExpressionStmt(n *cc.CompoundStatement, mode mode, t cc.Type) (r any) {
 	switch mode {
 	case void:
 		c.compoundStatement(n)
 		return nothing
+	case lvalue:
+		c.compoundStatement(n)
+		return c.fn.exprStatementCtx.expr
 	case rvalue:
-		defer func() { r = c.convert(n, t, c.fn.exprStatementCtx.typ, r) }()
+		defer func() {
+			r = c.convert(n, t, c.fn.exprStatementCtx.typ, r)
+		}()
 
 		c.compoundStatement(n)
 		return c.fn.exprStatementCtx.expr
+	case aggRvalue:
+		c.compoundStatement(n)
+		return c.fn.exprStatementCtx.expr
 	default:
-		// all_test.go:341: C COMPILE FAIL: ~/src/modernc.org/ccorpus2/assets/gcc-9.1.0/gcc/testsuite/gcc.c-torture/execute/20020320-1.c
-		panic(todo("%v: mode=%v %v", n.Position(), mode, cc.NodeSource(n)))
+		c.err(n, "internal error: mode=%v %v", mode, cc.NodeSource(n))
+		return r
 	}
 }
 
-func (c *ctx) primaryExpression(n *cc.PrimaryExpression, mode mode, t cc.Type) (r any) {
+// GenericSelection
+func (c *tux) primaryExpressionGeneric(n *cc.PrimaryExpression, mode mode, t cc.Type) (r any) {
+	switch mode {
+	case rvalue:
+		defer func() { r = c.convert(n, t, n.Type(), r) }()
+
+		return c.expr(n.GenericSelection.Associated().AssignmentExpression, mode, n.Type())
+	default:
+		c.err(n, "internal error: mode=%v %v", mode, cc.NodeSource(n))
+		return r
+	}
+}
+
+func (c *tux) primaryExpression(n *cc.PrimaryExpression, mode mode, t cc.Type) (r any) {
 	switch n.Case {
 	case cc.PrimaryExpressionIdent: // IDENTIFIER
 		return c.primaryExpressionIdent(n, mode, t)
@@ -460,11 +617,14 @@ func (c *ctx) primaryExpression(n *cc.PrimaryExpression, mode mode, t cc.Type) (
 	case cc.PrimaryExpressionString: // STRINGLITERAL
 		return c.primaryExpressionString(n, mode, t)
 	case cc.PrimaryExpressionLString: // LONGSTRINGLITERAL
-		// COMPILE FAIL: ~/src/modernc.org/ccorpus2/assets/gcc-9.1.0/gcc/testsuite/gcc.c-torture/execute/20010325-1.c
-		panic(todo("%v: %v %v", n.Position(), n.Case, cc.NodeSource(n)))
+		return c.primaryExpressionLString(n, mode, t)
 	case cc.PrimaryExpressionExpr: // '(' ExpressionList ')'
 		return c.expr(n.ExpressionList, mode, t)
 	case cc.PrimaryExpressionStmt: // '(' CompoundStatement ')'
+		c.fn.tempsNesting++
+
+		defer func() { c.fn.tempsNesting-- }()
+
 		c.fn.exprStatementCtx = &exprStatementCtx{prev: c.fn.exprStatementCtx}
 
 		defer func() {
@@ -473,15 +633,14 @@ func (c *ctx) primaryExpression(n *cc.PrimaryExpression, mode mode, t cc.Type) (
 
 		return c.primaryExpressionStmt(n.CompoundStatement, mode, t)
 	case cc.PrimaryExpressionGeneric: // GenericSelection
-		// ~/src/modernc.org/ccorpus2/assets/tcc-0.9.27/tests/tests2/94_generic.c
-		panic(todo("%v: %v %v", n.Position(), n.Case, cc.NodeSource(n)))
+		return c.primaryExpressionGeneric(n, mode, t)
 	default:
 		c.err(n, "internal error %T.%s", n, n.Case)
 		return nothing
 	}
 }
 
-func (c *ctx) load(n cc.Node, p any, et cc.Type) (r any) {
+func (c *tux) load(n cc.Node, p any, et cc.Type) (r any) {
 	switch x := p.(type) {
 	case *bitfieldPtr:
 		f := x.f
@@ -501,7 +660,8 @@ func (c *ctx) load(n cc.Node, p any, et cc.Type) (r any) {
 			tag = "l"
 			r = c.temp("l loadl %s\n", p)
 		default:
-			panic(todo("%v: %v %s", n.Position(), f.AccessBytes(), cc.NodeSource(n)))
+			c.err(n, "internal error: %v %s", f.AccessBytes(), cc.NodeSource(n))
+			return r
 		}
 		switch {
 		case cc.IsSignedInteger(ft):
@@ -540,18 +700,20 @@ func (c *ctx) load(n cc.Node, p any, et cc.Type) (r any) {
 		case 8:
 			return c.temp("%s load%[1]s %s\n", c.baseType(n, et), p)
 		default:
-			// all_test.go:341: C COMPILE FAIL: ~/src/modernc.org/ccorpus2/assets/gcc-9.1.0/gcc/testsuite/gcc.c-torture/execute/20000412-3.c
-			panic(todo("%v: %q %s %s", n.Position(), p, et, cc.NodeSource(n)))
+			// "complex-2.c": {},
+			c.err(n, "internal error: %q %s %s", p, et, cc.NodeSource(n))
+			return r
 		}
 	}
 }
 
-func (c *ctx) store(n cc.Node, et cc.Type, v, p any) {
+func (c *tux) store(n cc.Node, et cc.Type, v, p any) {
 	switch x := p.(type) {
 	case *bitfieldPtr:
 		f := x.f
 		p := x.ptr
 		ft := f.Type()
+		v = c.convert(n, ft, et, v)
 		tag := "w"
 		var fv string
 		switch f.AccessBytes() {
@@ -565,7 +727,8 @@ func (c *ctx) store(n cc.Node, et cc.Type, v, p any) {
 			tag = "l"
 			fv = c.temp("l loadl %s\n", p)
 		default:
-			panic(todo("%v: %v %s", n.Position(), f.AccessBytes(), cc.NodeSource(n)))
+			c.err(n, "internal error: %v %s", f.AccessBytes(), cc.NodeSource(n))
+			return
 		}
 		fv = c.temp("%s and %s, %v\n", tag, fv, ^f.Mask())
 		v = c.temp("%s shl %s, %v\n", tag, v, f.OffsetBits())
@@ -581,53 +744,76 @@ func (c *ctx) store(n cc.Node, et cc.Type, v, p any) {
 		case 8:
 			c.w("\tstorel %s, %s\n", v, p)
 		default:
-			panic(todo("%v: %v %s", n.Position(), f.AccessBytes(), cc.NodeSource(n)))
+			c.err(n, "internal error: %v %s", f.AccessBytes(), cc.NodeSource(n))
+			return
 		}
 	default:
 		c.w("\tstore%s %s, %s\n", c.extType(n, et), v, p)
 	}
 }
 
-func (c *ctx) isAggType(t cc.Type) (r bool) {
+func (c *tux) isAggType(t cc.Type) (r bool) {
 	switch t.Kind() {
 	case cc.Struct, cc.Union:
 		return true
 	}
 
-	return false
+	return c.isComplexType(t)
 }
 
-func (c *ctx) assignmentExpressionAssignAggType(n *cc.AssignmentExpression, mode mode, t cc.Type) (r any) {
+func (c *tux) assignmentExpressionAssignAggTypeRhs(n *cc.AssignmentExpression, mode mode, t cc.Type) (r any) {
 	lhs := c.expr(n.UnaryExpression, lvalue, n.Type())
-	c.fn.newDest(fmt.Sprint(lhs))
-
-	defer c.fn.popDest()
-
 	switch mode {
 	case void:
-		c.expr(n.AssignmentExpression, aggRvalue, n.Type())
+		s := c.expr(n.AssignmentExpression, aggRvalue, n.Type())
+		c.blit(n, s, lhs, n.UnaryExpression.Type().Size())
+	case aggRvalue:
+		s := c.expr(n.AssignmentExpression, aggRvalue, n.Type())
+		c.blit(n, s, lhs, n.UnaryExpression.Type().Size())
+		return s
+	case lvalue:
+		s := c.expr(n.AssignmentExpression, aggRvalue, n.Type())
+		c.blit(n, s, lhs, n.UnaryExpression.Type().Size())
+		return lhs
 	default:
-		panic(todo("%v: %v %v", n.Position(), mode, cc.NodeSource(n)))
+		c.err(n, "internal error: %v %v", mode, cc.NodeSource(n))
+		return r
+	}
+	return r
+}
+
+func (c *tux) assignmentExpressionAssignAggTypeLhs(n *cc.AssignmentExpression, mode mode, t cc.Type) (r any) {
+	switch mode {
+	default:
+		c.err(n, "internal error: %v %v", mode, cc.NodeSource(n))
+		return r
 	}
 	return r
 }
 
 // UnaryExpression '=' AssignmentExpression
-func (c *ctx) assignmentExpressionAssign(n *cc.AssignmentExpression, mode mode, t cc.Type) (r any) {
-	if c.isAggType(n.AssignmentExpression.Type()) {
-		return c.assignmentExpressionAssignAggType(n, mode, t)
+func (c *tux) assignmentExpressionAssign(n *cc.AssignmentExpression, mode mode, t cc.Type) (r any) {
+	lt := n.UnaryExpression.Type()
+	rt := n.AssignmentExpression.Type()
+	if c.isAggType(rt) {
+		return c.assignmentExpressionAssignAggTypeRhs(n, mode, t)
+	}
+
+	if c.isAggType(lt) {
+		return c.assignmentExpressionAssignAggTypeLhs(n, mode, t)
 	}
 
 	lhs := c.expr(n.UnaryExpression, lvalue, n.Type())
 	rhs := c.expr(n.AssignmentExpression, rvalue, n.Type())
 	_, info := c.variable(n.UnaryExpression)
 	switch x := info.(type) {
-	case *local:
+	case *localVar:
 		c.w("\t%s =%s copy %s\n", lhs, c.baseType(n, n.Type()), rhs)
-	case *escaped, *static, nil:
+	case *escapedVar, *staticVar, nil:
 		c.store(n, n.Type(), rhs, lhs)
 	default:
-		panic(todo("%v: %T %v", n.Position(), x, cc.NodeSource(n)))
+		c.err(n, "internal error: %T %v", x, cc.NodeSource(n))
+		return r
 	}
 	switch mode {
 	case void:
@@ -636,20 +822,31 @@ func (c *ctx) assignmentExpressionAssign(n *cc.AssignmentExpression, mode mode, 
 		defer func() { r = c.convert(n, t, n.Type(), r) }()
 
 		switch x := info.(type) {
-		case *local:
+		case *localVar:
 			return x.name
-		case *static, nil:
-			return c.load(n, lhs, n.UnaryExpression.Type())
+		case *staticVar, nil, *escapedVar:
+			return c.load(n, lhs, lt)
 		default:
-			panic(todo("%T", x))
+			c.err(n, "internal error: %T %v", x, cc.NodeSource(n))
+			return r
 		}
 	default:
-		panic(todo("%v: %v %v", n.Position(), mode, cc.NodeSource(n)))
+		c.err(n, "internal error: %v %v", mode, cc.NodeSource(n))
+		return r
+	}
+}
+
+func (c *tux) isScalarType(t cc.Type) bool {
+	switch t.Kind() {
+	case cc.Ptr:
+		return true
+	default:
+		return c.isIntegerType(t) || c.isFloatingPointType(t)
 	}
 }
 
 // Only the subset we support.
-func (c *ctx) isIntegerType(t cc.Type) bool {
+func (c *tux) isIntegerType(t cc.Type) bool {
 	switch t.Kind() {
 	case
 		cc.Bool,
@@ -673,7 +870,7 @@ func (c *ctx) isIntegerType(t cc.Type) bool {
 }
 
 // Only the subset we support.
-func (c *ctx) isFloatingPointType(t cc.Type) bool {
+func (c *tux) isFloatingPointType(t cc.Type) bool {
 	switch t.Kind() {
 	case
 		cc.Double,
@@ -686,14 +883,28 @@ func (c *ctx) isFloatingPointType(t cc.Type) bool {
 	}
 }
 
-func (c *ctx) assignmentExpressionOp(n *cc.AssignmentExpression, mode mode, t cc.Type, op string) (r any) {
+// Only the subset we support.
+func (c *tux) isComplexType(t cc.Type) bool {
+	switch t.Kind() {
+	case
+		cc.ComplexDouble,
+		cc.ComplexFloat,
+		cc.ComplexLongDouble:
+
+		return true
+	default:
+		return false
+	}
+}
+
+func (c *tux) assignmentExpressionOp(n *cc.AssignmentExpression, mode mode, t cc.Type, op string) (r any) {
 	switch mode {
 	case void:
 		lhs, rhs := n.UnaryExpression, n.AssignmentExpression
 		lt, rt := lhs.Type(), rhs.Type()
 		_, info := c.variable(lhs)
 		switch x := info.(type) {
-		case *local:
+		case *localVar:
 			ct := c.usualArithmeticConversions(lt, rt)
 			var v any
 			switch op {
@@ -704,7 +915,7 @@ func (c *ctx) assignmentExpressionOp(n *cc.AssignmentExpression, mode mode, t cc
 			}
 			v = c.convert(n, lt, ct, v)
 			c.w("\t%s =%s copy %s\n", x.name, c.baseType(n, lt), v)
-		case *static:
+		case *staticVar:
 			ct := c.usualArithmeticConversions(lt, rt)
 			var v any
 			switch op {
@@ -732,7 +943,7 @@ func (c *ctx) assignmentExpressionOp(n *cc.AssignmentExpression, mode mode, t cc
 		lt, rt := lhs.Type(), rhs.Type()
 		_, info := c.variable(lhs)
 		switch x := info.(type) {
-		case *local:
+		case *localVar:
 			ct := c.usualArithmeticConversions(lt, rt)
 			var v any
 			switch op {
@@ -744,7 +955,7 @@ func (c *ctx) assignmentExpressionOp(n *cc.AssignmentExpression, mode mode, t cc
 			v = c.convert(n, lt, ct, v)
 			c.w("\t%s =%s copy %s\n", x.name, c.baseType(n, lt), v)
 			return c.temp("%s copy %s\n", c.baseType(n, lt), x.name)
-		case *static:
+		case *staticVar:
 			ct := c.usualArithmeticConversions(lt, rt)
 			var v any
 			switch op {
@@ -756,7 +967,7 @@ func (c *ctx) assignmentExpressionOp(n *cc.AssignmentExpression, mode mode, t cc
 			v = c.convert(n, lt, ct, v)
 			c.store(n, lt, v, x.name)
 			return c.load(n, x.name, lt)
-		case nil:
+		case nil, *escapedVar:
 			ct := c.usualArithmeticConversions(lt, rt)
 			var lv any
 			switch op {
@@ -768,14 +979,16 @@ func (c *ctx) assignmentExpressionOp(n *cc.AssignmentExpression, mode mode, t cc
 			return c.load(n, lv, lt)
 		default:
 			// trc("%v: %v %T %v", n.Position(), mode, x, cc.NodeSource(n))
-			panic(todo("%v: %v %T %v", n.Position(), mode, x, cc.NodeSource(n)))
+			c.err(n, "internal error: %v %T %v", mode, x, cc.NodeSource(n))
+			return r
 		}
 	default:
-		panic(todo("%v: %v %v", n.Position(), mode, cc.NodeSource(n)))
+		c.err(n, "internal error: %v %v", mode, cc.NodeSource(n))
+		return r
 	}
 }
 
-func (c *ctx) assignmentExpression(n *cc.AssignmentExpression, mode mode, t cc.Type) (r any) {
+func (c *tux) assignmentExpression(n *cc.AssignmentExpression, mode mode, t cc.Type) (r any) {
 	switch n.Case {
 	case cc.AssignmentExpressionCond: // ConditionalExpression
 		return c.expr(n.ConditionalExpression, mode, t)
@@ -807,7 +1020,37 @@ func (c *ctx) assignmentExpression(n *cc.AssignmentExpression, mode mode, t cc.T
 	}
 }
 
-func (c *ctx) ft(n cc.ExpressionNode) (r *cc.FunctionType) {
+func (c *tux) funcDeclarator(n cc.ExpressionNode) (r *cc.Declarator) {
+	if d := c.declaratorOf(unparen(n)); d != nil && d.Type().Kind() == cc.Function {
+		if t := d.Type().(*cc.FunctionType); len(t.Parameters()) != 0 {
+			return d
+		}
+
+		// d is an implicit or incomplete prototype of the form '[type] f()', try to
+		// find a better definition/prototype.
+		nm := d.Name()
+		a := c.ast.Scope.Nodes[nm]
+		a = a[:len(a):len(a)]
+		const prefix = "__builtin_"
+		switch {
+		case strings.HasPrefix(nm, prefix):
+			nm = nm[len(prefix):]
+			a = append(a, c.ast.Scope.Nodes[nm]...)
+		default:
+			a = append(a, c.ast.Scope.Nodes[prefix+nm]...)
+		}
+		for _, v := range a {
+			if x, ok := v.(*cc.Declarator); ok && x.Type().Kind() == cc.Function {
+				if t := x.Type().(*cc.FunctionType); len(t.Parameters()) != 0 {
+					return x
+				}
+			}
+		}
+	}
+	return nil
+}
+
+func (c *tux) funcType(n cc.ExpressionNode) (r *cc.FunctionType) {
 	if d := c.declaratorOf(unparen(n)); d != nil && d.Type().Kind() == cc.Function {
 		if r = d.Type().(*cc.FunctionType); len(r.Parameters()) != 0 {
 			return r
@@ -822,7 +1065,7 @@ func (c *ctx) ft(n cc.ExpressionNode) (r *cc.FunctionType) {
 		switch {
 		case strings.HasPrefix(nm, prefix):
 			nm = nm[len(prefix):]
-			a = append(a, c.ast.Scope.Nodes[nm[len(prefix):]]...)
+			a = append(a, c.ast.Scope.Nodes[nm]...)
 		default:
 			a = append(a, c.ast.Scope.Nodes[prefix+nm]...)
 		}
@@ -841,7 +1084,8 @@ func (c *ctx) ft(n cc.ExpressionNode) (r *cc.FunctionType) {
 		case *cc.FunctionType:
 			return x
 		default:
-			panic(todo("%v: %T %s", n.Position(), x, cc.NodeSource(n)))
+			c.err(n, "internal error: %T %s", x, cc.NodeSource(n))
+			return r
 		}
 	case *cc.FunctionType:
 		return x
@@ -852,7 +1096,7 @@ func (c *ctx) ft(n cc.ExpressionNode) (r *cc.FunctionType) {
 }
 
 // PostfixExpression '(' ArgumentExpressionList ')'
-func (c *ctx) vaStart(n *cc.PostfixExpression, mode mode, t cc.Type) (r any) {
+func (c *tux) vaStart(n *cc.PostfixExpression, mode mode, t cc.Type) (r any) {
 	if n.ArgumentExpressionList == nil {
 		c.err(n, "missing argument")
 		return nothing
@@ -863,27 +1107,34 @@ func (c *ctx) vaStart(n *cc.PostfixExpression, mode mode, t cc.Type) (r any) {
 	switch mode {
 	case void:
 		switch x := info.(type) {
-		case *escaped:
+		case *escapedVar:
 			p := c.temp("%s add %%.bp., %v\n", c.wordTag, x.offset)
 			c.w("\tvastart %s\n", p)
 		case nil:
 			p := c.expr(arg, lvalue, c.ast.PVoid)
 			c.w("\tvastart %s\n", p)
-		case *local:
+		case *localVar:
 			c.w("\tvastart %s\n", x.name)
-		case *static:
+		case *staticVar:
 			c.w("\tvastart %s\n", x.name)
 		default:
-			panic(todo("%v: %T %s", n.Position(), info, cc.NodeSource(n)))
+			c.err(n, "internal error: %T %s", info, cc.NodeSource(n))
+			return r
 		}
 	default:
-		panic(todo("%v: %s %s", n.Position(), mode, cc.NodeSource(n)))
+		c.err(n, "internal error: %s %s", mode, cc.NodeSource(n))
+		return r
 	}
 	return r
 }
 
 // PostfixExpression '(' ArgumentExpressionList ')'
-func (c *ctx) vaArg(n *cc.PostfixExpression, mode mode, t cc.Type) (r any) {
+func (c *tux) vaArg(n *cc.PostfixExpression, mode mode, t cc.Type) (r any) {
+	if !c.isBaseType(n, t) {
+		c.err(n, "unsupported type for va_arg: %s", t)
+		return nothing
+	}
+
 	if n.ArgumentExpressionList == nil {
 		c.err(n, "missing argument")
 		return nothing
@@ -896,31 +1147,38 @@ func (c *ctx) vaArg(n *cc.PostfixExpression, mode mode, t cc.Type) (r any) {
 		vaListExpr := n.ArgumentExpressionList.AssignmentExpression
 		switch d, info := c.variable(vaListExpr); {
 		case d != nil && d.IsParam():
-			return c.temp("%s vaarg %s\n", c.baseType(n, t), info.(*local).name)
+			return c.temp("%s vaarg %s\n", c.baseType(n, t), info.(*localVar).name)
 		default:
 			vaList := c.expr(vaListExpr, rvalue, c.ast.PVoid)
 			return c.temp("%s vaarg %s\n", c.baseType(n, t), vaList)
 		}
 	default:
-		panic(todo("%v: %s %s %s", n.Position(), mode, cc.NodeSource(n), t))
+		c.err(n, "internal error: %s %s %s", mode, cc.NodeSource(n), t)
+		return r
 	}
-	return r
 }
 
-func (c *ctx) isVaList(d *cc.Declarator) (r bool) {
+func (c *tux) isVaListType(t cc.Type) (r bool) {
+	if x, ok := t.(*cc.PointerType); ok {
+		return x.Elem().String() == "__qbe_va_list_elem"
+	}
+
+	return false
+}
+
+func (c *tux) isVaList(d *cc.Declarator) (r bool) {
 	if d == nil {
 		return false
 	}
 
 	if x, ok := d.Type().(*cc.PointerType); ok {
-		if x.Elem().String() == "__qbe_va_list_elem" {
-			return true
-		}
+		return x.Elem().String() == "__qbe_va_list_elem"
 	}
+
 	return false
 }
 
-func (c *ctx) isMemcpy(n cc.ExpressionNode) (r bool) {
+func (c *tux) isMemcpy(n cc.ExpressionNode) (r bool) {
 	if d := c.declaratorOf(n); d != nil {
 		if !d.IsFuncDef() && (d.Name() == "memcpy" || d.Name() == "__builtin_memcpy") {
 			return true
@@ -931,21 +1189,175 @@ func (c *ctx) isMemcpy(n cc.ExpressionNode) (r bool) {
 }
 
 // PostfixExpression '(' ArgumentExpressionList ')'
-func (c *ctx) postfixExpressionCall(n *cc.PostfixExpression, mode mode, t cc.Type) (r any) {
-	if x, ok := unparen(n.PostfixExpression).(*cc.PrimaryExpression); ok && x.Case == cc.PrimaryExpressionIdent {
-		switch x.Token.SrcStr() {
-		case "__builtin_va_start":
-			return c.vaStart(n, mode, t)
-		case "__builtin_va_arg":
-			return c.vaArg(n, mode, t)
-		case "__builtin_va_end":
-			return nothing
+func (c *tux) builtinAlloca(n *cc.PostfixExpression, mode mode, t cc.Type) (r any) {
+	if n.ArgumentExpressionList == nil {
+		c.err(n, "missing argument")
+		return nothing
+	}
+
+	switch mode {
+	case rvalue:
+		defer func() { r = c.convert(n, t, n.Type(), r) }()
+
+		sz := c.expr(n.ArgumentExpressionList.AssignmentExpression, rvalue, c.ast.ULongLong)
+		return c.temp("%s alloc16 %v\n", c.wordTag, sz)
+	default:
+		c.err(n, "internal error: %s %s", mode, cc.NodeSource(n))
+		return r
+	}
+	return r
+}
+
+// PostfixExpression '(' ArgumentExpressionList ')'
+func (c *tux) builtinInff(n *cc.PostfixExpression, mode mode, t cc.Type) (r any) {
+	switch mode {
+	case rvalue, constRvalue:
+		defer func() { r = c.convertConst(n, t, n.Type(), r) }()
+
+		return float32Value(math.Inf(1))
+	default:
+		c.err(n, "internal error: %s %s", mode, cc.NodeSource(n))
+		return r
+	}
+	return r
+}
+
+// PostfixExpression '(' ArgumentExpressionList ')'
+func (c *tux) builtinNanf(n *cc.PostfixExpression, mode mode, t cc.Type) (r any) {
+	switch mode {
+	case rvalue, constRvalue:
+		defer func() { r = c.convertConst(n, t, n.Type(), r) }()
+
+		return float32Value(math.NaN())
+	default:
+		c.err(n, "internal error: %s %s", mode, cc.NodeSource(n))
+		return r
+	}
+	return r
+}
+
+// PostfixExpression '(' ArgumentExpressionList ')'
+func (c *tux) builtinHugeValf(n *cc.PostfixExpression, mode mode, t cc.Type) (r any) {
+	switch mode {
+	case rvalue, constRvalue:
+		defer func() { r = c.convertConst(n, t, n.Type(), r) }()
+
+		return float32Value(math.Inf(1))
+	default:
+		c.err(n, "internal error: %s %s", mode, cc.NodeSource(n))
+		return r
+	}
+	return r
+}
+
+// PostfixExpression '(' ArgumentExpressionList ')'
+func (c *tux) builtinHugeVal(n *cc.PostfixExpression, mode mode, t cc.Type) (r any) {
+	switch mode {
+	case rvalue, constRvalue:
+		defer func() { r = c.convertConst(n, t, n.Type(), r) }()
+
+		return float64Value(math.Inf(1))
+	default:
+		c.err(n, "internal error: %s %s", mode, cc.NodeSource(n))
+		return r
+	}
+	return r
+}
+
+// int __builtin_constant_p (exp)
+func (c *tux) builtinConstantP(n cc.ExpressionNode, mode mode, t cc.Type) (r any) {
+	ret := 0
+	if c.isConstExpr(n) {
+		ret = 1
+	}
+	switch mode {
+	case rvalue:
+		defer func() { r = c.convert(n, t, c.ast.Int, r) }()
+
+		return ret
+	default:
+		c.err(n, "internal error: %v %s", mode, cc.NodeSource(n))
+		return r
+	}
+}
+
+// PostfixExpression '(' ArgumentExpressionList ')'
+func (c *tux) postfixExpressionCall(n *cc.PostfixExpression, mode mode, t cc.Type) (r any) {
+	if x, ok := unparen(n.PostfixExpression).(*cc.PrimaryExpression); ok {
+		switch x.Case {
+		case cc.PrimaryExpressionIdent:
+			nm := x.Token.SrcStr()
+			switch nm {
+			case "__builtin_alloca", "alloca":
+				return c.builtinAlloca(n, mode, t)
+			case "__builtin_clz":
+				return c.builtinClz(n.ArgumentExpressionList.AssignmentExpression, mode, t)
+			case "__builtin_clzl":
+				return c.builtinClzl(n.ArgumentExpressionList.AssignmentExpression, mode, t)
+			case "__builtin_clzll":
+				return c.clzll(n.ArgumentExpressionList.AssignmentExpression, mode, t)
+			case "__builtin_constant_p":
+				return c.builtinConstantP(n.ArgumentExpressionList.AssignmentExpression, mode, t)
+			case "__builtin_ctz":
+				return c.builtinCtz(n.ArgumentExpressionList.AssignmentExpression, mode, t)
+			case "__builtin_ctzl":
+				return c.builtinCtzl(n.ArgumentExpressionList.AssignmentExpression, mode, t)
+			case "__builtin_ctzll":
+				return c.builtinCtzll(n.ArgumentExpressionList.AssignmentExpression, mode, t)
+			case "__builtin_inff":
+				return c.builtinInff(n, mode, t)
+			case "__builtin_huge_val":
+				return c.builtinHugeVal(n, mode, t)
+			case "__builtin_huge_valf":
+				return c.builtinHugeValf(n, mode, t)
+			case "__builtin_nanf":
+				return c.builtinNanf(n, mode, t)
+			case "__builtin_va_copy":
+				return c.builtinVaCopy(n.ArgumentExpressionList, mode, t)
+			case "__builtin_va_start":
+				return c.vaStart(n, mode, t)
+			case "__builtin_va_arg":
+				return c.vaArg(n, mode, t)
+			case "__builtin_va_end":
+				return nothing
+			case "__sync_synchronize", "__qbe_sync_synchronize":
+				c.needAtomics = true
+			}
+		case cc.PrimaryExpressionGeneric:
+			nm := cc.NodeSource(x.GenericSelection.Associated().AssignmentExpression)
+			switch nm {
+			case "__builtin_add_overflowInt64":
+				return c.builtinAddOverflowInt64(n.ArgumentExpressionList, mode, t)
+			case "__builtin_add_overflowUint64":
+				return c.builtinAddOverflowUint64(n.ArgumentExpressionList, mode, t)
+			case "__builtin_mul_overflowInt64":
+				return c.builtinMulOverflowInt64(n.ArgumentExpressionList, mode, t)
+			case "__builtin_mul_overflowUint64":
+				return c.builtinMulOverflowUint64(n.ArgumentExpressionList, mode, t)
+			case "__builtin_sub_overflowInt64":
+				return c.builtinSubOverflowInt64(n.ArgumentExpressionList, mode, t)
+			case "__builtin_sub_overflowUint64":
+				return c.builtinSubOverflowUint64(n.ArgumentExpressionList, mode, t)
+			case "__isfinitef":
+				return c.isfinitef(n.ArgumentExpressionList.AssignmentExpression, mode, t)
+			case "__isfinite":
+				return c.isfinite(n.ArgumentExpressionList.AssignmentExpression, mode, t)
+			case "__isfinitel":
+				return c.isfinitel(n.ArgumentExpressionList.AssignmentExpression, mode, t)
+			}
+
+			switch {
+			case strings.HasPrefix(nm, "__atomic_"):
+				c.needAtomics = true
+			}
 		}
 	}
 
 	callee := n.PostfixExpression
 	isMemcpy := c.isMemcpy(callee)
-	ct := c.ft(callee)
+	d := c.funcDeclarator(callee)
+	inline := d != nil && d.IsInline() && c.isHeader(d)
+	ct := c.funcType(callee)
 	//trc("%v: %v %T %v", n.Position(), cc.NodeSource(n), ct, ct)
 	params := ct.Parameters()
 	switch {
@@ -963,7 +1375,7 @@ func (c *ctx) postfixExpressionCall(n *cc.PostfixExpression, mode mode, t cc.Typ
 		switch {
 		case len(exprs) < len(params):
 			param := params[len(exprs)]
-			isVaList = c.isVaList(param.Declarator)
+			isVaList = c.isVaList(param.Declarator) || c.isVaListType(et)
 			et = params[len(exprs)].Type()
 		default:
 			switch {
@@ -976,7 +1388,7 @@ func (c *ctx) postfixExpressionCall(n *cc.PostfixExpression, mode mode, t cc.Typ
 		d, info := c.variable(e)
 		var expr any
 		switch x := info.(type) {
-		case *local:
+		case *localVar:
 			if isMemcpy && iArg < 2 {
 				expr = x.name
 				break
@@ -984,7 +1396,14 @@ func (c *ctx) postfixExpressionCall(n *cc.PostfixExpression, mode mode, t cc.Typ
 
 			expr = c.expr(e, rvalue, et)
 		default:
-			expr = c.expr(e, rvalue, et)
+			switch {
+			case c.isComplexType(et):
+				expr = c.expr(e, aggRvalue, et)
+			case c.isAggType(et):
+				expr = c.expr(e, lvalue, et)
+			default:
+				expr = c.expr(e, rvalue, et)
+			}
 		}
 		if isVaList {
 			switch {
@@ -1000,51 +1419,139 @@ func (c *ctx) postfixExpressionCall(n *cc.PostfixExpression, mode mode, t cc.Typ
 		types = append(types, et)
 	}
 	if len(exprs) > len(params) && (len(params) == 0 || !ct.IsVariadic()) {
-		c.err(n, "arguments '%s' do not match signature '%s' (missing prototype?)", cc.NodeSource(n.ArgumentExpressionList), ct)
+		c.err(n, "arguments in '%s' do not match signature '%s' (missing prototype?)", cc.NodeSource(n), ct)
 	}
 	r = nothing
-	switch mode {
-	case void:
-		switch {
-		case n.Type().Kind() != cc.Void:
-			c.temp("%s call %s(", c.abiType(n, n.Type()), c.expr(callee, rvalue, ct))
-		default:
-			c.w("\tcall %s(", c.expr(callee, rvalue, ct))
-		}
-	case rvalue:
-		defer func() { r = c.convert(n, t, n.Type(), r) }()
+	switch {
+	case inline:
+		c.fn.tempsNesting++
 
-		switch {
-		case c.isIntegerType(n.Type()) || c.isFloatingPointType(n.Type()) || n.Type().Kind() == cc.Ptr:
-			switch c.sizeof(n, n.Type()) {
-			case 4, 8:
-				r = c.temp("%s call %s(", c.baseType(n, n.Type()), c.expr(callee, rvalue, ct))
-			case 1, 2:
-				r = c.temp("w call %s(", c.expr(callee, rvalue, ct))
+		defer func() { c.fn.tempsNesting-- }()
+
+		ifn := c.inlineFns[d]
+		if ifn == nil {
+			c.err(n, "internal error: %v %s", mode, cc.NodeSource(n))
+			return r
+		}
+
+		for i, expr := range exprs {
+			if i == len(params) {
+				c.err(n, "internal error: %v %s", mode, cc.NodeSource(n))
+				return r
+			}
+
+			param := params[i]
+			pd := param.Declarator
+			if pd == nil {
+				c.err(n, "internal error: %v %s", mode, cc.NodeSource(n))
+				return r
+			}
+
+			switch _, info := c.variable(pd); x := info.(type) {
+			case *localVar:
+				c.w("\t%s =%s copy %s\n", x.name, c.baseType(args[i], types[i]), expr)
+			case *escapedVar:
+				dst := c.temp("%s add %%.bp., %v\n", c.wordTag, x.offset)
+				switch {
+				case c.isAggType(pd.Type()):
+					c.blit(pd, expr, dst, pd.Type().Size())
+				default:
+					c.store(pd, pd.Type(), expr, dst)
+				}
 			default:
-				panic(todo("%v: %v %s", n.Position(), c.sizeof(n, n.Type()), cc.NodeSource(n)))
+				c.err(n, "internal error: %T %s", info, cc.NodeSource(n))
+				return r
+			}
+		}
+		switch mode {
+		case void:
+			c.inline(n, ifn, ct)
+			return nothing
+		case rvalue:
+			defer func() { r = c.convert(n, t, n.Type(), r) }()
+
+			return c.inline(n, ifn, ct)
+		case aggRvalue:
+			return c.inline(n, ifn, ct)
+		case lvalue:
+			return c.inline(n, ifn, ct)
+		default:
+			c.err(n, "internal error: %v %s", mode, cc.NodeSource(n))
+			return r
+		}
+	default:
+		switch mode {
+		case void:
+			switch {
+			case n.Type().Kind() != cc.Void:
+				c.temp("%s call %s(", c.abiType(n, n.Type()), c.expr(callee, rvalue, ct))
+			default:
+				c.w("\tcall %s(", c.expr(callee, rvalue, ct))
+			}
+		case rvalue:
+			defer func() { r = c.convert(n, t, n.Type(), r) }()
+
+			switch {
+			case c.isIntegerType(n.Type()) || c.isFloatingPointType(n.Type()) || n.Type().Kind() == cc.Ptr:
+				r = c.temp("%s call %s(", c.abiType(n, ct.Result()), c.expr(callee, rvalue, ct))
+			default:
+				c.err(n, "internal error: %s %s", mode, cc.NodeSource(n))
+				return r
+			}
+		case aggRvalue:
+			r = c.temp("%s call %s(", c.abiType(n, ct.Result()), c.expr(callee, rvalue, ct))
+		case lvalue:
+			switch _, info := c.variable(n); x := info.(type) {
+			case *escapedVar:
+				r = c.temp("%s add %%.bp., %v\n", c.wordTag, x.offset)
+				v := c.temp("%s call %s(", c.abiType(n, ct.Result()), c.expr(callee, rvalue, ct))
+				defer c.blit(n, v, r, ct.Result().Size())
+			default:
+				c.err(n, "internal error: %T %s", x, cc.NodeSource(n))
+				return r
 			}
 		default:
-			// COMPILE FAIL: ~/src/modernc.org/ccorpus2/assets/gcc-9.1.0/gcc/testsuite/gcc.c-torture/execute/990525-2.c
-			// struct typed function result
-			panic(todo("%v: %s %s", n.Position(), mode, cc.NodeSource(n)))
+			c.err(n, "internal error: %v %s", mode, cc.NodeSource(n))
+			return r
 		}
-	case aggRvalue:
-		dest := c.fn.topDest()
-		c.w("\t%s =%s call %s(", dest, c.abiType(n, n.Type()), c.expr(callee, rvalue, ct))
-	default:
-		panic(todo("%v: %s %s", n.Position(), mode, cc.NodeSource(n)))
-	}
-	for i, expr := range exprs {
-		if i == len(params) {
-			c.w("...,")
+		for i, expr := range exprs {
+			if i == len(params) {
+				c.w("...,")
+			}
+			c.w("%s %s,", c.abiType(args[i], types[i]), expr)
 		}
-		c.w("%s %s,", c.abiType(args[i], types[i]), expr)
+		if ct.IsVariadic() && len(exprs) == len(params) {
+			c.w("...,w 0")
+		}
+		c.w(")\n")
+		return r
 	}
-	if ct.IsVariadic() && len(exprs) == len(params) {
-		c.w("...,w 0")
+}
+
+func (c *tux) inline(callSite *cc.PostfixExpression, n *cc.FunctionDefinition, ct *cc.FunctionType) (r any) {
+	r = fmt.Sprintf("%%.ret%v", c.fn.id())
+	c.fn.inlineStack = &inlineStackItem{
+		outerResult: c.fn.returns,
+		returnLabel: c.label(),
+		returnVar:   r,
+		next:        c.fn.inlineStack,
 	}
-	c.w(")\n")
+
+	defer func() {
+		c.w("%s\n", c.fn.inlineStack.returnLabel)
+		if rt := c.fn.returns; c.isAggType(rt) {
+			sz := c.sizeof(n, rt)
+			esc := c.fn.inlinedCallSites[callSite]
+			dest := c.temp("%s add %%.bp., %v\n", c.wordTag, esc.offset)
+			c.blit(callSite, r, dest, sz)
+			r = dest
+		}
+		c.fn.returns = c.fn.inlineStack.outerResult
+		c.fn.inlineStack = c.fn.inlineStack.next
+	}()
+
+	c.fn.returns = ct.Result()
+	c.compoundStatement(n.CompoundStatement)
 	return r
 }
 
@@ -1069,7 +1576,7 @@ func unparen(n cc.ExpressionNode) cc.ExpressionNode {
 
 // PostfixExpression "++"
 // PostfixExpression "--"
-func (c *ctx) postfixExpressionIncDec(n *cc.PostfixExpression, mode mode, t cc.Type, op string) (r any) {
+func (c *tux) postfixExpressionIncDec(n *cc.PostfixExpression, mode mode, t cc.Type, op string) (r any) {
 	_, info := c.variable(n.PostfixExpression)
 	idelta := int64(1)
 	if x, ok := n.PostfixExpression.Type().(*cc.PointerType); ok {
@@ -1077,45 +1584,36 @@ func (c *ctx) postfixExpressionIncDec(n *cc.PostfixExpression, mode mode, t cc.T
 	}
 	delta := c.value(n, constRvalue, n.PostfixExpression.Type(), cc.Int64Value(idelta), false)
 	switch mode {
-	case void:
-		switch x := info.(type) {
-		case *local:
-			v := c.expr(n.PostfixExpression, lvalue, n.PostfixExpression.Type())
-			c.w("\t%s =%s %s %[1]s, %[4]v\n", v, c.baseType(n, n.PostfixExpression.Type()), op, delta)
-		case *static:
-			v := c.load(n, x.name, x.d.Type())
-			v = c.temp("%s %s %s, %v\n", c.baseType(n, n.PostfixExpression.Type()), op, v, delta)
-			c.store(n, x.d.Type(), v, x.name)
-		case nil, *escaped:
-			p := c.expr(n.PostfixExpression, lvalue, n.PostfixExpression.Type())
-			v := c.load(n, p, n.PostfixExpression.Type())
-			v = c.temp("%s %s %s, %v\n", c.baseType(n, n.PostfixExpression.Type()), op, v, delta)
-			c.store(n, n.PostfixExpression.Type(), v, p)
-		default:
-			panic(todo("%v: %T", n.Position(), x))
-		}
 	case rvalue:
-		defer func() { r = c.convert(n, t, n.Type(), r) }()
+		defer func() { r = c.convert(n, t, n.PostfixExpression.Type(), r) }()
+
+		fallthrough
+	case void:
 
 		switch x := info.(type) {
-		case *local:
+		case *localVar:
 			r = c.expr(n.PostfixExpression, rvalue, n.PostfixExpression.Type())
-			s := c.expr(n.PostfixExpression, lvalue, n.PostfixExpression.Type())
-			c.w("\t%s =%s %s %[1]s, %[4]v\n", s, c.baseType(n, n.PostfixExpression.Type()), op, delta)
-		case *static:
+			v1 := c.temp("%s %s %s, %v\n", c.baseType(n, n.PostfixExpression.Type()), op, r, delta)
+			v2 := c.convert(n, n.PostfixExpression.Type(), n.PostfixExpression.Type(), v1)
+			c.w("\t%s =%s copy %s\n", x.name, c.baseType(n, n.PostfixExpression.Type()), v2)
+		case *staticVar:
 			r = c.expr(n.PostfixExpression, rvalue, n.PostfixExpression.Type())
-			v := c.temp("%s %s %s, %v\n", c.baseType(n, n.PostfixExpression.Type()), op, r, delta)
-			c.store(n, x.d.Type(), v, x.name)
-		case nil:
+			v1 := c.temp("%s %s %s, %v\n", c.baseType(n, n.PostfixExpression.Type()), op, r, delta)
+			v2 := c.convert(n, n.PostfixExpression.Type(), n.PostfixExpression.Type(), v1)
+			c.store(n, x.d.Type(), v2, x.name)
+		case nil, *escapedVar:
 			p := c.expr(n.PostfixExpression, lvalue, n.PostfixExpression.Type())
 			r = c.load(n, p, n.PostfixExpression.Type())
-			v := c.temp("%s %s %s, %v\n", c.baseType(n, n.PostfixExpression.Type()), op, r, delta)
-			c.store(n, n.PostfixExpression.Type(), v, p)
+			v1 := c.temp("%s %s %s, %v\n", c.baseType(n, n.PostfixExpression.Type()), op, r, delta)
+			v2 := c.convert(n, n.PostfixExpression.Type(), n.PostfixExpression.Type(), v1)
+			c.store(n, n.PostfixExpression.Type(), v2, p)
 		default:
-			panic(todo("%v: %T", n.Position(), x))
+			c.err(n, "internal error: %T", x)
+			return r
 		}
 	default:
-		panic(todo("%v: %v %s", n.Position(), mode, cc.NodeSource(n)))
+		c.err(n, "internal error: %v %s", mode, cc.NodeSource(n))
+		return r
 	}
 	return r
 }
@@ -1126,7 +1624,7 @@ type bitfieldPtr struct {
 }
 
 // PostfixExpression '.' IDENTIFIER
-func (c *ctx) postfixExpressionSelect(n *cc.PostfixExpression, mode mode, t cc.Type) (r any) {
+func (c *tux) postfixExpressionSelect(n *cc.PostfixExpression, mode mode, t cc.Type) (r any) {
 	f := n.Field()
 	switch mode {
 	case lvalue:
@@ -1144,11 +1642,9 @@ func (c *ctx) postfixExpressionSelect(n *cc.PostfixExpression, mode mode, t cc.T
 		defer func() { r = c.convert(n, t, n.Type(), r) }()
 
 		p := c.expr(n.PostfixExpression, lvalue, nil)
-		c.w("\t%s =%s add %s, %v\n", p, c.wordTag, p, f.Offset())
+		p = c.temp("%s add %s, %v\n", c.wordTag, p, f.Offset())
 		if f.IsBitfield() {
 			p = &bitfieldPtr{f: f, ptr: p}
-			// all_test.go:345: C COMPILE FAIL: ~/src/modernc.org/ccorpus2/assets/gcc-9.1.0/gcc/testsuite/gcc.c-torture/execute/20000914-1.c
-			//TODO aborts
 		}
 		return c.load(n, p, f.Type())
 	case void:
@@ -1158,13 +1654,8 @@ func (c *ctx) postfixExpressionSelect(n *cc.PostfixExpression, mode mode, t cc.T
 		}
 
 		p := c.expr(n.PostfixExpression, lvalue, nil)
-		c.w("\t%s =%s add %s, %v\n", p, c.wordTag, p, f.Offset())
-		if f.IsBitfield() {
-			p = &bitfieldPtr{f: f, ptr: p}
-			// all_test.go:345: C COMPILE FAIL: ~/src/modernc.org/ccorpus2/assets/gcc-9.1.0/gcc/testsuite/gcc.c-torture/execute/20000914-1.c
-			//TODO aborts
-		}
-		c.load(n, p, f.Type())
+		p = c.temp("%s add %s, %v\n", c.wordTag, p, f.Offset())
+		c.load(n, p, c.ast.Char)
 		return nothing
 	case constLvalue:
 		switch x := c.expr(n.PostfixExpression, constLvalue, nil).(type) {
@@ -1172,16 +1663,21 @@ func (c *ctx) postfixExpressionSelect(n *cc.PostfixExpression, mode mode, t cc.T
 			x.off += f.Offset()
 			return x
 		default:
-			// all_test.go:341: C COMPILE FAIL: ~/src/modernc.org/ccorpus2/assets/gcc-9.1.0/gcc/testsuite/gcc.c-torture/execute/lto-tbaa-1.c
-			panic(todo("%v: %T %s", n.Position(), x, cc.NodeSource(n)))
+			c.err(n, "internal error: %T %s", x, cc.NodeSource(n))
+			return r
 		}
+	case aggRvalue:
+		p := c.expr(n.PostfixExpression, mode, nil)
+		p = c.temp("%s add %s, %v\n", c.wordTag, p, f.Offset())
+		return p
 	default:
-		panic(todo("%v: %s %s", n.Position(), mode, cc.NodeSource(n)))
+		c.err(n, "internal error: %s %s", mode, cc.NodeSource(n))
+		return r
 	}
 }
 
 // PostfixExpression "->" IDENTIFIER
-func (c *ctx) postfixExpressionPSelect(n *cc.PostfixExpression, mode mode, t cc.Type) (r any) {
+func (c *tux) postfixExpressionPSelect(n *cc.PostfixExpression, mode mode, t cc.Type) (r any) {
 	f := n.Field()
 	switch mode {
 	case lvalue:
@@ -1217,14 +1713,32 @@ func (c *ctx) postfixExpressionPSelect(n *cc.PostfixExpression, mode mode, t cc.
 		}
 		c.load(n, p, f.Type())
 		return nothing
+	case aggRvalue:
+		p := c.expr(n.PostfixExpression, rvalue, c.ast.PVoid)
+		p = c.temp("%s add %s, %v\n", c.wordTag, p, f.Offset())
+		return p
+	case constLvalue:
+		if f.IsBitfield() {
+			c.err(n, "internal error: %s %s", mode, cc.NodeSource(n))
+			return r
+		}
+
+		switch p := c.expr(n.PostfixExpression, constLvalue, c.ast.PVoid); x := p.(type) {
+		case *symbolValue:
+			x.off += f.Offset()
+			return x
+		default:
+			c.err(n, "internal error: %T(%v) %s", p, p, cc.NodeSource(n))
+			return r
+		}
 	default:
-		// all_test.go:356: C COMPILE FAIL: ~/src/modernc.org/ccorpus2/assets/gcc-9.1.0/gcc/testsuite/gcc.c-torture/execute/const-addr-expr-1.c
-		panic(todo("%v: %s %s", n.Position(), mode, cc.NodeSource(n)))
+		c.err(n, "internal error: %s %s", mode, cc.NodeSource(n))
+		return r
 	}
 }
 
 // PostfixExpression '[' ExpressionList ']'
-func (c *ctx) postfixExpressionIndex(n *cc.PostfixExpression, mode mode, t cc.Type) (r any) {
+func (c *tux) postfixExpressionIndex(n *cc.PostfixExpression, mode mode, t cc.Type) (r any) {
 	var ptrExpr, indexExpr cc.ExpressionNode
 	switch {
 	case c.isIntegerType(n.PostfixExpression.Type()):
@@ -1237,7 +1751,7 @@ func (c *ctx) postfixExpressionIndex(n *cc.PostfixExpression, mode mode, t cc.Ty
 	elemType := ptrExpr.Type().(*cc.PointerType).Elem()
 	elemSize := elemType.Size()
 	switch mode {
-	case lvalue:
+	case lvalue, aggRvalue:
 		p := c.expr(ptrExpr, rvalue, c.ast.PVoid)
 		x := c.expr(indexExpr, rvalue, c.ast.PVoid)
 		if elemSize != 1 {
@@ -1263,14 +1777,23 @@ func (c *ctx) postfixExpressionIndex(n *cc.PostfixExpression, mode mode, t cc.Ty
 	case constLvalue:
 		p := c.expr(ptrExpr, constLvalue, c.ast.PVoid)
 		x := c.expr(indexExpr, constRvalue, c.ast.PVoid)
+		sv := &symbolValue{}
+		switch x := p.(type) {
+		case *symbolValue:
+			sv = x
+		default:
+			sv.sym = fmt.Sprint(p)
+		}
 		switch y := x.(type) {
 		case int64Value:
-			return fmt.Sprintf("%s+%v", p, int64(y)*elemSize)
+			sv.off += int64(y) * elemSize
 		case uint64Value:
-			return fmt.Sprintf("%s+%v", p, int64(y)*elemSize)
+			sv.off += int64(y) * elemSize
 		default:
-			panic(todo("%v: %T %s", n.Position(), y, cc.NodeSource(n)))
+			c.err(n, "internal error: %T %s", y, cc.NodeSource(n))
+			return r
 		}
+		return sv
 	case void:
 		p := c.expr(ptrExpr, rvalue, c.ast.PVoid)
 		x := c.expr(indexExpr, rvalue, c.ast.PVoid)
@@ -1282,27 +1805,94 @@ func (c *ctx) postfixExpressionIndex(n *cc.PostfixExpression, mode mode, t cc.Ty
 				x = c.temp("%s mul %s, %v\n", c.wordTag, x, c.sizeof(n.PostfixExpression, elemType))
 			}
 			p = c.temp("%s add %s, %s\n", c.wordTag, p, x)
+			if c.isAggType(elemType) {
+				elemType = c.ast.Char
+			}
 			c.load(n, p, elemType)
 		}
 		return nothing
 	default:
-		// ~/src/modernc.org/ccorpus2/assets/gcc-9.1.0/gcc/testsuite/gcc.c-torture/execute/pr66556.c
-		panic(todo("%v: %s %s", n.Position(), mode, cc.NodeSource(n)))
+		c.err(n, "internal error: %s %s", mode, cc.NodeSource(n))
+		return r
 	}
 }
 
 // '(' TypeName ')' '{' InitializerList ',' '}'
-func (c *ctx) postfixExpressionComplit(n *cc.PostfixExpression, mode mode, t cc.Type) (r any) {
-	// _, info := c.variable(n)
+func (c *tux) postfixExpressionComplit(n *cc.PostfixExpression, mode mode, t cc.Type) (r any) {
+	if dbgInit {
+		trc("(complit tn=%s IN) in={%s}", n.TypeName.Type(), cc.NodeSource(n.InitializerList))
+		defer func() {
+			trc("(complit tn=%s OUT) in={%s}", n.TypeName.Type(), cc.NodeSource(n.InitializerList))
+		}()
+	}
+	_, info := c.variable(n)
 	switch mode {
+	case lvalue:
+		switch x := info.(type) {
+		case *complitVar:
+			c.initializerList(n.InitializerList, x, n.TypeName.Type())
+			return c.temp("%s add %%.bp., %v\n", c.wordTag, x.offset)
+		default:
+			c.err(n, "internal error: %T %s", x, cc.NodeSource(n))
+			return r
+		}
+	case aggRvalue:
+		switch x := info.(type) {
+		case *complitVar:
+			c.initializerList(n.InitializerList, x, n.TypeName.Type())
+			return c.temp("%s add %%.bp., %v\n", c.wordTag, x.offset)
+		default:
+			c.err(n, "internal error: %T %s", x, cc.NodeSource(n))
+			return r
+		}
+	case rvalue:
+		defer func() { r = c.convert(n, t, n.Type(), r) }()
+
+		fallthrough
+	case void:
+		switch tn := n.TypeName.Type().Undecay(); tn.Kind() {
+		case cc.Array, cc.Struct:
+			switch x := info.(type) {
+			case *complitVar:
+				c.initializerList(n.InitializerList, x, n.TypeName.Type())
+				return c.temp("%s add %%.bp., %v\n", c.wordTag, x.offset)
+			default:
+				c.err(n, "internal error: %T %s", x, cc.NodeSource(n))
+				return r
+			}
+		default:
+			c.err(n, "internal error: %v %s tn=%s %s->t=%s %T(%v)", mode, cc.NodeSource(n), tn, tn.Kind(), t, info, info)
+			return r
+		}
+	case constLvalue:
+		switch tn := n.TypeName.Type().Undecay(); tn.Kind() {
+		case cc.Struct:
+			switch x := info.(type) {
+			case nil:
+				if c.fn != nil {
+					c.err(n, "internal error: %v %s %s(%v)->%s %T(%v) %v", mode, cc.NodeSource(n), tn, tn.Kind(), t, info, info, c.fn != nil)
+					return r
+				}
+
+				nm := fmt.Sprintf("$.cl.%v", c.id())
+				c.complits = append(c.complits, &complit{variable: &staticVar{name: nm}, n: n})
+				return nm
+			default:
+				c.err(n, "internal error: %T %s", x, cc.NodeSource(n))
+				return r
+			}
+		default:
+			c.err(n, "internal error: %v %s %s(%v)->%s %T(%v) %v", mode, cc.NodeSource(n), tn, tn.Kind(), t, info, info, c.fn != nil)
+			return r
+		}
 	default:
-		// ~/src/modernc.org/ccorpus2/assets/gcc-9.1.0/gcc/testsuite/gcc.c-torture/execute/20050929-1.c
-		panic(todo("%v: %v %s", n.Position(), mode, cc.NodeSource(n)))
+		c.err(n, "internal error: %v %s %s->%s %T(%v)", mode, cc.NodeSource(n), n.TypeName.Type(), t, info, info)
+		return r
 	}
 	return r
 }
 
-func (c *ctx) postfixExpression(n *cc.PostfixExpression, mode mode, t cc.Type) (r any) {
+func (c *tux) postfixExpression(n *cc.PostfixExpression, mode mode, t cc.Type) (r any) {
 	switch n.Case {
 	case cc.PostfixExpressionPrimary: // PrimaryExpression
 		return c.expr(n.PrimaryExpression, mode, t)
@@ -1326,55 +1916,82 @@ func (c *ctx) postfixExpression(n *cc.PostfixExpression, mode mode, t cc.Type) (
 	}
 }
 
+func (c *tux) valueof(n cc.Node) (r cc.Value) {
+	if x, ok := n.(cc.ExpressionNode); ok {
+		if r = x.Value(); r != nil && r != cc.Unknown {
+			return r
+		}
+
+		v := c.expr(x, constRvalue, x.Type())
+		switch y := v.(type) {
+		case float32Value:
+			return cc.Float64Value(y)
+		case float64Value:
+			return cc.Float64Value(y)
+		default:
+			c.err(n, "internal error: %s %T", cc.NodeSource(n), y)
+			return r
+		}
+	}
+
+	c.err(n, "internal error: %s", cc.NodeSource(n))
+	return r
+}
+
 // '-' CastExpression
-func (c *ctx) unaryExpressionMinus(n *cc.UnaryExpression, mode mode, t cc.Type) (r any) {
+func (c *tux) unaryExpressionMinus(n *cc.UnaryExpression, mode mode, t cc.Type) (r any) {
 	switch mode {
+	case void:
+		c.expr(n.CastExpression, mode, n.Type())
+		return nothing
 	case rvalue:
 		defer func() { r = c.convert(n, t, n.Type(), r) }()
 
 		e := c.expr(n.CastExpression, mode, n.Type())
 		return c.temp("%s neg %s\n", c.baseType(n, n.Type()), e)
 	case constRvalue:
-		return c.value(n, mode, t, n.CastExpression.Value(), true)
+		return c.value(n, mode, t, c.valueof(n.CastExpression), true)
 	default:
-		panic(todo("%v: %s %s", n.Position(), mode, cc.NodeSource(n)))
+		c.err(n, "internal error: %s %s", mode, cc.NodeSource(n))
+		return r
 	}
 }
 
 // '+' CastExpression
-func (c *ctx) unaryExpressionPlus(n *cc.UnaryExpression, mode mode, t cc.Type) (r any) {
+func (c *tux) unaryExpressionPlus(n *cc.UnaryExpression, mode mode, t cc.Type) (r any) {
 	switch mode {
 	case rvalue:
 		defer func() { r = c.convert(n, t, n.Type(), r) }()
 
+		fallthrough
+	case void:
 		return c.expr(n.CastExpression, mode, t)
 	default:
-		panic(todo("%v: %s %s", n.Position(), mode, cc.NodeSource(n)))
+		c.err(n, "internal error: %s %s", mode, cc.NodeSource(n))
+		return r
 	}
 }
 
 // '&' CastExpression
-func (c *ctx) unaryExpressionAddrof(n *cc.UnaryExpression, mode mode, t cc.Type) (r any) {
+func (c *tux) unaryExpressionAddrof(n *cc.UnaryExpression, mode mode, t cc.Type) (r any) {
 	_, info := c.variable(n.CastExpression)
 	switch mode {
 	case rvalue:
 		defer func() { r = c.convert(n, t, n.Type(), r) }()
 
 		switch x := info.(type) {
-		case *escaped:
+		case *escapedVar:
 			return c.temp("%s add %%.bp., %v\n", c.wordTag, x.offset)
-		case *static:
+		case *staticVar:
 			return x.name
 		case nil:
 			return c.expr(n.CastExpression, lvalue, n.Type())
-		case *complit:
-			c.initializer(&cc.Initializer{
-				Case:            cc.InitializerInitList,
-				InitializerList: x.n.InitializerList,
-			}, x, x.n.TypeName.Type())
+		case *complitVar:
+			c.initializerList(x.n.InitializerList, x, x.n.TypeName.Type())
 			return c.temp("%s add %%.bp., %v\n", c.wordTag, x.offset)
 		default:
-			panic(todo("%v: %T", n.Position(), x))
+			c.err(n, "internal error: %T", x)
+			return r
 		}
 	case constRvalue:
 		defer func() { r = c.convertConst(n, t, n.Type(), r) }()
@@ -1383,12 +2000,13 @@ func (c *ctx) unaryExpressionAddrof(n *cc.UnaryExpression, mode mode, t cc.Type)
 	case void:
 		return nothing
 	default:
-		panic(todo("%v: %s %s", n.Position(), mode, cc.NodeSource(n)))
+		c.err(n, "internal error: %s %s", mode, cc.NodeSource(n))
+		return r
 	}
 }
 
 // '*' CastExpression
-func (c *ctx) unaryExpressionDeref(n *cc.UnaryExpression, mode mode, t cc.Type) (r any) {
+func (c *tux) unaryExpressionDeref(n *cc.UnaryExpression, mode mode, t cc.Type) (r any) {
 	switch mode {
 	case void:
 		switch et := n.Type(); {
@@ -1399,14 +2017,24 @@ func (c *ctx) unaryExpressionDeref(n *cc.UnaryExpression, mode mode, t cc.Type) 
 				case *cc.ArrayType:
 					c.expr(n.CastExpression, rvalue, n.CastExpression.Type())
 				default:
-					panic(todo("%v: %T %s", n.Position(), y, cc.NodeSource(n.CastExpression)))
+					c.err(n, "internal error: %T %s", y, cc.NodeSource(n.CastExpression))
+					return r
 				}
 			default:
-				panic(todo("%v: %T %s", n.Position(), x, cc.NodeSource(n.CastExpression)))
+				c.err(n, "internal error: %T %s", x, cc.NodeSource(n.CastExpression))
+				return r
 			}
+		case c.isIntegerType(et) || c.isFloatingPointType(et) || et.Kind() == cc.Ptr:
+			c.load(n, c.expr(n.CastExpression, rvalue, n.CastExpression.Type()), et)
+		case et.Kind() == cc.Array:
+			c.expr(n.CastExpression, rvalue, n.CastExpression.Type())
+		case et.Kind() == cc.Function:
+			c.expr(n.CastExpression, rvalue, et)
+		case c.isAggType(et):
+			c.load(n, c.expr(n.CastExpression, rvalue, n.CastExpression.Type()), c.ast.Char)
 		default:
-			// all_test.go:356: C COMPILE FAIL: ~/src/modernc.org/ccorpus2/assets/gcc-9.1.0/gcc/testsuite/gcc.c-torture/execute/20060929-1.c
-			panic(todo("%v: %v %s", n.Position(), et, cc.NodeSource(n)))
+			c.err(n, "internal error: %v %s", et, cc.NodeSource(n))
+			return r
 		}
 	case rvalue:
 		defer func() { r = c.convert(n, t, n.Type(), r) }()
@@ -1427,7 +2055,8 @@ func (c *ctx) unaryExpressionDeref(n *cc.UnaryExpression, mode mode, t cc.Type) 
 					return c.load(n, p, et)
 				}
 			default:
-				panic(todo("%v: %T %s", n.Position(), x, cc.NodeSource(n.CastExpression)))
+				c.err(n, "internal error: %T %s", x, cc.NodeSource(n.CastExpression))
+				return r
 			}
 		case c.isIntegerType(et) || c.isFloatingPointType(et) || et.Kind() == cc.Ptr:
 			return c.load(n, c.expr(n.CastExpression, rvalue, n.CastExpression.Type()), et)
@@ -1436,36 +2065,53 @@ func (c *ctx) unaryExpressionDeref(n *cc.UnaryExpression, mode mode, t cc.Type) 
 		case et.Kind() == cc.Function:
 			return c.expr(n.CastExpression, rvalue, et)
 		default:
-			// COMPILE FAIL: ~/src/modernc.org/ccorpus2/assets/gcc-9.1.0/gcc/testsuite/gcc.c-torture/execute/931004-10.c
-			panic(todo("%v: %v %s", n.Position(), et.Kind(), cc.NodeSource(n)))
+			c.err(n, "internal error: %v %s", et.Kind(), cc.NodeSource(n))
+			return r
 		}
 	case lvalue:
-		switch et := n.Type(); {
-		case c.isIntegerType(et) || c.isFloatingPointType(et) || et.Kind() == cc.Ptr:
-			switch sz := c.sizeof(n, et); {
-			case sz <= 8:
-				return c.expr(n.CastExpression, rvalue, n.CastExpression.Type())
-			default:
-				// all_test.go:341: C COMPILE FAIL: ~/src/modernc.org/ccorpus2/assets/gcc-9.1.0/gcc/testsuite/gcc.c-torture/execute/pr53645-2.c
-				panic(todo("%v: %v %s", n.Position(), et, cc.NodeSource(n)))
+		return c.expr(n.CastExpression, rvalue, n.CastExpression.Type())
+	case aggRvalue:
+		return c.expr(n.CastExpression, rvalue, n.CastExpression.Type())
+	case constRvalue:
+		defer func() { r = c.convert(n, t, c.ast.PVoid, r) }()
+
+		switch et := n.Type().Undecay(); {
+		case et.Kind() == cc.Ptr:
+			switch x := n.CastExpression.Type().(type) {
+			case *cc.PointerType:
+				switch x.Elem().(type) {
+				case *cc.FunctionType:
+					return c.expr(n.CastExpression, mode, x)
+				}
 			}
+			c.err(n, "internal error: %T %s", n.CastExpression.Type(), cc.NodeSource(n.CastExpression))
+			return r
+		case c.isIntegerType(et) || c.isFloatingPointType(et) || et.Kind() == cc.Ptr:
+			return c.load(n, c.expr(n.CastExpression, rvalue, n.CastExpression.Type()), et)
+		case et.Kind() == cc.Array:
+			return c.expr(n.CastExpression, rvalue, n.CastExpression.Type())
+		case et.Kind() == cc.Function:
+			return c.expr(n.CastExpression, rvalue, et)
 		default:
-			// COMPILE FAIL: ~/src/modernc.org/ccorpus2/assets/gcc-9.1.0/gcc/testsuite/gcc.c-torture/execute/pr35472.c
-			panic(todo("%v: %v %s", n.Position(), et, cc.NodeSource(n)))
+			c.err(n, "internal error: %v %s", et.Kind(), cc.NodeSource(n))
+			return r
 		}
 	default:
-		// COMPILE FAIL: ~/src/modernc.org/ccorpus2/assets/gcc-9.1.0/gcc/testsuite/gcc.c-torture/execute/va-arg-11.c
-		panic(todo("%v: %s %s", n.Position(), mode, cc.NodeSource(n)))
+		c.err(n, "internal error: %s %s", mode, cc.NodeSource(n))
+		return r
 	}
 	return r
 }
 
 // "sizeof" UnaryExpression
-func (c *ctx) unaryExpressionSizeofExpr(n *cc.UnaryExpression, mode mode, t cc.Type) (r any) {
+func (c *tux) unaryExpressionSizeofExpr(n *cc.UnaryExpression, mode mode, t cc.Type) (r any) {
 	switch mode {
 	case rvalue:
 		defer func() { r = c.convert(n, t, n.Type(), r) }()
 
+		// The typechecker in use, cc/v4, does array decay. If the argument of sizeof
+		// is an array, the unary expression will have a pointer type. Using `Undecay' we
+		// can get back the array type and compute the correct value.
 		if x, ok := n.UnaryExpression.Type().(*cc.PointerType); ok {
 			if y, ok := x.Undecay().(*cc.ArrayType); ok {
 				return fmt.Sprint(y.Len() * c.sizeof(n.UnaryExpression, y.Elem()))
@@ -1476,54 +2122,57 @@ func (c *ctx) unaryExpressionSizeofExpr(n *cc.UnaryExpression, mode mode, t cc.T
 	case void:
 		return nothing
 	default:
-		// ~/src/modernc.org/ccorpus2/assets/gcc-9.1.0/gcc/testsuite/gcc.c-torture/execute/pr58831.c
-		panic(todo("%v: %s %s", n.Position(), mode, cc.NodeSource(n)))
+		c.err(n, "internal error: %s %s", mode, cc.NodeSource(n))
+		return r
 	}
 	return r
 }
 
 // "sizeof" '(' TypeName ')'
-func (c *ctx) unaryExpressionSizeofType(n *cc.UnaryExpression, mode mode, t cc.Type) (r any) {
+func (c *tux) unaryExpressionSizeofType(n *cc.UnaryExpression, mode mode, t cc.Type) (r any) {
 	switch mode {
 	case rvalue:
 		defer func() { r = c.convert(n, t, n.Type(), r) }()
 
 		return fmt.Sprint(c.sizeof(n.TypeName, n.TypeName.Type()))
 	default:
-		panic(todo("%v: %s %s", n.Position(), mode, cc.NodeSource(n)))
+		c.err(n, "internal error: %s %s", mode, cc.NodeSource(n))
+		return r
 	}
 	return r
 }
 
 // "_Alignof" UnaryExpression
-func (c *ctx) unaryExpressionAlignofExpr(n *cc.UnaryExpression, mode mode, t cc.Type) (r any) {
+func (c *tux) unaryExpressionAlignofExpr(n *cc.UnaryExpression, mode mode, t cc.Type) (r any) {
 	switch mode {
 	case rvalue:
 		defer func() { r = c.convert(n, t, n.Type(), r) }()
 
 		return fmt.Sprint(n.UnaryExpression.Type().Align())
 	default:
-		panic(todo("%v: %v %s", n.Position(), mode, cc.NodeSource(n)))
+		c.err(n, "internal error: %v %s", mode, cc.NodeSource(n))
+		return r
 	}
 	return r
 }
 
 // "_Alignof" '(' TypeName ')'
-func (c *ctx) unaryExpressionAlignofType(n *cc.UnaryExpression, mode mode, t cc.Type) (r any) {
+func (c *tux) unaryExpressionAlignofType(n *cc.UnaryExpression, mode mode, t cc.Type) (r any) {
 	switch mode {
 	case rvalue:
 		defer func() { r = c.convert(n, t, n.Type(), r) }()
 
 		return fmt.Sprint(n.TypeName.Type().Align())
 	default:
-		panic(todo("%v: %v %s", n.Position(), mode, cc.NodeSource(n)))
+		c.err(n, "internal error: %v %s", mode, cc.NodeSource(n))
+		return r
 	}
 	return r
 }
 
 // "++" UnaryExpression
 // "--" UnaryExpression
-func (c *ctx) unaryExpressionIncDec(n *cc.UnaryExpression, mode mode, t cc.Type, op string) (r any) {
+func (c *tux) unaryExpressionIncDec(n *cc.UnaryExpression, mode mode, t cc.Type, op string) (r any) {
 	_, info := c.variable(n.UnaryExpression)
 	idelta := int64(1)
 	if x, ok := n.UnaryExpression.Type().(*cc.PointerType); ok {
@@ -1531,140 +2180,110 @@ func (c *ctx) unaryExpressionIncDec(n *cc.UnaryExpression, mode mode, t cc.Type,
 	}
 	delta := c.value(n, constRvalue, n.UnaryExpression.Type(), cc.Int64Value(idelta), false)
 	switch mode {
+	case rvalue:
+		defer func() { r = c.convert(n, t, n.UnaryExpression.Type(), r) }()
+
+		fallthrough
 	case void:
 		switch x := info.(type) {
-		case *local:
-			v := c.expr(n.UnaryExpression, lvalue, n.UnaryExpression.Type())
-			c.w("\t%s =%s %s %[1]s, %[4]v\n", v, c.baseType(n, n.UnaryExpression.Type()), op, delta)
-		case *static:
-			v := c.load(n, x.name, x.d.Type())
-			v = c.temp("%s %s %s, %v\n", c.baseType(n, n.UnaryExpression.Type()), op, v, delta)
-			c.store(n, x.d.Type(), v, x.name)
-		case nil:
+		case *localVar:
+			v1 := c.expr(n.UnaryExpression, rvalue, n.UnaryExpression.Type())
+			v2 := c.temp("%s %s %s, %v\n", c.baseType(n, n.UnaryExpression.Type()), op, v1, delta)
+			r = c.convert(n, n.UnaryExpression.Type(), n.UnaryExpression.Type(), v2)
+			c.w("\t%s =%s copy %s\n", x.name, c.baseType(n, n.UnaryExpression.Type()), r)
+		case *staticVar:
+			v1 := c.load(n, x.name, x.d.Type())
+			v2 := c.convert(n, n.UnaryExpression.Type(), n.UnaryExpression.Type(), v1)
+			v3 := c.temp("%s %s %s, %v\n", c.baseType(n, n.UnaryExpression.Type()), op, v2, delta)
+			r = c.convert(n, n.UnaryExpression.Type(), n.UnaryExpression.Type(), v3)
+			c.store(n, x.d.Type(), r, x.name)
+		case nil, *escapedVar:
 			p := c.expr(n.UnaryExpression, lvalue, n.UnaryExpression.Type())
-			v := c.load(n, p, n.UnaryExpression.Type())
-			v = c.temp("%s %s %s, %v\n", c.baseType(n, n.UnaryExpression.Type()), op, v, delta)
-			c.store(n, n.UnaryExpression.Type(), v, p)
+			v1 := c.load(n, p, n.UnaryExpression.Type())
+			v2 := c.convert(n, n.UnaryExpression.Type(), n.UnaryExpression.Type(), v1)
+			v3 := c.temp("%s %s %s, %v\n", c.baseType(n, n.UnaryExpression.Type()), op, v2, delta)
+			r = c.convert(n, n.UnaryExpression.Type(), n.UnaryExpression.Type(), v3)
+			c.store(n, n.UnaryExpression.Type(), r, p)
 		default:
-			panic(todo("%v: %T", n.Position(), x))
-		}
-	case rvalue:
-		defer func() { r = c.convert(n, t, n.Type(), r) }()
-
-		switch x := info.(type) {
-		case *local:
-			v := c.expr(n.UnaryExpression, rvalue, n.UnaryExpression.Type())
-			c.w("\t%s =%s %s %s, %v\n", x.name, c.baseType(n, n.UnaryExpression.Type()), op, v, delta)
-			return c.expr(n.UnaryExpression, rvalue, n.UnaryExpression.Type())
-		case *static:
-			v := c.load(n, x.name, x.d.Type())
-			v = c.temp("%s %s %s, %v\n", c.baseType(n, n.UnaryExpression.Type()), op, v, delta)
-			c.store(n, x.d.Type(), v, x.name)
-			return c.expr(n.UnaryExpression, rvalue, n.UnaryExpression.Type())
-		default:
-			// COMPILE FAIL: ~/src/modernc.org/ccorpus2/assets/gcc-9.1.0/gcc/testsuite/gcc.c-torture/execute/990628-1.c
-			panic(todo("%v: %T", n.Position(), x))
+			c.err(n, "internal error: %T", x)
+			return r
 		}
 	default:
-		panic(todo("%v: %v %s", n.Position(), mode, cc.NodeSource(n)))
+		c.err(n, "internal error: %v %s", mode, cc.NodeSource(n))
+		return r
 	}
 	return r
 }
 
 // '~' CastExpression
-func (c *ctx) unaryExpressionCpl(n *cc.UnaryExpression, mode mode, t cc.Type) (r any) {
+func (c *tux) unaryExpressionCpl(n *cc.UnaryExpression, mode mode, t cc.Type) (r any) {
 	switch mode {
 	case rvalue:
 		defer func() { r = c.convert(n, t, n.Type(), r) }()
 
+		fallthrough
+	case void:
 		v := c.expr(n.CastExpression, rvalue, n.Type())
 		k := ^int64(0)
 		if c.sizeof(n, n.Type()) < 8 {
 			k = 0xffffffff
 		}
 		r = c.temp("%s xor %s, %v\n", c.baseType(n, n.Type()), v, k)
+	case aggRvalue:
+		if c.isUnsupportedType(n.CastExpression.Type()) {
+			c.err(n.CastExpression, "unsupported type: %s", n.CastExpression.Type())
+			return nothing
+		}
+
+		if c.isComplexType(n.CastExpression.Type()) {
+			c.err(n.CastExpression, "invalid operand type of ~: %s", n.CastExpression.Type())
+			return nothing
+		}
+
+		c.err(n, "internal error: %v %s %s<-%s", mode, cc.NodeSource(n), t, n.Type())
+		return r
+	case constRvalue:
+		switch x := c.value(n, constRvalue, t, n.Value(), false).(type) {
+		case int64Value:
+			return ^x
+		case uint64Value:
+			return ^x
+		default:
+			c.err(n, "internal error: %v %s %s<-%s %T", mode, cc.NodeSource(n), t, n.Type(), x)
+			return r
+		}
 	default:
-		panic(todo("%v: %v %s", n.Position(), mode, cc.NodeSource(n)))
+		// "complex-6.c": {},
+		c.err(n, "internal error: %v %s %s<-%s", mode, cc.NodeSource(n), t, n.Type())
+		return r
 	}
 	return r
 }
 
 // '!' CastExpression
-func (c *ctx) unaryExpressionNot(n *cc.UnaryExpression, mode mode, t cc.Type) (r any) {
-	//	%r = 1
-	//	jnz @expr, @a, @b
-	// @a
-	//	%r = 0
-	// @b
-	a := c.label()
-	b := c.label()
+func (c *tux) unaryExpressionNot(n *cc.UnaryExpression, mode mode, t cc.Type) (r any) {
 	switch mode {
 	case rvalue:
 		defer func() { r = c.convert(n, t, c.ast.Int, r) }()
 
-		r = c.temp("w copy 1\n")
-		v := c.expr(n.CastExpression, rvalue, n.CastExpression.Type())
-		c.w("\tjnz %s, %s, %s\n", v, a, b)
-		c.w("%s\n", a)
-		c.w("\t%s =w copy 0\n", r)
-		c.w("%s\n", b)
-	default:
-		panic(todo("%v: %v %s", n.Position(), mode, cc.NodeSource(n)))
-	}
-	return r
-}
-
-// "__real__" UnaryExpression
-// "__imag__" UnaryExpression
-func (c *ctx) unaryExpressionRealImag(n *cc.UnaryExpression, mode mode, t cc.Type, imag bool) (r any) {
-	_, info := c.variable(n.UnaryExpression)
-	var et cc.Type
-	switch n.UnaryExpression.Type().Kind() {
-	case cc.ComplexDouble:
-		et = c.ast.Double
-	case cc.ComplexFloat:
-		et = c.ast.Float
-	default:
-		panic(todo("%v: %v %s", n.Position(), n.UnaryExpression.Type(), cc.NodeSource(n)))
-	}
-	var off int64
-	if imag {
-		off = c.sizeof(n.UnaryExpression, et)
-	}
-	switch mode {
-	case lvalue:
-		switch x := info.(type) {
-		case *escaped:
-			p := c.expr(n.UnaryExpression, lvalue, c.ast.PVoid)
-			return c.temp("%s add %s, %v\n", c.wordTag, p, off)
+		fallthrough
+	case void:
+		e := c.bool(n.CastExpression)
+		switch {
+		case c.isZero(n.CastExpression):
+			return c.temp("w copy 1\n")
+		case c.isNonzero(n.CastExpression):
+			return c.temp("w copy 0\n")
 		default:
-			panic(todo("%v: %T", n.Position(), x))
-		}
-	case rvalue:
-		defer func() { r = c.convert(n, t, n.Type(), r) }()
-
-		switch x := info.(type) {
-		case *escaped:
-			p := c.expr(n.UnaryExpression, lvalue, c.ast.PVoid)
-			p = c.temp("%s add %s, %v\n", c.wordTag, p, off)
-			switch n.UnaryExpression.Type().Kind() {
-			case cc.ComplexDouble:
-				return c.load(n, p, c.ast.Double)
-			case cc.ComplexFloat:
-				return c.load(n, p, c.ast.Float)
-			default:
-				panic(todo("%v: %v %s", n.Position(), n.UnaryExpression.Type(), cc.NodeSource(n)))
-			}
-		default:
-			panic(todo("%v: %T", n.Position(), x))
+			return c.temp("w xor %s, 1\n", e)
 		}
 	default:
-		panic(todo("%v: %v %s", n.Position(), mode, cc.NodeSource(n)))
+		c.err(n, "internal error: %v %s", mode, cc.NodeSource(n))
+		return r
 	}
-	return r
 }
 
-func (c *ctx) unaryExpression(n *cc.UnaryExpression, mode mode, t cc.Type) (r any) {
+func (c *tux) unaryExpression(n *cc.UnaryExpression, mode mode, t cc.Type) (r any) {
 	switch n.Case {
 	case cc.UnaryExpressionPostfix: //  PostfixExpression
 		return c.expr(n.PostfixExpression, mode, t)
@@ -1695,16 +2314,16 @@ func (c *ctx) unaryExpression(n *cc.UnaryExpression, mode mode, t cc.Type) (r an
 	case cc.UnaryExpressionAlignofType: // "_Alignof" '(' TypeName ')'
 		return c.unaryExpressionAlignofType(n, mode, t)
 	case cc.UnaryExpressionImag: // "__imag__" UnaryExpression
-		return c.unaryExpressionRealImag(n, mode, t, true)
+		c.err(n, "unsupported gcc extension")
 	case cc.UnaryExpressionReal: // "__real__" UnaryExpression
-		return c.unaryExpressionRealImag(n, mode, t, false)
+		c.err(n, "unsupported gcc extension")
 	default:
 		c.err(n, "internal error %T.%s", n, n.Case)
 	}
 	return nothing
 }
 
-func (c *ctx) usualArithmeticConversions(a, b cc.Type) (r cc.Type) {
+func (c *tux) usualArithmeticConversions(a, b cc.Type) (r cc.Type) {
 	if a.Kind() == cc.Ptr && (c.isIntegerType(b) || b.Kind() == cc.Ptr) {
 		return a
 	}
@@ -1716,7 +2335,7 @@ func (c *ctx) usualArithmeticConversions(a, b cc.Type) (r cc.Type) {
 	return cc.UsualArithmeticConversions(a, b)
 }
 
-func (c *ctx) relop(lhs, rhs cc.ExpressionNode, mode mode, t cc.Type, op string) (r any) {
+func (c *tux) relop(lhs, rhs cc.ExpressionNode, mode mode, t cc.Type, op string) (r any) {
 	lt, rt := lhs.Type(), rhs.Type()
 	ct := c.usualArithmeticConversions(lt, rt)
 	switch op {
@@ -1736,17 +2355,20 @@ func (c *ctx) relop(lhs, rhs cc.ExpressionNode, mode mode, t cc.Type, op string)
 		}
 	}
 	switch mode {
+	case void:
+		c.temp("w c%s%s %s, %s\n", op, c.baseType(lhs, ct), c.expr(lhs, rvalue, ct), c.expr(rhs, rvalue, ct))
+		return nothing
 	case rvalue:
 		defer func() { r = c.convert(lhs, t, c.ast.Int, r) }()
 
 		return c.temp("w c%s%s %s, %s\n", op, c.baseType(lhs, ct), c.expr(lhs, rvalue, ct), c.expr(rhs, rvalue, ct))
 	default:
-		//	~/src/modernc.org/ccorpus2/assets/gcc-9.1.0/gcc/testsuite/gcc.c-torture/execute/pr85529-1.c
-		panic(todo("%v: %v %s %s %s", lhs.Position(), mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs)))
+		c.err(lhs, "internal error: %v %s %s %s", mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs))
+		return r
 	}
 }
 
-func (c *ctx) relationalExpression(n *cc.RelationalExpression, mode mode, t cc.Type) (r any) {
+func (c *tux) relationalExpression(n *cc.RelationalExpression, mode mode, t cc.Type) (r any) {
 	switch n.Case {
 	case cc.RelationalExpressionShift: //  ShiftExpression
 		return c.expr(n.ShiftExpression, mode, t)
@@ -1764,7 +2386,7 @@ func (c *ctx) relationalExpression(n *cc.RelationalExpression, mode mode, t cc.T
 	}
 }
 
-func (c *ctx) equalityExpression(n *cc.EqualityExpression, mode mode, t cc.Type) (r any) {
+func (c *tux) equalityExpression(n *cc.EqualityExpression, mode mode, t cc.Type) (r any) {
 	switch n.Case {
 	case cc.EqualityExpressionRel: // RelationalExpression
 		return c.expr(n.RelationalExpression, mode, t)
@@ -1778,7 +2400,7 @@ func (c *ctx) equalityExpression(n *cc.EqualityExpression, mode mode, t cc.Type)
 	}
 }
 
-func (c *ctx) elemSize(t cc.Type) (r int64) {
+func (c *tux) elemSize(t cc.Type) (r int64) {
 	switch x := t.Undecay().(type) {
 	case *cc.ArrayType:
 		return x.Elem().Undecay().Size()
@@ -1789,7 +2411,470 @@ func (c *ctx) elemSize(t cc.Type) (r int64) {
 	}
 }
 
-func (c *ctx) arithmeticOp(n, lhs, rhs cc.ExpressionNode, mode mode, t cc.Type, op string) (r any) {
+func (c *tux) arithmeticOpRvalue(n, lhs, rhs cc.ExpressionNode, mode mode, t cc.Type, op string, ct cc.Type, lmul, rmul, div int64) (r any) {
+	// trc("%s: lhs=%s rhs=%s mode=%v t=%v op=%s ct=%v", n.Position(), cc.NodeSource(lhs), cc.NodeSource(rhs), mode, t, op, ct)
+	defer func() { r = c.convert(lhs, t, ct, r) }()
+
+	lv := c.expr(lhs, rvalue, ct)
+	rv := c.expr(rhs, rvalue, ct)
+	if lmul != 1 {
+		lv = c.temp("%s mul %s, %v\n", c.baseType(lhs, ct), lv, lmul)
+	}
+	if rmul != 1 {
+		rv = c.temp("%s mul %s, %v\n", c.baseType(rhs, ct), rv, rmul)
+	}
+	r = c.temp("%s %s %s, %s\n", c.baseType(lhs, ct), op, lv, rv)
+	if div != 1 {
+		r = c.temp("%s udiv %s, %v\n", c.wordTag, r, div)
+	}
+	return r
+}
+
+func (c *tux) arithmeticOpLvalue(n, lhs, rhs cc.ExpressionNode, mode mode, t cc.Type, op string, ct cc.Type, lmul, rmul, div int64) (r any) {
+	_, info := c.variable(lhs)
+	switch mode {
+	case lvalue:
+		switch x := info.(type) {
+		case *escapedVar, nil:
+			r = c.expr(lhs, lvalue, lhs.Type())
+			rv := c.expr(rhs, rvalue, ct)
+			lv := c.load(lhs, r, lhs.Type())
+			lv = c.convert(lhs, ct, lhs.Type(), lv)
+			if lmul != 1 {
+				lv = c.temp("%s mul %s, %v\n", c.baseType(lhs, ct), lv, lmul)
+			}
+			if rmul != 1 {
+				rv = c.temp("%s mul %s, %v\n", c.baseType(rhs, ct), rv, rmul)
+			}
+			v := c.temp("%s %s %s, %s\n", c.baseType(lhs, ct), op, lv, rv)
+			if div != 1 {
+				v = c.temp("%s udiv %s, %v\n", c.wordTag, v, div)
+			}
+			fv := c.convert(lhs, lhs.Type(), ct, v)
+			c.store(lhs, lhs.Type(), fv, r)
+		case *localVar:
+			rv := c.expr(rhs, rvalue, ct)
+			lv := c.convert(lhs, ct, lhs.Type(), x.name)
+			if lmul != 1 {
+				lv = c.temp("%s mul %s, %v\n", c.baseType(lhs, ct), lv, lmul)
+			}
+			if rmul != 1 {
+				rv = c.temp("%s mul %s, %v\n", c.baseType(rhs, ct), rv, rmul)
+			}
+			v := c.temp("%s %s %s, %s\n", c.baseType(lhs, ct), op, lv, rv)
+			if div != 1 {
+				v = c.temp("%s udiv %s, %v\n", c.wordTag, v, div)
+			}
+			fv := c.convert(lhs, lhs.Type(), ct, v)
+			c.w("\t%s =%s copy %s\n", x.name, c.baseType(lhs, lhs.Type()), fv)
+		default:
+			c.err(lhs, "internal error: %T", x)
+		}
+	default:
+		c.err(lhs, "internal error: %v %s %s %s", mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs))
+	}
+	return r
+}
+
+func (c *tux) arithmeticOpConstRvalue(n, lhs, rhs cc.ExpressionNode, mode mode, t cc.Type, op string, ct cc.Type, lmul, rmul, div int64) (r any) {
+	if lmul != 1 || rmul != 1 || div != 1 {
+		c.err(lhs, "internal error: %v %s %s %s", mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs))
+	}
+
+	switch nv := n.Value().(type) {
+	case *cc.UnknownValue:
+		switch lv := lhs.Value().(type) {
+		case *cc.LongDoubleValue:
+			l := (*big.Float)(lv)
+			switch rv := rhs.Value().(type) {
+			case *cc.LongDoubleValue:
+				r := (*big.Float)(rv)
+				var v big.Float
+				var f float64
+				switch op {
+				case "add":
+					f, _ = v.Add(l, r).Float64()
+				case "div":
+					f, _ = v.Quo(l, r).Float64()
+				case "mul":
+					f, _ = v.Mul(l, r).Float64()
+				case "sub":
+					f, _ = v.Sub(l, r).Float64()
+				default:
+					c.err(lhs, "internal error: %v %s %s %s %q", mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs), op)
+					return r
+				}
+				return float64Value(f)
+			default:
+				c.err(lhs, "internal error: %v %s %s %s %T", mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs), rv)
+				return r
+			}
+		case cc.Float64Value:
+			l := float64(lv)
+			switch rv := rhs.Value().(type) {
+			case cc.Float64Value:
+				r := float64(rv)
+				var f float64
+				switch op {
+				case "add":
+					f = l + r
+				case "div":
+					f = l / r
+				case "mul":
+					f = l * r
+				case "sub":
+					f = l - r
+				default:
+					c.err(lhs, "internal error: %v %s %s %s %q", mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs), op)
+					return r
+				}
+				return float64Value(f)
+			default:
+				c.err(lhs, "internal error: %v %s op=%s %s %T %T", mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs), lv, rv)
+				return r
+			}
+		case cc.StringValue:
+			rv := c.expr(rhs, constRvalue, c.ast.LongLong)
+			var off int64
+			switch x := rv.(type) {
+			case int64Value:
+				off = int64(x)
+			default:
+				c.err(lhs, "internal error: %v %s %s %s %q %T", mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs), op, rv)
+				return r
+			}
+			switch op {
+			case "add":
+				return c.addString(string(lv)[off:])
+			case "sub":
+				return c.addString(strings.Repeat("\x00", int(off)) + string(lv))
+			default:
+				c.err(lhs, "internal error: %v %s %s %s %q", mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs), op)
+				return r
+			}
+		case *cc.UnknownValue:
+			switch x := c.expr(lhs, constRvalue, lhs.Type()).(type) {
+			case string: // $.ts.n
+				var off int64
+				switch rv := rhs.Value().(type) {
+				case cc.Int64Value:
+					off = int64(rv)
+				default:
+					c.err(lhs, "internal error: %v lv=%q op=%s %s %T", mode, x, op, cc.NodeSource(rhs), rv)
+					return r
+				}
+				switch op {
+				case "add":
+					return fmt.Sprintf("%s+%v", x, off)
+				default:
+					c.err(lhs, "internal error: %v %s %s %s %q", mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs), op)
+					return r
+				}
+			default:
+				c.err(lhs, "internal error: %s %T", cc.NodeSource(lhs), x)
+				return r
+			}
+		default:
+			c.err(lhs, "internal error: mode=%v lhs=%s op=%s rhs=%s lv=%T", mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs), lv)
+			return r
+		}
+	case cc.Int64Value:
+		return int64Value(nv)
+	default:
+		c.err(lhs, "internal error: %v %s %s %s %T", mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs), nv)
+		return r
+	}
+}
+
+func (c *tux) arithmeticOpAggRvalueComplexDouble(n, lhs, rhs cc.ExpressionNode, mode mode, t cc.Type, op string, lt, rt, ct cc.Type, lmul, rmul, div int64) (r any) {
+	if lmul != 1 || rmul != 1 || div != 1 {
+		c.err(lhs, "internal error: %v %s %s %s", mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs))
+		return r
+	}
+
+	var v any
+	var a, b c128
+	switch nv := n.Value().(type) {
+	case *cc.UnknownValue:
+		switch lv := lhs.Value().(type) {
+		case cc.Float64Value:
+			switch rv := rhs.Value().(type) {
+			case cc.Complex128Value:
+				switch op {
+				case "add":
+					v = complex(lv, 0) + complex128(rv)
+				case "div":
+					v = complex(lv, 0) / complex128(rv)
+				case "mul":
+					v = complex(lv, 0) * complex128(rv)
+				case "sub":
+					v = complex(lv, 0) - complex128(rv)
+				default:
+					c.err(lhs, "internal error: %v %s %s %s %q", mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs), op)
+					return r
+				}
+			default:
+				c.err(lhs, "internal error: %v %s op=%s %s %T %T", mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs), lv, rv)
+				return r
+			}
+		case *cc.UnknownValue:
+			switch lt.Kind() {
+			case cc.Double:
+				a = c128{re: c.expr(lhs, rvalue, lt), im: float64Value(0)}
+			default:
+				c.err(lhs, "internal error: %v %s %s %s lt=%v", mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs), lt)
+				return r
+			}
+			switch rv := rhs.Value().(type) {
+			case *cc.UnknownValue:
+				switch rt.Kind() {
+				case cc.ComplexDouble:
+					p := c.expr(rhs, aggRvalue, rt)
+					b = c128{re: ptr{p}}
+					b.im = ptr{c.temp("%s add %s, 8\n", c.wordTag, p)}
+				default:
+					c.err(lhs, "internal error: %v %s %s %s lt=%v", mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs), rt)
+					return r
+				}
+			default:
+				c.err(lhs, "internal error: %v %s op=%s %s %T %T", mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs), lv, rv)
+				return r
+			}
+		default:
+			c.err(lhs, "internal error: %v %s %s %s %T", mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs), lv)
+			return r
+		}
+	default:
+		c.err(lhs, "internal error: %v %s %s %s %T", mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs), nv)
+		return r
+	}
+	switch {
+	case v != nil:
+		switch _, info := c.variable(n); x := info.(type) {
+		case *escapedVar:
+			switch t.Kind() {
+			case cc.ComplexDouble:
+				switch y := v.(type) {
+				case complex128:
+					r = c.temp("%s add %%.bp., %v\n", c.wordTag, x.offset)
+					c.w("\tstorel %v, %s\n", uint64(math.Float64bits(real(y))), r)
+					im := c.temp("%s add %s, 8\n", c.wordTag, r)
+					c.w("\tstorel %v, %s\n", uint64(math.Float64bits(imag(y))), im)
+				default:
+					c.err(lhs, "internal error: %v %s op=%s %s y=%T", mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs), y)
+					return
+				}
+			case cc.ComplexFloat:
+				switch y := v.(type) {
+				case complex128:
+					r = c.temp("%s add %%.bp., %v\n", c.wordTag, x.offset)
+					c.w("\tstorew %v, %s\n", uint32(math.Float32bits(float32(real(y)))), r)
+					im := c.temp("%s add %s, 4\n", c.wordTag, r)
+					c.w("\tstorew %v, %s\n", uint32(math.Float32bits(float32(imag(y)))), im)
+				default:
+					c.err(lhs, "internal error: %v %s op=%s %s y=%T", mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs), y)
+					return
+				}
+			default:
+				c.err(lhs, "internal error: %v %s op=%s %s t=%s", mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs), t)
+				return r
+			}
+		default:
+			c.err(lhs, "internal error: %v %s op=%s %s x=%T", mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs), x)
+			return r
+		}
+	default:
+		switch _, info := c.variable(n); x := info.(type) {
+		case *escapedVar:
+			switch t.Kind() {
+			case cc.ComplexDouble:
+				r = c.temp("%s add %%.bp., %v\n", c.wordTag, x.offset)
+				im := c.temp("%s add %s, 8\n", c.wordTag, r)
+				ar, ai := c.complexDouble(n, a)
+				br, bi := c.complexDouble(n, b)
+				switch op {
+				case "add", "sub":
+					// (ar + ai*i) + (br + bi*i) = (ar+br) + (ai+bi)i
+					x := c.temp("d %s %s, %s\n", op, ar, br)
+					c.w("\tstored %s, %s\n", x, r)
+					x = c.temp("d %s %s, %s\n", op, ai, bi)
+					c.w("\tstored %s, %s\n", x, im)
+				case "div":
+					// (ar+ai*i)/(br+bi*i) = ((ar*br + ai*bi) / (br^2 + bi^2)) + ((ai*br - ar*bi) / (br^2 + bi^2))i
+					x := c.temp("d mul %s, %s\n", br, br)
+					y := c.temp("d mul %s, %s\n", bi, bi)
+					d := c.temp("d add %s, %s\n", x, y)
+					x = c.temp("d mul %s, %s\n", ar, br)
+					y = c.temp("d mul %s, %s\n", ai, bi)
+					z := c.temp("d add %s, %s\n", x, y)
+					z = c.temp("d div %s, %s\n", z, d)
+					c.w("\tstored %s, %s\n", z, r)
+					x = c.temp("d mul %s, %s\n", ai, br)
+					y = c.temp("d mul %s, %s\n", ar, bi)
+					z = c.temp("d sub %s, %s\n", x, y)
+					z = c.temp("d div %s, %s\n", z, d)
+					c.w("\tstored %s, %s\n", z, im)
+				case "mul":
+					// (ar + ai*i) * (br + bi*i) = (ar*br - ai*bi) + (ar*bi + ai*br)i
+					x := c.temp("d mul %s, %s\n", ar, br)
+					y := c.temp("d mul %s, %s\n", ai, bi)
+					z := c.temp("d sub %s, %s\n", x, y)
+					c.w("\tstored %s, %s\n", z, r)
+					x = c.temp("d mul %s, %s\n", ar, bi)
+					y = c.temp("d mul %s, %s\n", ai, br)
+					z = c.temp("d add %s, %s\n", x, y)
+					c.w("\tstored %s, %s\n", z, im)
+				default:
+					c.err(lhs, "internal error: %v %s %s %s %q", mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs), op)
+					return r
+				}
+			default:
+				c.err(lhs, "internal error: %v %s op=%s %s t=%s", mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs), t)
+				return r
+			}
+		default:
+			c.err(lhs, "internal error: %v %s op=%s %s x=%T", mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs), x)
+			return r
+		}
+	}
+	return r
+}
+
+func (c *tux) arithmeticOpAggRvalueComplexFloat(n, lhs, rhs cc.ExpressionNode, mode mode, t cc.Type, op string, lt, rt, ct cc.Type, lmul, rmul, div int64) (r any) {
+	if lmul != 1 || rmul != 1 || div != 1 {
+		c.err(lhs, "internal error: %v %s %s %s", mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs))
+		return r
+	}
+
+	var v any
+	var a, b c64
+	switch nv := n.Value().(type) {
+	case *cc.UnknownValue:
+		switch lv := lhs.Value().(type) {
+		case *cc.UnknownValue:
+			switch lt.Kind() {
+			case cc.ComplexFloat:
+				p := c.expr(rhs, aggRvalue, lt)
+				a = c64{re: ptr{p}}
+				a.im = ptr{c.temp("%s add %s, 8\n", c.wordTag, p)}
+			default:
+				c.err(lhs, "internal error: %v %s %s %s lt=%v", mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs), lt)
+				return r
+			}
+			switch rv := rhs.Value().(type) {
+			case *cc.UnknownValue:
+				switch rt.Kind() {
+				case cc.ComplexFloat:
+					p := c.expr(rhs, aggRvalue, rt)
+					b = c64{re: ptr{p}}
+					b.im = ptr{c.temp("%s add %s, 8\n", c.wordTag, p)}
+				default:
+					c.err(lhs, "internal error: %v %s %s %s rt=%v", mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs), rt)
+					return r
+				}
+			default:
+				c.err(lhs, "internal error: %v %s op=%s %s %T %T", mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs), lv, rv)
+				return r
+			}
+		default:
+			c.err(lhs, "internal error: %v %s %s %s %T", mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs), lv)
+			return r
+		}
+	default:
+		c.err(lhs, "internal error: %v %s %s %s %T", mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs), nv)
+		return r
+	}
+	switch {
+	case v != nil:
+		switch _, info := c.variable(n); x := info.(type) {
+		default:
+			c.err(lhs, "internal error: %v %s op=%s %s x=%T", mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs), x)
+			return r
+		}
+	default:
+		switch _, info := c.variable(n); x := info.(type) {
+		case *escapedVar:
+			switch t.Kind() {
+			case cc.ComplexFloat:
+				r = c.temp("%s add %%.bp., %v\n", c.wordTag, x.offset)
+				im := c.temp("%s add %s, 4\n", c.wordTag, r)
+				ar, ai := c.complexFloat(n, a)
+				br, bi := c.complexFloat(n, b)
+				switch op {
+				case "add", "sub":
+					// (ar + ai*i) + (br + bi*i) = (ar+br) + (ai+bi)i
+					x := c.temp("s %s %s, %s\n", op, ar, br)
+					c.w("\tstores %s, %s\n", x, r)
+					x = c.temp("s %s %s, %s\n", op, ai, bi)
+					c.w("\tstores %s, %s\n", x, im)
+				case "div":
+					// (ar+ai*i)/(br+bi*i) = ((ar*br + ai*bi) / (br^2 + bi^2)) + ((ai*br - ar*bi) / (br^2 + bi^2))i
+					x := c.temp("s mul %s, %s\n", br, br)
+					y := c.temp("s mul %s, %s\n", bi, bi)
+					d := c.temp("s add %s, %s\n", x, y)
+					x = c.temp("s mul %s, %s\n", ar, br)
+					y = c.temp("s mul %s, %s\n", ai, bi)
+					z := c.temp("s add %s, %s\n", x, y)
+					z = c.temp("s div %s, %s\n", z, d)
+					c.w("\tstores %s, %s\n", z, r)
+					x = c.temp("s mul %s, %s\n", ai, br)
+					y = c.temp("s mul %s, %s\n", ar, bi)
+					z = c.temp("s sub %s, %s\n", x, y)
+					z = c.temp("s div %s, %s\n", z, d)
+					c.w("\tstores %s, %s\n", z, im)
+				case "mul":
+					// (ar + ai*i) * (br + bi*i) = (ar*br - ai*bi) + (ar*bi + ai*br)i
+					x := c.temp("s mul %s, %s\n", ar, br)
+					y := c.temp("s mul %s, %s\n", ai, bi)
+					z := c.temp("s sub %s, %s\n", x, y)
+					c.w("\tstores %s, %s\n", z, r)
+					x = c.temp("s mul %s, %s\n", ar, bi)
+					y = c.temp("s mul %s, %s\n", ai, br)
+					z = c.temp("s add %s, %s\n", x, y)
+					c.w("\tstores %s, %s\n", z, im)
+				default:
+					c.err(lhs, "internal error: %v %s %s %s %q", mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs), op)
+					return r
+				}
+			default:
+				c.err(lhs, "internal error: %v %s op=%s %s t=%s", mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs), t)
+				return r
+			}
+		default:
+			c.err(lhs, "internal error: %v %s op=%s %s x=%T", mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs), x)
+			return r
+		}
+	}
+	return r
+}
+
+func (c *tux) complexFloat(n cc.Node, v c64) (re, im any) {
+	return c.complexFloatPart(n, v.re), c.complexFloatPart(n, v.im)
+}
+
+func (c *tux) complexFloatPart(n cc.Node, v any) any {
+	switch x := v.(type) {
+	case ptr:
+		return c.load(n, x.any, c.ast.Float)
+	default:
+		return x
+	}
+}
+
+func (c *tux) complexDouble(n cc.Node, v c128) (re, im any) {
+	return c.complexDoublePart(n, v.re), c.complexDoublePart(n, v.im)
+}
+
+func (c *tux) complexDoublePart(n cc.Node, v any) any {
+	switch x := v.(type) {
+	case ptr:
+		return c.load(n, x.any, c.ast.Double)
+	default:
+		return x
+	}
+}
+
+func (c *tux) arithmeticOp(n, lhs, rhs cc.ExpressionNode, mode mode, t cc.Type, op string) (r any) {
 	lt, rt := lhs.Type(), rhs.Type()
 	ct := c.usualArithmeticConversions(lt, rt)
 	rmul := int64(1)
@@ -1817,125 +2902,63 @@ func (c *ctx) arithmeticOp(n, lhs, rhs cc.ExpressionNode, mode mode, t cc.Type, 
 	case "mul", "or", "xor", "and":
 		// ok
 	default:
-		panic(todo("%v: %v %s %s %s", lhs.Position(), mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs)))
+		c.err(lhs, "internal error: %v %s %s %s", mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs))
+		return r
 	}
 	switch mode {
+	case void:
+		c.arithmeticOpRvalue(n, lhs, rhs, rvalue, n.Type(), op, ct, lmul, rmul, div)
 	case rvalue:
-		defer func() { r = c.convert(lhs, t, ct, r) }()
-
-		lv := c.expr(lhs, rvalue, ct)
-		rv := c.expr(rhs, rvalue, ct)
-		if lmul != 1 {
-			lv = c.temp("%s mul %s, %v\n", c.baseType(lhs, ct), lv, lmul)
-		}
-		if rmul != 1 {
-			rv = c.temp("%s mul %s, %v\n", c.baseType(rhs, ct), rv, rmul)
-		}
-		r = c.temp("%s %s %s, %s\n", c.baseType(lhs, ct), op, lv, rv)
-		if div != 1 {
-			r = c.temp("%s udiv %s, %v\n", c.wordTag, r, div)
-		}
+		return c.arithmeticOpRvalue(n, lhs, rhs, mode, t, op, ct, lmul, rmul, div)
 	case lvalue:
 		// stores operation result in lhs
-		_, info := c.variable(lhs)
-		switch x := info.(type) {
-		case *escaped, nil:
-			r = c.expr(lhs, lvalue, lhs.Type())
-			rv := c.expr(rhs, rvalue, ct)
-			lv := c.load(lhs, r, lhs.Type())
-			lv = c.convert(lhs, ct, lhs.Type(), lv)
-			if lmul != 1 {
-				lv = c.temp("%s mul %s, %v\n", c.baseType(lhs, ct), lv, lmul)
-			}
-			if rmul != 1 {
-				rv = c.temp("%s mul %s, %v\n", c.baseType(rhs, ct), rv, rmul)
-			}
-			v := c.temp("%s %s %s, %s\n", c.baseType(lhs, ct), op, lv, rv)
-			if div != 1 {
-				v = c.temp("%s udiv %s, %v\n", c.wordTag, v, div)
-			}
-			c.store(lhs, lhs.Type(), v, r)
-		case *local:
-			rv := c.expr(rhs, rvalue, ct)
-			lv := c.convert(lhs, ct, lhs.Type(), x.name)
-			if lmul != 1 {
-				lv = c.temp("%s mul %s, %v\n", c.baseType(lhs, ct), lv, lmul)
-			}
-			if rmul != 1 {
-				rv = c.temp("%s mul %s, %v\n", c.baseType(rhs, ct), rv, rmul)
-			}
-			v := c.temp("%s %s %s, %s\n", c.baseType(lhs, ct), op, lv, rv)
-			if div != 1 {
-				v = c.temp("%s udiv %s, %v\n", c.wordTag, v, div)
-			}
-			c.w("\t%s =%s copy %s\n", x.name, c.baseType(lhs, lhs.Type()), v)
+		return c.arithmeticOpLvalue(n, lhs, rhs, mode, t, op, ct, lmul, rmul, div)
+	case aggRvalue:
+		switch ct.Kind() {
+		case cc.ComplexFloat:
+			return c.arithmeticOpAggRvalueComplexFloat(n, lhs, rhs, mode, t, op, lt, rt, ct, lmul, rmul, div)
+		case cc.ComplexDouble, cc.ComplexLongDouble:
+			return c.arithmeticOpAggRvalueComplexDouble(n, lhs, rhs, mode, t, op, lt, rt, ct, lmul, rmul, div)
 		default:
-			// ~/src/modernc.org/ccorpus2/assets/gcc-9.1.0/gcc/testsuite/gcc.c-torture/execute/const-addr-expr-1.c
-			panic(todo("%v: %T", lhs.Position(), x))
+			c.err(n, "internal error: expected _Complex expression")
+			return nothing
 		}
 	case constRvalue:
-		switch nv := n.Value().(type) {
-		case *cc.UnknownValue:
-			switch lv := lhs.Value().(type) {
-			case *cc.LongDoubleValue:
-				l := (*big.Float)(lv)
-				switch rv := rhs.Value().(type) {
-				case *cc.LongDoubleValue:
-					r := (*big.Float)(rv)
-					var v big.Float
-					var f float64
-					switch op {
-					case "add":
-						f, _ = v.Add(l, r).Float64()
-					case "div":
-						f, _ = v.Quo(l, r).Float64()
-					case "mul":
-						f, _ = v.Mul(l, r).Float64()
-					case "sub":
-						f, _ = v.Sub(l, r).Float64()
-					default:
-						panic(todo("%v: %v %s %s %s %q", lhs.Position(), mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs), op))
-					}
-					return float64Value(f)
-				default:
-					panic(todo("%v: %v %s %s %s %T", lhs.Position(), mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs), rv))
-				}
-			case cc.Float64Value:
-				l := float64(lv)
-				switch rv := rhs.Value().(type) {
-				case cc.Float64Value:
-					r := float64(rv)
-					var f float64
-					switch op {
-					case "add":
-						f = l + r
-					case "div":
-						f = l / r
-					case "mul":
-						f = l * r
-					case "sub":
-						f = l - r
-					default:
-						panic(todo("%v: %v %s %s %s %q", lhs.Position(), mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs), op))
-					}
-					return float64Value(f)
-				default:
-					panic(todo("%v: %v %s %s %s %T", lhs.Position(), mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs), rv))
-				}
+		return c.arithmeticOpConstRvalue(n, lhs, rhs, mode, t, op, ct, lmul, rmul, div)
+	case constLvalue:
+		_, info := c.variable(lhs)
+		switch x := info.(type) {
+		case *staticVar:
+			var off int64
+			switch y := rhs.Value().(type) {
+			case cc.Int64Value:
+				off = int64(y)
 			default:
-				// all_test.go:366: C COMPILE FAIL: ~/src/modernc.org/ccorpus2/assets/gcc-9.1.0/gcc/testsuite/gcc.c-torture/execute/pr23941.c
-				panic(todo("%v: %v %s %s %s %T", lhs.Position(), mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs), lv))
+				c.err(lhs, "internal error: %T %s %s %s", y, cc.NodeSource(lhs), op, cc.NodeSource(rhs))
+				return r
+			}
+			off *= rmul
+			switch op {
+			case "add":
+				return &symbolValue{x.name, off}
+			case "sub":
+				return &symbolValue{x.name, -off}
+			default:
+				c.err(lhs, "internal error: %v %s %s %s", mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs))
+				return r
 			}
 		default:
-			panic(todo("%v: %v %s %s %s %T", lhs.Position(), mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs), nv))
+			c.err(lhs, "internal error: %T %s %s %s", x, cc.NodeSource(lhs), op, cc.NodeSource(rhs))
+			return r
 		}
 	default:
-		panic(todo("%v: %v %s %s %s", lhs.Position(), mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs)))
+		c.err(lhs, "internal error: %v %s %s %s", mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs))
+		return r
 	}
 	return r
 }
 
-func (c *ctx) additiveExpression(n *cc.AdditiveExpression, mode mode, t cc.Type) (r any) {
+func (c *tux) additiveExpression(n *cc.AdditiveExpression, mode mode, t cc.Type) (r any) {
 	switch n.Case {
 	case cc.AdditiveExpressionMul: // MultiplicativeExpression
 		return c.expr(n.MultiplicativeExpression, mode, t)
@@ -1949,93 +2972,104 @@ func (c *ctx) additiveExpression(n *cc.AdditiveExpression, mode mode, t cc.Type)
 	}
 }
 
+func (c *tux) toBaseType(n cc.Node, v any, t cc.Type) (r any) {
+	if c.isIntegerType(t) && t.Size() < 4 {
+		return c.convert(n, c.ast.Int, t, v)
+	}
+
+	return v
+}
+
+// returns w 0 or w 1 only.
+func (c *tux) bool(n cc.ExpressionNode) (r any) {
+	switch {
+	case c.isZero(n):
+		c.expr(n, rvalue, n.Type())
+		return c.temp("w copy 0\n")
+	case c.isNonzero(n):
+		c.expr(n, rvalue, n.Type())
+		return c.temp("w copy 1\n")
+	default:
+		r = c.expr(n, rvalue, n.Type())
+		r = c.toBaseType(n, r, n.Type())
+		return c.temp("w cne%s %s, 0\n", c.baseType(n, n.Type()), r)
+	}
+}
+
 // LogicalOrExpression "||" LogicalAndExpression
-func (c *ctx) logicalOrExpressionLOr(n *cc.LogicalOrExpression, mode mode, t cc.Type) (r any) {
-	//	%e = orExpr
-	//	%r = 1
-	//	jnz %e, @z, @a
-	// @a
-	//	%e2 = andExpr
-	//	jnz %e2, @z, @b
-	// @b
-	//	%r = 0
-	// @z
-	a := c.label()
-	b := c.label()
-	z := c.label()
+func (c *tux) logicalOrExpressionLOr(n *cc.LogicalOrExpression, mode mode, t cc.Type) (r any) {
 	switch mode {
 	case rvalue:
-		defer func() { r = c.convert(n, t, n.Type(), r) }()
+		defer func() { r = c.convert(n, t, c.ast.Int, r) }()
 
-		e := c.expr(n.LogicalOrExpression, mode, n.LogicalOrExpression.Type())
-		r = c.temp("w copy 1\n")
-		c.w("\tjnz %s, %s, %s\n", e, z, a)
-		c.w("%s\n", a)
-		e2 := c.expr(n.LogicalAndExpression, mode, n.LogicalAndExpression.Type())
-		c.w("\tjnz %s, %s, %s\n", e2, z, b)
-		c.w("%s\n", b)
-		c.w("\t%s =w copy 0\n", r)
-		c.w("%s\n", z)
+		fallthrough
 	case void:
-		e := c.expr(n.LogicalOrExpression, rvalue, n.LogicalOrExpression.Type())
-		r = c.temp("w copy 1\n")
-		c.w("\tjnz %s, %s, %s\n", e, z, a)
-		c.w("%s\n", a)
-		e2 := c.expr(n.LogicalAndExpression, rvalue, n.LogicalAndExpression.Type())
-		c.w("\tjnz %s, %s, %s\n", e2, z, b)
-		c.w("%s\n", b)
-		c.w("\t%s =w copy 0\n", r)
-		c.w("%s\n", z)
+		switch {
+		case c.isZero(n.LogicalOrExpression):
+			c.expr(n.LogicalOrExpression, rvalue, n.LogicalOrExpression.Type())
+			return c.bool(n.LogicalAndExpression)
+		case c.isNonzero(n.LogicalOrExpression):
+			return c.bool(n.LogicalOrExpression)
+		default:
+			a := c.label()
+			z := c.label()
+			//	%r = bool(orExpr)
+			//	jnz %r, @z, @a
+			// @a
+			//	%r = bool(andExpr)
+			// @z
+			r = c.bool(n.LogicalOrExpression)
+			c.w("\tjnz %s, %s, %s\n", r, z, a)
+			c.w("%s\n", a)
+			e2 := c.bool(n.LogicalAndExpression)
+			c.w("\t%s =w copy %s\n", r, e2)
+			c.w("%s\n", z)
+			return r
+		}
 	default:
-		panic(todo("%v: %v %s", n.Position(), mode, cc.NodeSource(n)))
+		c.err(n, "internal error: %v %s", mode, cc.NodeSource(n))
+		return r
 	}
-	return r
 }
 
 // LogicalAndExpression "&&" InclusiveOrExpression
-func (c *ctx) logicalAndExpressionLAnd(n *cc.LogicalAndExpression, mode mode, t cc.Type) (r any) {
-	//	%e = andExpr
-	//	%r = 0
-	//	jnz %e, @a, @z
-	// @a
-	//	%e2 = inExpr
-	//	jnz %e2, @b, @z
-	// @b
-	//	%r = 1
-	// @z
-	a := c.label()
-	b := c.label()
-	z := c.label()
+func (c *tux) logicalAndExpressionLAnd(n *cc.LogicalAndExpression, mode mode, t cc.Type) (r any) {
 	switch mode {
 	case rvalue:
 		defer func() { r = c.convert(n, t, n.Type(), r) }()
 
-		e := c.expr(n.LogicalAndExpression, mode, n.LogicalAndExpression.Type())
-		r = c.temp("w copy 0\n")
-		c.w("\tjnz %s, %s, %s\n", e, a, z)
-		c.w("%s\n", a)
-		e2 := c.expr(n.InclusiveOrExpression, mode, n.InclusiveOrExpression.Type())
-		c.w("\tjnz %s, %s, %s\n", e2, b, z)
-		c.w("%s\n", b)
-		c.w("\t%s =w copy 1\n", r)
-		c.w("%s\n", z)
+		fallthrough
 	case void:
-		e := c.expr(n.LogicalAndExpression, rvalue, n.LogicalAndExpression.Type())
-		r = c.temp("w copy 0\n")
-		c.w("\tjnz %s, %s, %s\n", e, a, z)
-		c.w("%s\n", a)
-		e2 := c.expr(n.InclusiveOrExpression, rvalue, n.InclusiveOrExpression.Type())
-		c.w("\tjnz %s, %s, %s\n", e2, b, z)
-		c.w("%s\n", b)
-		c.w("\t%s =w copy 1\n", r)
-		c.w("%s\n", z)
+		switch {
+		case c.isZero(n.LogicalAndExpression):
+			c.expr(n.LogicalAndExpression, rvalue, n.LogicalAndExpression.Type())
+			return c.temp("w copy 0\n")
+		case c.isNonzero(n.LogicalAndExpression):
+			c.expr(n.LogicalAndExpression, rvalue, n.LogicalAndExpression.Type())
+			return c.bool(n.InclusiveOrExpression)
+		default:
+			a := c.label()
+			z := c.label()
+			//	%r = bool(AndExpr)
+			//	jnz %r, @a, @z
+			// @a
+			//	%r = bool(orExpr)
+			// @z
+			r = c.bool(n.LogicalAndExpression)
+			c.w("\tjnz %s, %s, %s\n", r, a, z)
+			c.w("%s\n", a)
+			e2 := c.bool(n.InclusiveOrExpression)
+			c.w("\t%s =w copy %s\n", r, e2)
+			c.w("%s\n", z)
+			return r
+		}
 	default:
-		panic(todo("%v: %v %s", n.Position(), mode, cc.NodeSource(n)))
+		c.err(n, "internal error: %v %s", mode, cc.NodeSource(n))
+		return r
 	}
-	return r
 }
 
-func (c *ctx) logicalOrExpression(n *cc.LogicalOrExpression, mode mode, t cc.Type) (r any) {
+func (c *tux) logicalOrExpression(n *cc.LogicalOrExpression, mode mode, t cc.Type) (r any) {
 	switch n.Case {
 	case cc.LogicalOrExpressionLAnd: // LogicalAndExpression
 		return c.expr(n.LogicalAndExpression, mode, t)
@@ -2047,7 +3081,7 @@ func (c *ctx) logicalOrExpression(n *cc.LogicalOrExpression, mode mode, t cc.Typ
 	}
 }
 
-func (c *ctx) logicalAndExpression(n *cc.LogicalAndExpression, mode mode, t cc.Type) (r any) {
+func (c *tux) logicalAndExpression(n *cc.LogicalAndExpression, mode mode, t cc.Type) (r any) {
 	switch n.Case {
 	case cc.LogicalAndExpressionOr: // InclusiveOrExpression
 		return c.expr(n.InclusiveOrExpression, mode, t)
@@ -2059,7 +3093,7 @@ func (c *ctx) logicalAndExpression(n *cc.LogicalAndExpression, mode mode, t cc.T
 	}
 }
 
-func (c *ctx) multiplicativeExpression(n *cc.MultiplicativeExpression, mode mode, t cc.Type) (r any) {
+func (c *tux) multiplicativeExpression(n *cc.MultiplicativeExpression, mode mode, t cc.Type) (r any) {
 	switch n.Case {
 	case cc.MultiplicativeExpressionCast: // CastExpression
 		return c.expr(n.CastExpression, mode, t)
@@ -2075,7 +3109,7 @@ func (c *ctx) multiplicativeExpression(n *cc.MultiplicativeExpression, mode mode
 	}
 }
 
-func (c *ctx) inclusiveOrExpression(n *cc.InclusiveOrExpression, mode mode, t cc.Type) (r any) {
+func (c *tux) inclusiveOrExpression(n *cc.InclusiveOrExpression, mode mode, t cc.Type) (r any) {
 	switch n.Case {
 	case cc.InclusiveOrExpressionXor: // ExclusiveOrExpression
 		return c.expr(n.ExclusiveOrExpression, mode, t)
@@ -2087,7 +3121,7 @@ func (c *ctx) inclusiveOrExpression(n *cc.InclusiveOrExpression, mode mode, t cc
 	}
 }
 
-func (c *ctx) exclusiveOrExpression(n *cc.ExclusiveOrExpression, mode mode, t cc.Type) (r any) {
+func (c *tux) exclusiveOrExpression(n *cc.ExclusiveOrExpression, mode mode, t cc.Type) (r any) {
 	switch n.Case {
 	case cc.ExclusiveOrExpressionAnd: // AndExpression
 		return c.expr(n.AndExpression, mode, t)
@@ -2099,7 +3133,7 @@ func (c *ctx) exclusiveOrExpression(n *cc.ExclusiveOrExpression, mode mode, t cc
 	}
 }
 
-func (c *ctx) andExpression(n *cc.AndExpression, mode mode, t cc.Type) (r any) {
+func (c *tux) andExpression(n *cc.AndExpression, mode mode, t cc.Type) (r any) {
 	switch n.Case {
 	case cc.AndExpressionEq: // EqualityExpression
 		return c.expr(n.EqualityExpression, mode, t)
@@ -2111,7 +3145,7 @@ func (c *ctx) andExpression(n *cc.AndExpression, mode mode, t cc.Type) (r any) {
 	}
 }
 
-func (c *ctx) shiftop(lhs, rhs cc.ExpressionNode, mode mode, t cc.Type, op string) (r any) {
+func (c *tux) shiftop(lhs, rhs cc.ExpressionNode, mode mode, t cc.Type, op string) (r any) {
 	lt, rt := lhs.Type(), rhs.Type()
 	plt := cc.IntegerPromotion(lt)
 	prt := cc.IntegerPromotion(rt)
@@ -2131,22 +3165,24 @@ func (c *ctx) shiftop(lhs, rhs cc.ExpressionNode, mode mode, t cc.Type, op strin
 		r = c.expr(lhs, lvalue, lhs.Type())
 		_, info := c.variable(lhs)
 		switch x := info.(type) {
-		case *escaped, nil:
+		case *escapedVar, nil:
 			rv := c.expr(rhs, rvalue, prt)
 			lv := c.load(lhs, r, lt)
 			lv = c.convert(lhs, plt, lt, lv)
 			v := c.temp("%s %s %s, %s\n", c.baseType(lhs, plt), op, lv, rv)
 			c.store(lhs, lt, v, r)
 		default:
-			panic(todo("%v: %T", lhs.Position(), x))
+			c.err(lhs, "internal error: %T", x)
+			return r
 		}
 	default:
-		panic(todo("%v: %v %s %s %s", lhs.Position(), mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs)))
+		c.err(lhs, "internal error: %v %s %s %s", mode, cc.NodeSource(lhs), op, cc.NodeSource(rhs))
+		return r
 	}
 	return r
 }
 
-func (c *ctx) shiftExpression(n *cc.ShiftExpression, mode mode, t cc.Type) (r any) {
+func (c *tux) shiftExpression(n *cc.ShiftExpression, mode mode, t cc.Type) (r any) {
 	switch n.Case {
 	case cc.ShiftExpressionAdd: // AdditiveExpression
 		return c.expr(n.AdditiveExpression, mode, t)
@@ -2161,7 +3197,14 @@ func (c *ctx) shiftExpression(n *cc.ShiftExpression, mode mode, t cc.Type) (r an
 }
 
 // '(' TypeName ')' CastExpression
-func (c *ctx) castExpressionCast(n *cc.CastExpression, mode mode, t cc.Type) (r any) {
+func (c *tux) castExpressionCast(n *cc.CastExpression, mode mode, t cc.Type) (r any) {
+	if s := strings.TrimSpace(cc.NodeSource(n.CastExpression)); strings.HasPrefix(s, "__builtin_va_arg(") {
+		if !c.isBaseType(n.CastExpression, n.TypeName.Type()) {
+			c.err(n, "unsupported type for va_arg: %s", n.TypeName.Type())
+			return nothing
+		}
+	}
+
 	switch mode {
 	case rvalue:
 		defer func() { r = c.convert(n, t, n.Type(), r) }()
@@ -2171,30 +3214,51 @@ func (c *ctx) castExpressionCast(n *cc.CastExpression, mode mode, t cc.Type) (r 
 		r = nothing
 		c.expr(n.CastExpression, mode, n.Type())
 	case lvalue:
-		return c.expr(n.CastExpression, rvalue, c.ast.PVoid)
+		switch {
+		case c.isAggType(n.TypeName.Type()) && !c.isAggType(n.CastExpression.Type()):
+			switch _, info := c.variable(n); x := info.(type) {
+			case *escapedVar:
+				c.initializerList(&cc.InitializerList{
+					Initializer: &cc.Initializer{
+						Case:                 cc.InitializerExpr,
+						AssignmentExpression: n.CastExpression,
+					},
+				}, info, n.TypeName.Type())
+				return c.temp("%s add %%.bp., %v\n", c.wordTag, x.offset)
+			default:
+				c.err(n, "internal error: %T %s", x, cc.NodeSource(n))
+				return r
+			}
+		default:
+			return c.expr(n.CastExpression, lvalue, c.ast.PVoid)
+		}
 	case constRvalue:
 		defer func() { r = c.convertConst(n, t, n.Type(), r) }()
 
 		r = c.expr(n.CastExpression, mode, n.Type())
+	case aggRvalue:
+		return c.expr(n.CastExpression, aggRvalue, c.ast.PVoid)
 	default:
-		panic(todo("%v: %s %s", n.Position(), mode, cc.NodeSource(n)))
+		c.err(n, "internal error: %s %s", mode, cc.NodeSource(n))
+		return r
 	}
 	return r
 }
 
-func (c *ctx) castExpression(n *cc.CastExpression, mode mode, t cc.Type) (r any) {
+func (c *tux) castExpression(n *cc.CastExpression, mode mode, t cc.Type) (r any) {
 	switch n.Case {
 	case cc.CastExpressionUnary: // UnaryExpression
 		return c.expr(n.UnaryExpression, mode, t)
 	case cc.CastExpressionCast: // '(' TypeName ')' CastExpression
 		return c.castExpressionCast(n, mode, t)
 	default:
-		panic(todo("%v: %v %s", n.Position(), n.Case, cc.NodeSource(n)))
+		c.err(n, "internal error: %v %s", n.Case, cc.NodeSource(n))
+		return r
 	}
 }
 
 // LogicalOrExpression '?' ExpressionList ':' ConditionalExpression
-func (c *ctx) conditionalExpressionCond(n *cc.ConditionalExpression, mode mode, t cc.Type) (r any) {
+func (c *tux) conditionalExpressionCond(n *cc.ConditionalExpression, mode mode, t cc.Type) (r any) {
 	//	jnz lorExpr, @a, @b
 	// @a
 	//	r = exprList
@@ -2207,65 +3271,171 @@ func (c *ctx) conditionalExpressionCond(n *cc.ConditionalExpression, mode mode, 
 	b := c.label()
 	x := c.label()
 	z := c.label()
+	e := c.bool(n.LogicalOrExpression)
+	rt := n.Type()
 	switch mode {
-	case rvalue:
-		defer func() { r = c.convert(n, t, n.Type(), r) }()
+	case lvalue:
+		defer func() { r = c.convert(n, t, rt, r) }()
 
-		e := c.expr(n.LogicalOrExpression, mode, n.LogicalOrExpression.Type())
-		c.w("\tjnz %s, %s, %s\n", e, a, b)
-		c.w("%s\n", a)
-		el := c.expr(n.ExpressionList, mode, n.ExpressionList.Type())
-		r = c.temp("%s copy %s\n", c.baseType(n, n.ExpressionList.Type()), el)
-		c.w("%s\n", x)
-		c.w("\tjmp %s\n", z)
-		c.w("%s\n", b)
-		ce := c.expr(n.ConditionalExpression, mode, n.ExpressionList.Type())
-		c.w("\t%s =%s copy %s\n", r, c.baseType(n, n.ExpressionList.Type()), ce)
-		c.w("%s\n", z)
+		switch {
+		case c.isZero(n.LogicalOrExpression):
+			return c.expr(n.ConditionalExpression, mode, rt)
+		case c.isNonzero(n.LogicalOrExpression):
+			switch {
+			case n.ExpressionList == nil:
+				return c.convert(n, rt, c.ast.Int, e)
+			default:
+				return c.expr(n.ExpressionList, mode, rt)
+			}
+		default:
+			c.w("\tjnz %s, %s, %s\n", e, a, b)
+			c.w("%s\n", a)
+			switch {
+			case n.ExpressionList == nil:
+				r = c.convert(n, rt, c.ast.Int, e)
+			default:
+				r = c.expr(n.ExpressionList, mode, rt)
+			}
+			c.w("%s\n", x)
+			c.w("\tjmp %s\n", z)
+			c.w("%s\n", b)
+			r = c.expr(n.ConditionalExpression, mode, rt)
+			c.w("%s\n", z)
+			return r
+		}
+	case rvalue:
+		defer func() { r = c.convert(n, t, rt, r) }()
+
+		switch {
+		case c.isZero(n.LogicalOrExpression):
+			return c.expr(n.ConditionalExpression, mode, rt)
+		case c.isNonzero(n.LogicalOrExpression):
+			switch {
+			case n.ExpressionList == nil:
+				return c.convert(n, rt, c.ast.Int, e)
+			default:
+				return c.expr(n.ExpressionList, mode, rt)
+			}
+		default:
+			c.w("\tjnz %s, %s, %s\n", e, a, b)
+			c.w("%s\n", a)
+			var el any
+			switch {
+			case n.ExpressionList == nil:
+				el = c.convert(n, rt, c.ast.Int, e)
+			default:
+				el = c.expr(n.ExpressionList, mode, rt)
+			}
+			r = c.temp("%s copy %s\n", c.baseType(n, rt), el)
+			c.w("%s\n", x)
+			c.w("\tjmp %s\n", z)
+			c.w("%s\n", b)
+			ce := c.expr(n.ConditionalExpression, mode, rt)
+			c.w("\t%s =%s copy %s\n", r, c.baseType(n, rt), ce)
+			c.w("%s\n", z)
+			return r
+		}
 	case void:
-		e := c.expr(n.LogicalOrExpression, rvalue, n.LogicalOrExpression.Type())
-		c.w("\tjnz %s, %s, %s\n", e, a, b)
-		c.w("%s\n", a)
-		c.expr(n.ExpressionList, mode, n.ExpressionList.Type())
-		c.w("%s\n", x)
-		c.w("\tjmp %s\n", z)
-		c.w("%s\n", b)
-		c.expr(n.ConditionalExpression, mode, n.ExpressionList.Type())
-		c.w("%s\n", z)
+		switch {
+		case c.isZero(n.LogicalOrExpression):
+			return c.expr(n.ConditionalExpression, mode, rt)
+		case c.isNonzero(n.LogicalOrExpression):
+			switch {
+			case n.ExpressionList == nil:
+				return c.convert(n, t, c.ast.Int, e)
+			default:
+				return c.expr(n.ExpressionList, mode, rt)
+			}
+		default:
+			c.w("\tjnz %s, %s, %s\n", e, a, b)
+			c.w("%s\n", a)
+			if n.ExpressionList != nil {
+				c.expr(n.ExpressionList, mode, rt)
+			}
+			c.w("%s\n", x)
+			c.w("\tjmp %s\n", z)
+			c.w("%s\n", b)
+			c.expr(n.ConditionalExpression, mode, rt)
+			c.w("%s\n", z)
+			return r
+		}
+	case aggRvalue:
+		switch {
+		case c.isZero(n.LogicalOrExpression):
+			return c.expr(n.ConditionalExpression, mode, rt)
+		case c.isNonzero(n.LogicalOrExpression):
+			switch {
+			case n.ExpressionList == nil:
+				return c.convert(n, t, c.ast.Int, e)
+			default:
+				return c.expr(n.ExpressionList, mode, rt)
+			}
+		default:
+			c.w("\tjnz %s, %s, %s\n", e, a, b)
+			c.w("%s\n", a)
+			switch {
+			case n.ExpressionList == nil:
+				r = c.convert(n, t, c.ast.Int, e)
+			default:
+				r = c.expr(n.ExpressionList, mode, rt)
+			}
+			c.w("%s\n", x)
+			c.w("\tjmp %s\n", z)
+			c.w("%s\n", b)
+			r = c.expr(n.ConditionalExpression, mode, rt)
+			c.w("%s\n", z)
+			return r
+		}
 	default:
-		// COMPILE FAIL: ~/src/modernc.org/ccorpus2/assets/gcc-9.1.0/gcc/testsuite/gcc.c-torture/execute/20071120-1.c
-		panic(todo("%v: %s %s", n.Position(), mode, cc.NodeSource(n)))
+		c.err(n, "internal error: %s %s", mode, cc.NodeSource(n))
+		return r
 	}
-	return r
 }
 
-func (c *ctx) conditionalExpression(n *cc.ConditionalExpression, mode mode, t cc.Type) (r any) {
+func (c *tux) conditionalExpression(n *cc.ConditionalExpression, mode mode, t cc.Type) (r any) {
 	switch n.Case {
 	case cc.ConditionalExpressionLOr: // LogicalOrExpression
 		return c.expr(n.LogicalOrExpression, mode, t)
 	case cc.ConditionalExpressionCond: // LogicalOrExpression '?' ExpressionList ':' ConditionalExpression
 		return c.conditionalExpressionCond(n, mode, t)
 	default:
-		panic(todo("%v: %v %s", n.Position(), n.Case, cc.NodeSource(n)))
+		c.err(n, "internal error: %v %s", n.Case, cc.NodeSource(n))
+		return r
 	}
 }
 
 // ExpressionList ',' AssignmentExpression
-func (c *ctx) expressionList(n *cc.ExpressionList, mode mode, t cc.Type) (r any) {
+func (c *tux) expressionList(n *cc.ExpressionList, mode mode, t cc.Type) (r any) {
 	for ; n != nil; n = n.ExpressionList {
-		m := mode
+		mode2 := mode
+		t2 := t
 		if n.ExpressionList != nil {
-			m = void
+			mode2 = void
+			t2 = n.AssignmentExpression.Type()
 		}
-		r = c.expr(n.AssignmentExpression, m, t)
+		r = c.expr(n.AssignmentExpression, mode2, t2)
 	}
 	return r
 }
 
-func (c *ctx) expr(n cc.ExpressionNode, mode mode, t cc.Type) (r any) {
+// ConditionalExpression
+func (c *tux) ConstantExpression(n *cc.ConstantExpression, mode mode, t cc.Type) (r any) {
+	if v := n.ConditionalExpression.Value(); v != nil {
+		return c.value(n, mode, t, v, false)
+	}
+
+	c.err(n, "internal error: %s", cc.NodeSource(n))
+	return r
+}
+
+func (c *tux) expr(n cc.ExpressionNode, mode mode, t cc.Type) (r any) {
 	if n == nil && mode == void {
 		return nothing
 	}
+
+	// defer func() {
+	// 	trc("%v: %T %s mode=%v t=%v->%T(%v)", n.Position(), n, cc.NodeSource(n), mode, t, r, r)
+	// }()
 
 	switch x := n.(type) {
 	case *cc.AssignmentExpression:
@@ -2305,6 +3475,7 @@ func (c *ctx) expr(n cc.ExpressionNode, mode mode, t cc.Type) (r any) {
 	case *cc.ExpressionList:
 		return c.expressionList(x, mode, t)
 	default:
-		panic(todo("%v: %T %s", n.Position(), x, cc.NodeSource(n)))
+		c.err(n, "internal error: %T %s", x, cc.NodeSource(n))
+		return r
 	}
 }

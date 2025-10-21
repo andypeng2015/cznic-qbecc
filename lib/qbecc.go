@@ -7,11 +7,10 @@
 // [QBE]: https://c9x.me/compile/
 package qbecc // import "modernc.org/qbecc/lib"
 
-//TODO use blit for small copies
-
 import (
 	_ "embed"
 	"fmt"
+	"hash/crc32"
 	"io"
 	"os"
 	"os/exec"
@@ -19,6 +18,7 @@ import (
 	"runtime"
 	"strings"
 
+	"github.com/google/uuid"
 	"modernc.org/cc/v4"
 	"modernc.org/opt"
 )
@@ -32,6 +32,8 @@ const (
 
 	fileC       // .c
 	fileELF     // a.out, ...
+	fileGo      // .go
+	fileGoAsm   // .s for go(1)
 	fileH       // .h
 	fileHostAsm // .s for as(1)
 	fileLib     // .o, .so
@@ -39,7 +41,11 @@ const (
 )
 
 const (
-	ssaSection = ".qbecc_ssa"
+	maxInlineDepth = 10
+	maxQBEName     = nString - 1
+	nString        = 80 // qbe/all.h:43
+	maxBlit        = 32
+	ssaSection     = ".qbecc_ssa"
 )
 
 var (
@@ -54,7 +60,7 @@ var (
 		"freebsd/amd64": "amd64_sysv",
 		"freebsd/arm64": "arm64",
 		"linux/amd64":   "amd64_sysv",
-		"linux/arm64":   "arm64",
+		"linux/arm64":   "arm64", // Support dropped, see issue #5
 		"linux/riscv64": "rv64",
 	}
 
@@ -62,6 +68,8 @@ var (
 	predefined string
 	//go:embed builtin.h
 	builtin string
+	//go:embed atomic_linux_amd64.s
+	atomicLinuxAmd64 string
 )
 
 func init() {
@@ -73,11 +81,11 @@ func init() {
 	}
 }
 
-const (
-	_ = iota
-	posBase
-	posFull
-)
+// const (
+// 	_ = iota
+// 	posBase
+// 	posFull
+// )
 
 // Options amend NewTask.
 type Options struct {
@@ -106,36 +114,46 @@ func (o *Options) setDefaults() (r *Options, err error) {
 type Task struct {
 	args          []string // from NewTask
 	cfg           *cc.Config
+	cfgArgs       []string
 	compilerFiles []*compilerFile
 	errs          errList
 	linkerObjects []*linkerObject
 	options       *Options // from NewTask
 	parallel      *parallel
+	wordSize      int64  // 32b: 4, 64b: 8
 	wordTag       string // 32b: "w", 64b: "l"
 
-	ansi      bool   // -ansi
-	c         bool   // -c, compile or assemble the source files, but do not link.
-	cc        string // --cc=<string>, C compiler to use for linking.
-	cfgArgs   []string
-	dumpSSA   bool     // --dump-ssa
-	fnoAsm    bool     // -fno-asm
-	goabi0    bool     // --goabi0, produce Go asm file.
-	goarch    string   // --goarch=<string>, target GOARCH
-	goos      string   // --goos=<string>, target GOOS
-	idirafter []string // -idirafter
-	iquote    []string // -iquote, #include "foo.h" search path
-	isystem   []string // -isystem, #include <foo.h> search path
-	o         string   // -o=<file>, Place the primary output in file <file>.
-	optD      []string // -D
-	optE      bool     // -E, stop after the preprocessing stage; do not run the compiler proper.
-	optI      []string // -I, include files search path
-	optO      string   // -O
-	optS      bool     // -S, stop after the stage of compilation proper; do not assemble.
-	optU      []string // -U
-	positions int      // --positions={base,full}, annotate SSA with source position info
-	ssaHeader string   // --ssa-header=<string>, injected into SSA
-	std       string   // -std
-	target    string   // --target=<string>, QBE target string, like amd64_sysv.
+	ansi           bool     // -ansi
+	abi0Wrap       string   // --asmwrap
+	c              bool     // -c, compile or assemble the source files, but do not link.
+	cc             string   // --cc=<string>, C compiler to use for linking.
+	dbgKeepHostAsm bool     // --dbg-keep-host-asm
+	dumpSSA        bool     // --dump-ssa
+	fnoAsm         bool     // -fno-asm
+	g              bool     // -g
+	goabi0         bool     // --goabi0, produce Go asm file.
+	goarch         string   // --goarch=<string>, target GOARCH
+	goos           string   // --goos=<string>, target GOOS
+	idirafter      []string // -idirafter
+	iquote         []string // -iquote, #include "foo.h" search path
+	isystem        []string // -isystem, #include <foo.h> search path
+	keepSSA        bool     // --keep-ssa
+	o              string   // -o=<file>, Place the primary output in file <file>.
+	optD           []string // -D
+	optE           bool     // -E, stop after the preprocessing stage; do not run the compiler proper.
+	optI           []string // -I, include files search path
+	optL           []string // -L, library files search path
+	optO           string   // -O
+	optS           bool     // -S, stop after the stage of compilation proper; do not assemble.
+	optU           []string // -U
+	packageName    string   // --package-name
+	pedantic       bool     // -pedantic
+	shared         bool     // -shared
+	ssaHeader      string   // --ssa-header=<string>, injected into SSA
+	std            string   // -std
+	target         string   // --target=<string>, QBE target string, like amd64_sysv.
+	unsignedEnums  bool     // --unsigned-enums
+	w              bool     // --w
 }
 
 // NewTask returns a newly created Task. args[0] is the command name. For example
@@ -154,12 +172,18 @@ func NewTask(options *Options, args ...string) (r *Task, err error) {
 	}
 
 	return &Task{
-		args:    args,
-		cc:      gcc,
-		goarch:  goarch,
-		goos:    goos,
-		options: options,
+		args:        args,
+		cc:          gcc,
+		goarch:      goarch,
+		goos:        goos,
+		options:     options,
+		packageName: "main",
 	}, nil
+}
+
+func (t *Task) uuidNew() uint32 {
+	uid := uuid.New()
+	return crc32.ChecksumIEEE(uid[:])
 }
 
 func (t *Task) err(n cc.Node, s string, args ...any) {
@@ -171,7 +195,7 @@ func (t *Task) Main() (err error) {
 	set := opt.NewSet()
 	set.Arg("D", true, func(arg, val string) error { t.optD = append(t.optD, fmt.Sprintf("%s%s", arg, val)); return nil })
 	set.Arg("I", true, func(arg, val string) error { t.optI = append(t.optI, val); return nil })
-	set.Arg("O", true, func(arg, val string) error { t.optO = fmt.Sprintf("%s%s", arg, val); return nil })
+	set.Arg("L", true, func(arg, val string) error { t.optI = append(t.optL, val); return nil })
 	set.Arg("U", true, func(arg, val string) error { t.optU = append(t.optU, fmt.Sprintf("%s%s", arg, val)); return nil })
 	set.Arg("idirafter", true, func(arg, val string) error { t.idirafter = append(t.idirafter, val); return nil })
 	set.Arg("iquote", true, func(arg, val string) error { t.iquote = append(t.iquote, val); return nil })
@@ -183,39 +207,61 @@ func (t *Task) Main() (err error) {
 		t.compilerFiles = append(t.compilerFiles, &compilerFile{name: arg, inType: fileLib, outType: fileLib})
 		return nil
 	})
-	set.Arg("o", false, func(opt, arg string) error { t.o = arg; return nil })
-	set.Arg("std", true, func(arg, val string) error { t.std = fmt.Sprintf("%s=%s", arg, val); return nil })
-	set.Arg("-goarch", false, func(opt, arg string) error { t.goarch = arg; return nil })
-	set.Arg("-goos", false, func(opt, arg string) error { t.goos = arg; return nil })
-	set.Arg("-positions", false, func(opt, arg string) error {
-		switch arg {
-		case "base":
-			t.positions = posBase
-		case "full":
-			t.positions = posFull
+	set.Arg("o", false, func(opt, arg string) error {
+		t.o = arg
+		switch filepath.Ext(arg) {
+		case ".go", ".s":
+			t.goabi0 = true
 		}
 		return nil
 	})
+	set.Arg("std", true, func(arg, val string) error { t.std = fmt.Sprintf("%s=%s", arg, val); return nil })
+
+	set.Arg("-abi0wrap", false, func(opt, arg string) error { t.abi0Wrap = arg; return nil })
+	set.Arg("-cc", false, func(opt, arg string) error { t.cc = arg; return nil })
+	set.Arg("-goarch", false, func(opt, arg string) error { t.goarch = arg; return nil })
+	set.Arg("-goos", false, func(opt, arg string) error { t.goos = arg; return nil })
+	set.Arg("-package-name", false, func(opt, arg string) error { t.packageName = arg; return nil })
+	// set.Arg("-positions", false, func(opt, arg string) error {
+	// 	switch arg {
+	// 	case "base":
+	// 		t.positions = posBase
+	// 	case "full":
+	// 		t.positions = posFull
+	// 	}
+	// 	return nil
+	// })
 	set.Arg("-ssa-header", false, func(opt, arg string) error { t.ssaHeader = arg; return nil })
 	set.Arg("-target", false, func(opt, arg string) error { t.target = arg; return nil })
 
-	set.Opt("-dump-ssa", func(string) error { t.dumpSSA = true; return nil })
-	set.Opt("-extended-errors", func(string) error { t.errs.extendedErrors = true; return nil })
-	set.Opt("-goabi0", func(string) error { t.goabi0 = true; return nil })
 	set.Opt("E", func(string) error { t.optE = true; return nil })
 	set.Opt("S", func(string) error { t.optS = true; return nil })
 	set.Opt("ansi", func(arg string) error { t.ansi = true; return nil })
-	set.Opt("c", func(string) error { t.c = true; return nil })
 	set.Opt("fno-asm", func(arg string) error { t.fnoAsm = true; return nil })
+	set.Opt("pedantic", func(arg string) error { t.pedantic = true; return nil })
+	set.Opt("shared", func(arg string) error { t.shared = true; return nil })
+	set.Opt("w", func(arg string) error { t.w = true; return nil })
+
+	set.Opt("-dbg-keep-host-asm", func(string) error { t.dbgKeepHostAsm = true; return nil })
+	set.Opt("-dump-ssa", func(string) error { t.dumpSSA = true; return nil })
+	set.Opt("-extended-errors", func(string) error { t.errs.extendedErrors = true; return nil })
+	set.Opt("-goabi0", func(string) error { t.goabi0 = true; return nil })
+	set.Opt("-keep-ssa", func(string) error { t.keepSSA = true; return nil })
+	set.Opt("-unsigned-enums", func(string) error { t.unsignedEnums = true; return nil })
+	set.Opt("c", func(string) error { t.c = true; return nil })
 
 	// Ignored
 	set.Arg("MF", false, func(arg, val string) error { return nil })
 	set.Arg("W", true, func(arg, val string) error { return nil }) // all '-W' prefixed flags are ignored
 	set.Opt("MMD", func(arg string) error { return nil })
-	set.Opt("g", func(arg string) error { return nil })
+	set.Opt("g", func(arg string) error { t.g = true; return nil })
+	set.Opt("rdynamic", func(arg string) error { return nil })
 
 	if err := set.Parse(t.args[1:], func(arg string) error {
 		switch {
+		case strings.HasPrefix(arg, "-O"):
+			t.optO = arg
+			return nil
 		case strings.HasPrefix(arg, "-f"):
 			// all '-f' prefixed flags are ignored
 			return nil
@@ -226,6 +272,9 @@ func (t *Task) Main() (err error) {
 		switch filepath.Ext(arg) {
 		case ".c":
 			t.compilerFiles = append(t.compilerFiles, &compilerFile{name: arg, inType: fileC})
+			return nil
+		case ".ssa":
+			t.compilerFiles = append(t.compilerFiles, &compilerFile{name: arg, inType: fileQbeSSA})
 			return nil
 		case "":
 			fallthrough
@@ -242,10 +291,16 @@ func (t *Task) Main() (err error) {
 		}
 	}
 
+	if t.abi0Wrap != "" {
+		return (&abi0wrap{}).run(t.abi0Wrap)
+	}
+
 	switch t.goarch {
 	case "386", "arm":
+		t.wordSize = 4
 		t.wordTag = "w"
 	default:
+		t.wordSize = 8
 		t.wordTag = "l"
 	}
 
@@ -255,7 +310,17 @@ func (t *Task) Main() (err error) {
 		}
 	}
 
-	if t.o != "" && len(t.compilerFiles) > 1 && (t.c || t.optS || t.optE) {
+	nfiles := 0
+	for _, v := range t.compilerFiles {
+		switch v.inType {
+		case
+			fileC,
+			fileH:
+
+			nfiles++
+		}
+	}
+	if t.o != "" && nfiles > 1 && (t.c || t.optS || t.optE) {
 		return fmt.Errorf("cannot specify -o with -c, -S or -E and multiple input files")
 	}
 
@@ -280,14 +345,13 @@ func (t *Task) Main() (err error) {
 		t.cfgArgs = append(t.cfgArgs, "-fno-asm")
 	}
 
+	os.Setenv("CC", t.cc)
 	cfg, err := cc.NewConfig(t.goos, t.goarch, t.cfgArgs...)
 	if err != nil {
 		return err
 	}
 
-	// Do not do this
-	// cfg.UnsignedEnums = true
-
+	cfg.UnsignedEnums = t.unsignedEnums
 	t.cfg = cfg
 	if ldflag == "" {
 		if err = cfg.AdjustLongDouble(); err != nil {

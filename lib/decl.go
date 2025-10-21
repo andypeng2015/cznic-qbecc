@@ -6,11 +6,49 @@ package qbecc // import "modernc.org/qbecc/lib"
 
 import (
 	"fmt"
+	"math"
+	"path/filepath"
 	"sort"
 	"strings"
 
 	"modernc.org/cc/v4"
+	"modernc.org/libqbe"
 )
+
+var renamed = map[string]struct{}{
+	// Go keywords not reserved by C and Go assembler reserved names
+	"chan":      {},
+	"defer":     {},
+	"func":      {},
+	"g":         {},
+	"go":        {},
+	"import":    {},
+	"init":      {},
+	"interface": {},
+	"map":       {},
+	"package":   {},
+	"range":     {},
+	"ret":       {},
+	"select":    {},
+	"type":      {},
+	"var":       {},
+
+	// Go keywords reserved by C
+
+	// "break":       {},
+	// "case":        {},
+	// "const":       {},
+	// "continue":    {},
+	// "default":     {},
+	// "else":        {},
+	// "fallthrough": {},
+	// "for":         {},
+	// "goto":        {},
+	// "if":          {},
+	// "return":      {},
+	// "struct":      {},
+	// "switch":      {},
+}
 
 type variable interface {
 	isVarinfo()
@@ -21,136 +59,212 @@ type varinfo struct{}
 
 func (varinfo) isVarinfo() {}
 
-// declared in function scope, storage automatic
-type local struct {
+// declared in function scope, storage duration automatic
+type localVar struct {
 	varinfo
 	d    *cc.Declarator
 	name string
 }
 
-func (n *local) String() string {
+func (n *localVar) String() string {
 	return fmt.Sprintf("%v: %T %s %s", n.d.Position(), n, n.d.Name(), n.name)
 }
 
-// declared in function scope, storage automatic, escaped to TLSAlloc.
-type escaped struct {
+// Declared in function scope, storage duration automatic, escaped to TLSAlloc.
+// Also used for the non-declared storage required for "return structFunc();"
+// or "func(structFunc());" or "(struct s)42;" etc. (d == nil)
+type escapedVar struct {
 	varinfo
 	d      *cc.Declarator
 	offset int64 // into %.bp.
 }
 
-func (n *escaped) String() string {
-	return fmt.Sprintf("%v: %T %s", n.d.Position(), n, n.d.Name())
+func (n *escapedVar) String() string {
+	return fmt.Sprintf("%v: %T %s off=%v", n.d.Position(), n, n.d.Name(), n.offset)
 }
 
-type complit struct {
+type complitVar struct {
 	varinfo
 	n      *cc.PostfixExpression
 	offset int64 // into %.bp.
 }
 
-func (n *complit) String() string {
+func (n *complitVar) String() string {
 	return fmt.Sprintf("%v: %T", n.n.Position(), n)
 }
 
-// storage static
-type static struct {
+// storage duration static
+type staticVar struct {
 	varinfo
 	d    *cc.Declarator
 	name string
 }
 
+func (n *staticVar) String() string {
+	return fmt.Sprintf("%v: %T@%p %s %s", n.d.Position(), n, n, n.d.Name(), n.name)
+}
+
+func shortName(prefix, nm string, id int) (r string) {
+	var suffix string
+	if id >= 0 {
+		suffix = fmt.Sprintf(".%v", id)
+	}
+	switch lp, ln, ls := len(prefix), len(nm), len(suffix); {
+	case lp+ln+ls <= maxQBEName:
+		return prefix + nm + suffix
+	default:
+		r = prefix + nm
+		return r[:len(r)-len(suffix)] + suffix
+	}
+}
+
 type variables map[cc.Node]variable
 
-func (v *variables) register(n cc.Node, f *fnCtx, c *ctx) {
+func (v *variables) register(n cc.Node, f *fnx, c *tux, inlineLevel int) {
 	m := *v
 	if m == nil {
 		m = variables{}
 		*v = m
 	}
+	if n == nil || m[n] != nil {
+		return
+	}
+
+	// if !strings.Contains(n.Position().String(), "<") {
+	// 	defer func() { trc("%v: %s n=%T@%p m=%v", n.Position(), cc.NodeSource(n), n, n, m[n]) }()
+	// }
 	switch x := n.(type) {
 	case nil:
 		return
 	case *cc.Declarator:
+		// trc("%v: %s (REG renameStatic[%s]=%s k=%v link=%v base=%s)", x.Position(), x.Name(), x.Name(), c.renameStatic[x.Name()], x.Type().Kind(), x.Linkage(), c.file.base)
+		defer func() {
+			if sv, ok := m[x].(*staticVar); ok {
+				if s := c.renameStatic[x.Name()]; s != "" {
+					sv.name = s
+				}
+			}
+			// if x != nil {
+			// 	trc("%v: %s->%v (REG defer ctx=%p)", x.Position(), x.Name(), m[x], c)
+			// }
+		}()
+
 		if x == nil || m[x] != nil {
 			return
 		}
 
-		// if !strings.Contains(n.Position().String(), "<") {
-		// 	defer func() { trc("%v: %s %v %v", n.Position(), x.Type(), cc.NodeSource(n), m[x]) }()
-		// }
 		dt := x.Type()
+		if c.isUnsupportedType(dt) && !x.IsExtern() {
+			c.err(x, "unsupported type: %s", dt)
+			return
+		}
+
 		k := dt.Kind()
 		switch x.StorageDuration() {
 		case cc.Static:
+			if k == cc.Function && x.Linkage() == cc.Internal && filepath.Base(x.Position().Filename) == c.file.base {
+				c.renameStatic[x.Name()] = fmt.Sprintf("$%q", c.rename(x.Name())+fmt.Sprintf("_%x", c.uid))
+				// trc("renameStatic[%s]=%s (REG)", x.Name(), fmt.Sprintf("$%q", c.renameStatic[x.Name()]))
+			}
+
 			switch sc := x.ResolvedIn(); sc {
 			case nil:
 				if strings.HasPrefix(x.Name(), "__builtin_") {
-					m[x] = &static{
+					m[x] = &staticVar{
 						d:    x,
-						name: fmt.Sprintf("$%s", x.Name()[len("__builtin_"):]),
+						name: fmt.Sprintf("$%q", x.Name()[len("__builtin_"):]),
+					}
+					break
+				}
+
+				if k == cc.Function || x.IsExtern() {
+					m[x] = &staticVar{
+						d:    x,
+						name: fmt.Sprintf("$%q", c.rename(x.Name())),
 					}
 				}
 			default:
+				suffix := ""
+				if x.Type().Kind() != cc.Function && (x.Linkage() == cc.Internal || x.Linkage() == cc.None) {
+					suffix = fmt.Sprintf("_%x", c.uid)
+				}
 				switch {
 				case sc.Parent == nil || x.Type().Kind() == cc.Function || x.IsExtern():
-					m[x] = &static{
+					m[x] = &staticVar{
 						d:    x,
-						name: fmt.Sprintf("$%s", x.Name()),
+						name: fmt.Sprintf("$%q", c.rename(x.Name())+suffix),
 					}
 				default:
-					m[x] = &static{
+					m[x] = &staticVar{
 						d:    x,
-						name: fmt.Sprintf("$.%s.%v.", x.Name(), f.ctx.id()),
+						name: shortName("$\".", c.rename(x.Name()), f.ctx.id()) + suffix + `"`,
 					}
 				}
 			}
 		case cc.Automatic:
 			switch {
-			case x.AddressTaken() || k == cc.Array || k == cc.Struct || k == cc.Union:
+			case x.AddressTaken() || k == cc.Array || k == cc.Struct || k == cc.Union || c.isComplexType(dt):
 				if x.IsParam() && c.isVaList(x) {
-					panic(todo("", x.Position(), x.Type()))
+					c.err(n, "internal error: %v", x.Type())
 				}
-				m[x] = &escaped{
+				m[x] = &escapedVar{
 					d:      x,
 					offset: f.alloc(x, int64(dt.Align()), c.sizeof(x, dt)),
 				}
 			default:
-				var prefix, suffix string
-				if !x.IsParam() {
-					suffix = fmt.Sprintf(".%d", f.id())
+				var prefix string
+				suffix := -1
+				if !x.IsParam() || inlineLevel != 0 {
+					suffix = f.id()
 				}
 				if x.IsParam() && c.isVaList(x) {
 					prefix = "__qbe_va_list_"
 				}
-				m[x] = &local{
+				m[x] = &localVar{
 					d:    x,
-					name: fmt.Sprintf("%%%s%s%s", prefix, x.Name(), suffix),
+					name: shortName("%"+prefix, c.rename(x.Name()), suffix),
 				}
 			}
 		default:
-			panic(todo("", x.StorageDuration()))
+			c.err(n, "internal error: %v", x.StorageDuration())
 		}
 	case *cc.PostfixExpression:
 		switch x.Case {
 		case cc.PostfixExpressionComplit: // '(' TypeName ')' '{' InitializerList ',' '}'
 			t := x.TypeName.Type()
-			m[x] = &complit{
+			m[x] = &complitVar{
 				n:      x,
 				offset: f.alloc(x, int64(t.Align()), c.sizeof(x, t)),
 			}
+		case cc.PostfixExpressionCall: // PostfixExpression '(' ArgumentExpressionList ')'
+			m[x] = &escapedVar{
+				offset: f.alloc(x, c.wordSize, c.sizeof(x, x.Type())),
+			}
+		}
+	case cc.ExpressionNode:
+		m[x] = &escapedVar{
+			offset: f.alloc(x, c.wordSize, c.sizeof(x, x.Type())),
+		}
+	case *cc.JumpStatement: // return agg type
+		m[x] = &escapedVar{
+			offset: f.alloc(x, c.wordSize, c.sizeof(x, x.ExpressionList.Type())),
 		}
 	default:
 		c.err(n, "internal error %T", x)
 	}
 }
 
-func (n *static) String() string {
-	return fmt.Sprintf("%v: %T %s %s", n.d.Position(), n, n.d.Name(), n.name)
+func (c *tux) rename(s string) (r string) {
+	if _, ok := renamed[s]; !ok {
+		return s
+	}
+
+	return "__qbe__" + s
 }
 
 type breakContinueCtx struct {
 	label string
+	prev  *breakContinueCtx
 }
 
 type switchCase struct {
@@ -163,15 +277,22 @@ type switchCase struct {
 }
 
 type switchCtx struct {
-	defaultCase *switchCase
-	case2index  map[*cc.LabeledStatement]int // index into the sorted cases slice
-	cases       []*switchCase
-	expr        any
-	sign        string // "s" or "u"
-	suff        string // "w" or "l"
-	typ         cc.Type
+	case2index   map[*cc.LabeledStatement]int // index into the sorted cases slice
+	cases        []*switchCase
+	defaultCase  *switchCase
+	density      float64
+	expr         any
+	first        int64
+	jumpTableOff int64
+	last         int64
+	nCases       int
+	prev         *switchCtx
+	sign         string // "s" or "u"
+	suff         string // "w" or "l"
+	typ          cc.Type
 
-	isSigned bool
+	isJumpTable bool
+	isSigned    bool
 }
 
 // ({ stmt; ... expr; })
@@ -181,26 +302,79 @@ type exprStatementCtx struct {
 	typ  cc.Type
 }
 
-// Function compile context
-type fnCtx struct {
+type inlineStackItem struct {
+	next        *inlineStackItem
+	outerResult cc.Type
+	returnLabel string
+	returnVar   any
+}
+
+type intPool struct {
+	pool []int
+	x    int
+}
+
+func (p *intPool) get(c *fnx) (r int) {
+	if p.x == len(p.pool) {
+		p.pool = append(p.pool, c.id())
+	}
+	r = p.pool[p.x]
+	p.x++
+	return r
+}
+
+func (p *intPool) rewind() {
+	p.x = 0
+}
+
+// Function context
+type fnx struct {
 	allocs           int64
 	breakCtx         *breakContinueCtx
 	continueCtx      *breakContinueCtx
-	ctx              *ctx
-	dest             []string
+	ctx              *tux
 	exprStatementCtx *exprStatementCtx
+	inlineStack      *inlineStackItem
+	inlinedCallSites map[*cc.PostfixExpression]*escapedVar // For aggregate return result types
+	jumpTables       map[*cc.SelectionStatement]*switchCtx
 	nextID           int
+	post             []func()
 	returns          cc.Type
 	static           []*cc.InitDeclarator
 	switchCtx        *switchCtx
+	tempsD           intPool
+	tempsL           intPool
+	tempsNesting     int
+	tempsS           intPool
+	tempsW           intPool
 	variables        variables
 }
 
-func (c *ctx) newFnCtx(n *cc.FunctionDefinition) (r *fnCtx) {
-	r = &fnCtx{
-		ctx: c,
+func (c *tux) newFnx(n *cc.FunctionDefinition) (r *fnx) {
+	r = &fnx{
+		ctx:              c,
+		inlinedCallSites: map[*cc.PostfixExpression]*escapedVar{},
+		jumpTables:       map[*cc.SelectionStatement]*switchCtx{},
 	}
+	r.fill(c, n, 0)
+	return r
+}
+
+func (fn *fnx) rewindTemps() {
+	fn.tempsW.rewind()
+	fn.tempsL.rewind()
+	fn.tempsS.rewind()
+	fn.tempsD.rewind()
+}
+
+func (fn *fnx) fill(c *tux, n *cc.FunctionDefinition, inlineLevel int) {
+	if inlineLevel == maxInlineDepth {
+		c.err(n, "max inline depth reached")
+		return
+	}
+
 	ignore := 0
+	var jumpTableOff int64
 	walk(n, func(n cc.Node, mode int) {
 		switch mode {
 		case walkPre:
@@ -209,21 +383,69 @@ func (c *ctx) newFnCtx(n *cc.FunctionDefinition) (r *fnCtx) {
 				ignore++
 			case *cc.Declarator:
 				if ignore == 0 {
-					r.variables.register(x, r, c)
+					fn.variables.register(x, fn, c, inlineLevel)
 					if x.IsParam() {
 						ignore++
 					}
 				}
 			case *cc.PostfixExpression:
 				switch x.Case {
-				case cc.PostfixExpressionComplit:
-					r.variables.register(x, r, c)
+				case cc.PostfixExpressionComplit: // '(' TypeName ')' '{' InitializerList ',' '}'
+					fn.variables.register(x, fn, c, inlineLevel)
+				case cc.PostfixExpressionCall: // PostfixExpression '(' ArgumentExpressionList ')'
+					if c.isAggType(x.Type()) {
+						fn.variables.register(x, fn, c, inlineLevel)
+					}
+					if d := c.funcDeclarator(x.PostfixExpression); d != nil && d.IsInline() && c.isHeader(d) {
+						if rt := d.Type().(*cc.FunctionType).Result(); c.isAggType(rt) {
+							offset := fn.alloc(x, int64(rt.Align()), c.sizeof(x, rt))
+							esc := &escapedVar{offset: offset}
+							fn.inlinedCallSites[x] = esc
+						}
+						fn.fill(c, c.inlineFns[d], inlineLevel+1)
+					}
 				}
 			case *cc.PrimaryExpression:
 				switch x.Case {
-				case cc.PrimaryExpressionIdent:
+				case cc.PrimaryExpressionIdent: // IDENTIFIER
 					if d, ok := x.ResolvedTo().(*cc.Declarator); ok {
-						r.variables.register(d, r, c)
+						fn.variables.register(d, fn, c, inlineLevel)
+					}
+				case cc.PrimaryExpressionFloat: // FLOATCONST
+					switch x.Value().(type) {
+					case cc.Complex64Value, cc.Complex128Value:
+						fn.variables.register(x, fn, c, inlineLevel)
+					}
+				}
+			case *cc.JumpStatement:
+				switch x.Case {
+				case cc.JumpStatementReturn: // "return" ExpressionList ';'
+					if x.ExpressionList != nil && c.isAggType(x.ExpressionList.Type()) {
+						fn.variables.register(x, fn, c, inlineLevel)
+					}
+				}
+
+			case
+				*cc.MultiplicativeExpression,
+				*cc.AdditiveExpression,
+				*cc.UnaryExpression:
+
+				if c.isComplexType(x.(cc.ExpressionNode).Type()) {
+					fn.variables.register(x, fn, c, inlineLevel)
+				}
+			case *cc.CastExpression: // '(' TypeName ')' CastExpression
+				if c.isAggType(x.TypeName.Type()) && !c.isAggType(x.CastExpression.Type()) {
+					fn.variables.register(x, fn, c, inlineLevel)
+				}
+			case *cc.SelectionStatement:
+				switch x.Case {
+				case cc.SelectionStatementSwitch: // "switch" '(' ExpressionList ')' Statement
+					el := x.ExpressionList
+					et := el.Type()
+					if ctx := fn.newSwitchCtx(el, et, x.LabeledStatements(), x); ctx.isJumpTable {
+						ctx.jumpTableOff = jumpTableOff
+						fn.jumpTables[x] = ctx
+						jumpTableOff += ctx.last - ctx.first + 1
 					}
 				}
 			}
@@ -238,48 +460,33 @@ func (c *ctx) newFnCtx(n *cc.FunctionDefinition) (r *fnCtx) {
 			}
 		}
 	})
-	return r
 }
 
-func (f *fnCtx) newDest(s string) {
-	f.dest = append(f.dest, s)
-}
-
-func (f *fnCtx) topDest() (r string) {
-	if n := len(f.dest); n != 0 {
-		return f.dest[n-1]
-	}
-
-	return ""
-}
-
-func (f *fnCtx) popDest() {
-	f.dest = f.dest[:len(f.dest)-1]
-}
-
-func (f *fnCtx) id() (r int) {
+func (f *fnx) id() (r int) {
 	r = f.nextID
 	f.nextID++
 	return r
 }
 
-func (f *fnCtx) newBreakCtx(label string) func() {
-	old := f.breakCtx
-	f.breakCtx = &breakContinueCtx{label: label}
-	return func() {
-		f.breakCtx = old
-	}
+func (f *fnx) newBreakCtx(label string) string {
+	f.breakCtx = &breakContinueCtx{label: label, prev: f.breakCtx}
+	return label
 }
 
-func (f *fnCtx) newContinueCtx(label string) func() {
-	old := f.breakCtx
-	f.continueCtx = &breakContinueCtx{label: label}
-	return func() {
-		f.continueCtx = old
-	}
+func (f *fnx) restoreBreakCtx() {
+	f.breakCtx = f.breakCtx.prev
 }
 
-func (f *fnCtx) newSwitchCtx(expr any, typ cc.Type, cases0 []*cc.LabeledStatement) func() {
+func (f *fnx) newContinueCtx(label string) string {
+	f.continueCtx = &breakContinueCtx{label: label, prev: f.continueCtx}
+	return label
+}
+
+func (f *fnx) restoreContinueCtx() {
+	f.continueCtx = f.continueCtx.prev
+}
+
+func (f *fnx) newSwitchCtx(expr any, typ cc.Type, cases0 []*cc.LabeledStatement, n cc.Node) (r *switchCtx) {
 	isSigned := cc.IsSignedInteger(typ)
 	defaultCase := &switchCase{
 		isDefault: true,
@@ -290,7 +497,7 @@ func (f *fnCtx) newSwitchCtx(expr any, typ cc.Type, cases0 []*cc.LabeledStatemen
 		switch v.Case {
 		case cc.LabeledStatementDefault:
 			defaultCase.LabeledStatement = v
-		default:
+		case cc.LabeledStatementCaseLabel:
 			var val0 any
 			var val int64
 			switch x := v.ConstantExpression.Value().(type) {
@@ -301,7 +508,8 @@ func (f *fnCtx) newSwitchCtx(expr any, typ cc.Type, cases0 []*cc.LabeledStatemen
 				val0 = uint64(x)
 				val = int64(x)
 			default:
-				panic(todo("%v: %T %s", v.ConstantExpression, x, cc.NodeSource(v.ConstantExpression)))
+				f.ctx.err(n, "internal error: %T %s", x, cc.NodeSource(v.ConstantExpression))
+				return r
 			}
 			cases = append(cases, &switchCase{
 				LabeledStatement: v,
@@ -320,34 +528,46 @@ func (f *fnCtx) newSwitchCtx(expr any, typ cc.Type, cases0 []*cc.LabeledStatemen
 			return uint64(cases1[i].val) < uint64(cases1[j].val)
 		}
 	})
+	first := int64(math.MaxInt64)
+	last := int64(math.MinInt64)
+	for _, v := range cases {
+		if v.isDefault {
+			continue
+		}
+
+		first = min(first, v.val)
+		last = max(last, v.val)
+	}
+	density := float64(len(cases1)) / float64(last-first+1)
 	cases2index := map[*cc.LabeledStatement]int{}
 	for i, v := range cases {
 		cases2index[v.LabeledStatement] = i
 	}
 	cases = append(cases, defaultCase)
-	old := f.switchCtx
 	sign := "u"
 	if isSigned {
 		sign = "s"
 	}
 	f.switchCtx = &switchCtx{
-		defaultCase: defaultCase,
 		case2index:  cases2index,
 		cases:       cases,
+		defaultCase: defaultCase,
+		density:     density,
 		expr:        expr,
+		first:       first,
+		isJumpTable: len(cases1) >= minimalJumpTableItems && density >= minimalJumpTableDensity,
 		isSigned:    isSigned,
+		last:        last,
+		nCases:      len(cases1),
+		prev:        f.switchCtx,
 		sign:        sign,
 		suff:        f.ctx.baseType(nil, typ),
 		typ:         typ,
 	}
-	g := f.newBreakCtx(f.ctx.label())
-	return func() {
-		f.switchCtx = old
-		g()
-	}
+	return f.switchCtx
 }
 
-func (f *fnCtx) alloc(n cc.Node, align, size int64) (r int64) {
+func (f *fnx) alloc(n cc.Node, align, size int64) (r int64) {
 	if align <= 0 || size < 0 {
 		f.ctx.err(n, "unsupported type")
 		align = 1
@@ -359,7 +579,7 @@ func (f *fnCtx) alloc(n cc.Node, align, size int64) (r int64) {
 	return r
 }
 
-func (c *ctx) signature(l []*cc.Parameter, isVariadic bool) {
+func (c *tux) signature(l []*cc.Parameter, isVariadic bool) {
 	c.w("(")
 	for _, v := range l {
 		if v.Type().Kind() == cc.Void {
@@ -371,11 +591,12 @@ func (c *ctx) signature(l []*cc.Parameter, isVariadic bool) {
 		case "":
 			c.w("%%.param.%d, ", c.id())
 		default:
-			var prefix string
-			if c.isVaList(v.Declarator) {
+			prefix := ""
+			switch {
+			case c.isVaList(v.Declarator):
 				prefix = "__qbe_va_list_"
 			}
-			c.w("%%%s%s, ", prefix, nm)
+			c.w("%%%s%s, ", prefix, c.rename(nm))
 		}
 	}
 	if isVariadic {
@@ -387,16 +608,24 @@ func (c *ctx) signature(l []*cc.Parameter, isVariadic bool) {
 // FunctionDefinition:
 //	DeclarationSpecifiers Declarator DeclarationList CompoundStatement
 
-func (c *ctx) externalDeclarationFuncDef(n *cc.FunctionDefinition) {
-	f := c.newFnCtx(n)
+func (c *tux) externalDeclarationFuncDef(n *cc.FunctionDefinition) {
+	f := c.newFnx(n)
+	if c.failed {
+		return
+	}
+
 	c.fn = f
 
 	defer func() {
+		for _, v := range f.post {
+			v()
+		}
 		c.fn = nil
 	}()
 
 	d := n.Declarator
 	if d.IsInline() && c.isHeader(d) {
+		c.inlineFns[d] = n
 		return
 	}
 
@@ -416,31 +645,42 @@ func (c *ctx) externalDeclarationFuncDef(n *cc.FunctionDefinition) {
 		c.emitType(v)
 	}
 
-	c.pos(n)
+	c.w("\n")
 	if d.Linkage() == cc.External {
 		c.w("export ")
 	}
 	c.w("function ")
-	if f.returns.Kind() != cc.Void {
+	switch {
+	case d.Name() == "main" && d.Linkage() == cc.External:
+		c.w("%s ", c.abiType(d, c.ast.Int))
+	case f.returns.Kind() != cc.Void:
 		c.w("%s ", c.abiType(d, f.returns))
 	}
-	c.w("$%s", d.Name())
+	_, info := c.variable(d)
+	nm := info.(*staticVar).name
+	c.w("%s", nm)
 	c.signature(ft.Parameters(), ft.IsVariadic())
 	c.w(" {\n")
 	c.w("@start.0\n")
+	c.w("\t%s =w copy 0\n", libqbe.GoABI0SSAVar)
 	if f.allocs != 0 {
-		c.w("\t%%.bp. =%s alloc8 %v\n", c.wordTag, f.allocs)
+		c.w("\t%%.bp. =%s alloc16 %v\n", c.wordTag, f.allocs)
 	}
 	for _, v := range ft.Parameters() {
 		if d := v.Declarator; d != nil && c.isVLA(d.Type()) {
-			f.ctx.err(v.Declarator, "unsupported type")
+			f.ctx.err(v.Declarator, "unsupported type: %s", d.Type())
 			return
 		}
 
 		switch d, info := c.variable(v.Declarator); x := info.(type) {
-		case *escaped:
+		case *escapedVar:
 			c.w("\t%%._l =%s add %%.bp., %v\n", c.wordTag, x.offset)
-			c.w("\tstore%s %%%s, %%._l\n", c.baseType(d, d.Type()), d.Name())
+			switch {
+			case c.isAggType(d.Type()):
+				c.blit(d, "%"+c.rename(d.Name()), "%._l", d.Type().Size())
+			default:
+				c.w("\tstore%s %%%s, %%._l\n", c.extType(d, d.Type()), d.Name())
+			}
 		}
 	}
 	c.compoundStatement(n.CompoundStatement)
@@ -454,12 +694,16 @@ func (c *ctx) externalDeclarationFuncDef(n *cc.FunctionDefinition) {
 	for _, v := range c.fn.static {
 		d := v.Declarator
 		// trc("%v: %p %s", d.Position(), d, d.Name())
-		if d.ReadCount() == 0 {
+		if d.ReadCount()+d.WriteCount() == 0 {
 			continue
 		}
 
 		_, info := c.variable(d)
-		c.w("data %s = align %d ", info.(*static).name, d.Type().Align())
+		if info == nil {
+			continue
+		}
+
+		c.w("data %s = align %d ", info.(*staticVar).name, d.Type().Align())
 		switch {
 		case v.Initializer != nil:
 			c.w("{")
@@ -472,7 +716,7 @@ func (c *ctx) externalDeclarationFuncDef(n *cc.FunctionDefinition) {
 }
 
 // DeclarationSpecifiers InitDeclaratorList AttributeSpecifierList ';'
-func (c *ctx) externalDeclarationDeclFull(n *cc.Declaration) {
+func (c *tux) externalDeclarationDeclFull(n *cc.Declaration) {
 	for l := n.InitDeclaratorList; l != nil; l = l.InitDeclaratorList {
 		d := l.InitDeclarator.Declarator
 		if d.IsTypename() { // typedef int i;
@@ -487,47 +731,89 @@ func (c *ctx) externalDeclarationDeclFull(n *cc.Declaration) {
 			continue
 		}
 
-		c.pos(n)
+		if l.InitDeclarator.Asm != nil {
+			c.err(n, "assembler not supported")
+			continue
+		}
+
+		var sel *cc.Declarator
+		for _, v := range c.ast.Scope.Nodes[d.Name()] {
+			x, ok := v.(*cc.Declarator)
+			if !ok {
+				continue
+			}
+
+			if sel == nil {
+				sel = x
+				continue
+			}
+
+			switch {
+			case sel.HasInitializer():
+				switch {
+				case x.HasInitializer():
+					c.err(x, "declarator has multiple initializers: %v and %v", sel.Position(), x.Position())
+					return
+				}
+			default:
+				switch {
+				case x.HasInitializer():
+					sel = x
+				}
+			}
+		}
+		if sel != d {
+			continue
+		}
+
+		var nm string
+		switch _, info := c.variable(d); {
+		case info == nil:
+			suffix := ""
+			if d.Linkage() == cc.Internal {
+				suffix = fmt.Sprintf("_%x", c.uid)
+			}
+			nm = fmt.Sprintf("$%q", c.rename(d.Name())+suffix)
+		default:
+			nm = info.(*staticVar).name
+		}
+		c.w("\n")
 		if d.Linkage() == cc.External {
 			c.w("export ")
 		}
-		if l.InitDeclarator.Asm != nil {
-			c.err(n, "assembler not supported")
-			return
-		}
-
 		switch n := l.InitDeclarator; n.Case {
 		case cc.InitDeclaratorDecl: // Declarator Asm
-			c.w("data $%s = align %d { z %d }", d.Name(), d.Type().Align(), max(c.sizeof(d, d.Type()), 1))
+			c.w("data %s = align %d { z %d }", nm, d.Type().Align(), max(c.sizeof(d, d.Type()), 1))
 		case cc.InitDeclaratorInit: // Declarator Asm '=' Initializer
-			c.w("data $%s = align %d {\n", d.Name(), d.Type().Align())
-			c.initializer(n.Initializer, &static{
+			c.w("data %s = align %d {\n", nm, d.Type().Align())
+			c.initializer(n.Initializer, &staticVar{
 				d:    d,
-				name: fmt.Sprintf("$%s", d.Name()),
+				name: nm,
 			}, d.Type())
 			c.w("}\n")
 		default:
-			panic(todo("%v: %v %s", n.Position(), n.Case, cc.NodeSource(n)))
+			c.err(n, "internal error: %v %s", n.Case, cc.NodeSource(n))
 		}
 		c.w("\n")
 	}
 }
 
 // Declaration
-func (c *ctx) externalDeclarationDecl(n *cc.Declaration) {
+func (c *tux) externalDeclarationDecl(n *cc.Declaration) {
+	// c.w("\n# %v: %s\n", n.Position(), cc.NodeSource(n))
 	switch n.Case {
 	case cc.DeclarationDecl: // DeclarationSpecifiers InitDeclaratorList AttributeSpecifierList ';'
 		c.externalDeclarationDeclFull(n)
 	case cc.DeclarationAssert: // StaticAssertDeclaration
-		panic(todo("%v: %v %s", n.Position(), n.Case, cc.NodeSource(n)))
+		c.err(n, "internal error: %v %s", n.Case, cc.NodeSource(n))
 	case cc.DeclarationAuto: // "__auto_type" Declarator '=' Initializer ';'
-		panic(todo("%v: %v %s", n.Position(), n.Case, cc.NodeSource(n)))
+		c.err(n, "internal error: %v %s", n.Case, cc.NodeSource(n))
 	default:
 		c.err(n, "internal error %T.%s", n, n.Case)
 	}
 }
 
-func (c *ctx) externalDeclaration(n *cc.ExternalDeclaration) {
+func (c *tux) externalDeclaration(n *cc.ExternalDeclaration) {
 	switch n.Case {
 	case cc.ExternalDeclarationFuncDef: // FunctionDefinition
 		c.externalDeclarationFuncDef(n.FunctionDefinition)
@@ -542,23 +828,25 @@ func (c *ctx) externalDeclaration(n *cc.ExternalDeclaration) {
 	}
 }
 
-func (c *ctx) isHeader(n cc.Node) bool {
+func (c *tux) isHeader(n cc.Node) bool {
 	if n == nil {
 		return false
 	}
 
-	return strings.HasSuffix(n.Position().Filename, ".h") ||
-		c.t.goos == "windows" && strings.HasSuffix(n.Position().Filename, ".inl")
+	nm := n.Position().Filename
+	return strings.HasSuffix(nm, ".h") ||
+		nm == "<builtin>" ||
+		c.t.goos == "windows" && strings.HasSuffix(nm, ".inl")
 }
 
 // v has no initializer
-func (c *ctx) declare(n cc.Node, v variable) {
+func (c *tux) declare(n cc.Node, v variable) {
 	switch x := v.(type) {
-	case *local:
+	case *localVar:
 		c.w("\t%s =%s copy 0\n", x.name, c.baseType(n, x.d.Type()))
-	case *escaped:
+	case *escapedVar:
 		// nop
 	default:
-		panic(todo("%v: %T %s", n.Position(), x, cc.NodeSource(n)))
+		c.err(n, "internal error: %T %s", x, cc.NodeSource(n))
 	}
 }

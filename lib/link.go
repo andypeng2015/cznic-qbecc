@@ -6,9 +6,12 @@ package qbecc // import "modernc.org/qbecc/lib"
 
 import (
 	"bufio"
+	"bytes"
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
+	"sort"
 	"strings"
 	"sync"
 	"time"
@@ -85,12 +88,12 @@ func (l *linkerObject) ssaTyp(s string) string {
 	case "uh":
 		return "uint16"
 	default:
-		panic(todo("", s))
+		return "uintptr"
 	}
 }
 
 func isQBEExported(nm string) bool {
-	return strings.HasPrefix(nm, "$") && !strings.HasPrefix(nm, "$.")
+	return strings.HasPrefix(nm, "$") && !strings.HasPrefix(nm, "$\".")
 }
 
 func (l *linkerObject) inspectSSA(ssa []byte, nm string) (ok bool) {
@@ -111,7 +114,7 @@ func (l *linkerObject) inspectSSA(ssa []byte, nm string) (ok bool) {
 			}
 			fn := string(x.Global.Src())
 			if isQBEExported(fn) {
-				l.defines[fn[1:]] = st
+				l.defines[unquote(fn[1:])] = st
 			}
 			a := []string{"tls *libc.TLS"}
 			for _, v := range x.Params {
@@ -121,11 +124,12 @@ func (l *linkerObject) inspectSSA(ssa []byte, nm string) (ok bool) {
 				case *parser.VariadicMarkerNode:
 					a = append(a, "__qbe_va_arg uintptr")
 				default:
-					panic(todo("%T", x))
+					l.task.err(fileNode(nm), "internal error: %T", x)
+					return false
 				}
 			}
 			switch {
-			case fn == "$main":
+			case fn == "$\"main\"":
 				if len(a) < 2 {
 					a = append(a, "argc int32")
 				}
@@ -144,7 +148,7 @@ func (l *linkerObject) inspectSSA(ssa []byte, nm string) (ok bool) {
 					a = append(a, "")
 				}
 			}
-			l.signatures[fn[1:]] = a
+			l.signatures[unquote(fn[1:])] = a
 		case *parser.DataDefNode:
 			st := symbolData
 			if x.Linkage.IsValid() {
@@ -152,45 +156,61 @@ func (l *linkerObject) inspectSSA(ssa []byte, nm string) (ok bool) {
 				case "export":
 					st = symbolExportedData
 				default:
-					panic(todo("%q", ln))
+					l.task.err(fileNode(nm), "internal error: %q", ln)
+					return false
 				}
 			}
 			if nm := string(x.Global.Src()); isQBEExported(nm) {
-				l.defines[nm[1:]] = st
+				l.defines[unquote(nm[1:])] = st
 			}
 		case *parser.TypeDefNode:
-			// nop
+			// ok
 		default:
-			panic(todo("%T", x))
+			l.task.err(fileNode(nm), "internal error: %T", x)
+			return false
 		}
 	}
 	return true
 }
 
-func (l *linkerObject) goabi0(w io.Writer, ssa []byte, nm string, externs map[string]*linkerObject) (ok bool) {
+func (l *linkerObject) goabi0(w io.Writer, ssa []byte, nm string, externs map[string]*linkerObject, includes bool, atomics *bool) (ok bool) {
+	a := strings.Split(string(ssa), "\n")
+	wi := 0
+	for _, v := range a {
+		// storew 0, $__qbe_directive
+		switch f := strings.Fields(v); {
+		case len(f) == 3 && f[0] == "storew" && strings.HasPrefix(f[2], "$__qbe_directive"):
+			// skip
+		default:
+			a[wi] = v
+			wi++
+		}
+	}
+	ssa = []byte(strings.Join(a[:wi], "\n"))
 	ast, err := parser.Parse(ssa, nm, false)
 	if err != nil {
 		l.task.err(fileNode(nm), "%v", err)
 		return false
 	}
 
-	rewritten := parser.RewriteSource(func(nm string) (r string) {
-		switch nm { // Rename Go conflicts
-		case "%g":
-			return "%__qbe_g" // assembler reserved
-		case "%map":
-			return "%__qbe_map" // Go reserved
-		case "%type":
-			return "%__qbe_type" // Go reserved
-		case "%var":
-			return "%__qbe_var" // Go reserved
+	needAtomics := *atomics
+
+	defer func() {
+		if needAtomics {
+			*atomics = true
 		}
-		cname := nm[1:]
-		// defer func() { trc("(nm=%s cname=%s)->%s", nm, cname, r) }()
+	}()
+
+	rewritten := parser.RewriteSource(func(nm string) (r string) {
+		cname := unquote(nm[1:])
+		if !needAtomics && (strings.HasPrefix(cname, "__atomic_") || cname == "__sync_") {
+			needAtomics = true
+		}
 		if !isQBEExported(nm) {
 			return nm
 		}
 
+		// defer func() { trc("(nm=%s cname=%s)->%s", nm, cname, r) }()
 		if k, ok := l.defines[cname]; ok {
 			switch k {
 			case symbolExportedData, symbolExportedFunction:
@@ -198,7 +218,7 @@ func (l *linkerObject) goabi0(w io.Writer, ssa []byte, nm string, externs map[st
 					return nm
 				}
 
-				return "$Y" + cname
+				return fmt.Sprintf("$%q", "Y"+cname)
 			default:
 				return nm
 			}
@@ -214,20 +234,32 @@ func (l *linkerObject) goabi0(w io.Writer, ssa []byte, nm string, externs map[st
 			importPath := fmt.Sprintf("modernc.org/lib%s", resolvedIn.compilerFile.name)
 			switch resolvedIn.defines[cname] {
 			case symbolExportedFunction:
-				nm = fmt.Sprintf("$\"%s.Y%s\"", importPath, cname)
+				return fmt.Sprintf("$\"%s.Y%s\"", importPath, cname)
 			case symbolExportedData:
-				nm = fmt.Sprintf("$\"%s.X%s\"", importPath, cname)
+				return fmt.Sprintf("$\"%s.X%s\"", importPath, cname)
 			default:
-				panic(todo("230: %v %v", cname, resolvedIn.defines[cname]))
+				l.task.err(fileNode(nm), "internal error: %v %v", cname, resolvedIn.defines[cname])
+				return
+			}
+		case fileQbeSSA:
+			switch resolvedIn.defines[cname] {
+			case symbolExportedFunction:
+				return fmt.Sprintf("$\"Y%s\"", cname)
+			case symbolExportedData:
+				return fmt.Sprintf("$\"Y%s\"", cname)
+			default:
+				l.task.err(fileNode(nm), "internal error: %v %v", cname, resolvedIn.defines[cname])
+				return
 			}
 		default:
-			panic(todo("228: %v %v %v", cname, resolvedIn.compilerFile.name, resolvedIn.compilerFile.outType))
+			l.task.err(fileNode(nm), "internal error: %v %v %v", cname, resolvedIn.compilerFile.name, resolvedIn.compilerFile.outType)
+			return
 		}
 
-		nm = strings.ReplaceAll(nm, ".", "·")
-		return strings.ReplaceAll(nm, "/", "\u2215")
 	}, ast.Defs...)
-	var o libqbe.Options
+	o := libqbe.Options{
+		SkipIncludes: !includes,
+	}
 	if l.task.dumpSSA {
 		o.DumpGoABI0SSA = true
 	}
@@ -259,18 +291,30 @@ func (t *Task) link() {
 			for _, lo := range t.linkerObjects {
 				cf := lo.compilerFile
 				switch cf.outType {
-				case fileHostAsm, fileLib:
+				case fileHostAsm:
 					// ok
+				case fileLib:
+					continue
 				default:
-					panic(todo("", cf.outType))
+					t.err(fileNode(lo.compilerFile.name), "internal error: %v", cf.outType)
+					return
 				}
 
 				asm := cf.out.(string)
+
+				if !t.dbgKeepHostAsm {
+					defer os.Remove(asm)
+				}
+
 				fn := t.o
 				if fn == "" {
 					fn = stripExtS(asm) + ".o"
 				}
-				out, err := shell(time.Minute, t.cc, "-o", fn, "-c", asm)
+				args := []string{"-o", fn, "-c", asm}
+				if t.w {
+					args = append(args, "-w")
+				}
+				out, err := shell(time.Minute, t.cc, args...)
 				if err != nil {
 					t.err(nil, "%v %s", err, out)
 					return
@@ -283,7 +327,16 @@ func (t *Task) link() {
 		if fn == "" {
 			fn = "a.out"
 		}
-		args := []string{"-o", fn}
+		args := []string{"-o", fn, "-no-pie"}
+		if t.w {
+			args = append(args, "-w")
+		}
+		if t.shared {
+			args = append(args, "-shared")
+		}
+		for _, v := range t.optL {
+			args = append(args, "-L%s", v)
+		}
 		var asm []string
 		for _, lo := range t.linkerObjects {
 			cf := lo.compilerFile
@@ -292,35 +345,52 @@ func (t *Task) link() {
 				fn := cf.out.(string)
 				args = append(args, fn)
 				asm = append(asm, fn)
+			case fileELF:
+				args = append(args, cf.name)
 			case fileLib:
 				args = append(args, "-l", cf.name)
 			default:
-				// COMPILE FAIL: ~/src/modernc.org/ccorpus2/assets/gcc-9.1.0/gcc/testsuite/gcc.c-torture/execute/20000519-1.c
-				panic(todo("", cf.outType, cf.name))
+				t.err(fileNode(cf.name), "internal error: %v", cf.outType)
+				return
 			}
 		}
 
-		defer func() {
-			for _, v := range asm {
-				os.Remove(v)
-			}
-		}()
+		if !t.dbgKeepHostAsm {
+			defer func() {
+				for _, v := range asm {
+					os.Remove(v)
+				}
+			}()
+		}
 
 		out, err := shell(time.Minute, t.cc, args...)
 		if err != nil {
-			t.err(nil, "%v %s", err, out)
+			t.err(fileNode(t.cc), "internal error: %v %s", err, out)
+			return
 		}
 	}
 }
 
 func (t *Task) linkGoABI0() {
 	if t.goos != "linux" || t.goarch != "amd64" {
-		panic(todo(""))
+		t.err(nil, "unsupported os/arsh: %s/%s", t.goos, t.goarch)
+		return
 	}
 
-	fn := t.o
-	if fn == "" {
-		fn = "a.s"
+	asmFn := t.o
+	var goFn string
+	if asmFn == "" {
+		asmFn = "a.s"
+	}
+	switch ext := filepath.Ext(asmFn); ext {
+	case ".s":
+		goFn = asmFn[:len(asmFn)-len(ext)] + ".go"
+	case ".go":
+		goFn = asmFn
+		asmFn = goFn[:len(goFn)-len(ext)] + ".s"
+	default:
+		goFn = asmFn + ".go"
+		asmFn += ".s"
 	}
 	externs := map[string]*linkerObject{} // cname: defined in
 	for _, lo := range t.linkerObjects {
@@ -345,7 +415,8 @@ func (t *Task) linkGoABI0() {
 				return
 			}
 		default:
-			panic(todo("", cf.outType))
+			t.err(fileNode(lo.compilerFile.name), "internal error: %v", cf.outType)
+			return
 		}
 		for k := range lo.defines {
 			if _, ok := externs[k]; !ok {
@@ -354,15 +425,18 @@ func (t *Task) linkGoABI0() {
 		}
 	}
 
-	f, err := os.Create(fn)
+	if dir, _ := filepath.Split(goFn); dir != "" {
+		os.MkdirAll(dir, 0770)
+	}
+	f, err := os.Create(asmFn)
 	if err != nil {
-		t.err(fileNode(fn), "%v", err)
+		t.err(fileNode(asmFn), "%v", err)
 		return
 	}
 
 	defer func() {
 		if err := f.Close(); err != nil {
-			t.err(fileNode(fn), "%v", err)
+			t.err(fileNode(asmFn), "%v", err)
 		}
 	}()
 
@@ -370,22 +444,29 @@ func (t *Task) linkGoABI0() {
 
 	defer func() {
 		if err := w.Flush(); err != nil {
-			t.err(fileNode(fn), "%v", err)
+			t.err(fileNode(asmFn), "%v", err)
 		}
 	}()
 
+	includes := true
+	atomics := false
 	for _, lo := range t.linkerObjects {
 		cf := lo.compilerFile
 		switch cf.outType {
 		case fileQbeSSA:
-			if !lo.goabi0(w, cf.out.([]byte), cf.name, externs) {
+			if !lo.goabi0(w, cf.out.([]byte), cf.name, externs, includes, &atomics) {
 				return
 			}
 		case fileLib:
 			//TODO
 		default:
-			panic(todo("", cf.outType))
+			t.err(fileNode(lo.compilerFile.name), "internal error: %v", cf.outType)
+			return
 		}
+		includes = false
+	}
+	if err := t.saveGoPrototypes(goFn, "", atomics); err != nil {
+		t.err(fileNode(goFn), "%v", err)
 	}
 }
 
@@ -423,7 +504,8 @@ func (l *linkerObject) loadLib0(importPath string) (err error) {
 
 			// ok
 		default:
-			panic(todo("%T %s", x, nm))
+			l.task.err(fileNode(importPath), "internal error: %T %s", x, nm)
+			return true
 		}
 		return false
 	})
@@ -460,3 +542,180 @@ func loadPackage(importPath string) (pkg *gc.Package, err error) {
 	}
 	return cfg.NewPackage("", importPath, "", nil, false, gc.TypeCheckNone)
 }
+
+func (task *Task) goPrototypes(prolog string, atomics bool) (b *bytes.Buffer, err error) {
+	var s string
+	if atomics {
+		s = `
+	"sync"
+	"sync/atomic"
+	"unsafe"
+`
+	}
+	if prolog == "" {
+		prolog = fmt.Sprintf(`package %s
+
+import (
+%s	"modernc.org/libc"
+)
+
+`, task.packageName, s)
+	}
+	hasMain := false
+	b = bytes.NewBuffer([]byte(prolog))
+	for _, v := range task.linkerObjects {
+		var a []string
+		for k := range v.signatures {
+			a = append(a, k)
+		}
+		sort.Strings(a)
+		for _, k := range a {
+			fmt.Fprintf(b, "//go:noescape\n")
+			in := v.signatures[k]
+			out := in[len(in)-1]
+			in = in[:len(in)-1]
+			prefix := ""
+			switch v.defines[k] {
+			case symbolExportedData, symbolExportedFunction:
+				prefix = "Y"
+			}
+			switch k {
+			case "main":
+				fmt.Fprintf(b, "func __qbe_main(%s) int32", strings.Join(in, ", "))
+				hasMain = true
+			default:
+				fmt.Fprintf(b, "func %s%s(%s)", prefix, unquote(k), strings.Join(in, ", "))
+				if out != "" {
+					fmt.Fprintf(b, " %s", out)
+				}
+			}
+			fmt.Fprintf(b, "\n")
+		}
+	}
+
+	if hasMain {
+		fmt.Fprintf(b, `
+func main() {
+	libc.Start(__qbe_main)
+}
+`)
+	}
+	return b, nil
+}
+
+func (task *Task) saveGoPrototypes(fn, prolog string, atomics bool) (err error) {
+	b, err := task.goPrototypes(prolog, atomics)
+	if err != nil {
+		return err
+	}
+
+	if atomics {
+		b.WriteString(abi0Atomics)
+	}
+	return os.WriteFile(fn, b.Bytes(), 0660)
+}
+
+const abi0Atomics = `
+var __atomicMu sync.Mutex
+
+func __qbe_sync_synchronize(tls *libc.TLS) {
+	__atomicMu.Lock()
+	__atomicMu.Unlock()
+}
+
+func __atomic_store_nInt8(tls *libc.TLS, p uintptr, val int32, memorder int32) {
+	__atomicMu.Lock()
+
+	defer __atomicMu.Unlock()
+
+	*(*int8)(unsafe.Pointer(p)) = int8(val)
+}
+
+func __atomic_store_nUint8(tls *libc.TLS, p uintptr, val int32, memorder int32) {
+	__atomicMu.Lock()
+
+	defer __atomicMu.Unlock()
+
+	*(*uint8)(unsafe.Pointer(p)) = uint8(val)
+}
+
+func __atomic_store_nInt16(tls *libc.TLS, p uintptr, val int32, memorder int32) {
+	__atomicMu.Lock()
+
+	defer __atomicMu.Unlock()
+
+	*(*int16)(unsafe.Pointer(p)) = int16(val)
+}
+
+func __atomic_store_nUint16(tls *libc.TLS, p uintptr, val int32, memorder int32) {
+	__atomicMu.Lock()
+
+	defer __atomicMu.Unlock()
+
+	*(*uint16)(unsafe.Pointer(p)) = uint16(val)
+}
+
+func __atomic_store_nInt32(tls *libc.TLS, p uintptr, val int32, memorder int32) {
+	atomic.StoreInt32((*int32)(unsafe.Pointer(p)), val)
+}
+
+func __atomic_store_nUint32(tls *libc.TLS, p uintptr, val uint32, memorder int32) {
+	atomic.StoreUint32((*uint32)(unsafe.Pointer(p)), val)
+}
+
+func __atomic_store_nInt64(tls *libc.TLS, p uintptr, val int64, memorder int32) {
+	atomic.StoreInt64((*int64)(unsafe.Pointer(p)), val)
+}
+
+func __atomic_store_nUint64(tls *libc.TLS, p uintptr, val uint64, memorder int32) {
+	atomic.StoreUint64((*uint64)(unsafe.Pointer(p)), val)
+}
+
+func __atomic_load_nInt8(tls *libc.TLS, p uintptr, memorder int32) int32 {
+	__atomicMu.Lock()
+
+	defer __atomicMu.Unlock()
+
+	return int32(*(*int8)(unsafe.Pointer(p)))
+}
+
+func __atomic_load_nUint8(tls *libc.TLS, p uintptr, memorder int32) int32 {
+	__atomicMu.Lock()
+
+	defer __atomicMu.Unlock()
+
+	return int32(*(*uint8)(unsafe.Pointer(p)))
+}
+
+func __atomic_load_nInt16(tls *libc.TLS, p uintptr, memorder int32) int32 {
+	__atomicMu.Lock()
+
+	defer __atomicMu.Unlock()
+
+	return int32(*(*int16)(unsafe.Pointer(p)))
+}
+
+func __atomic_load_nUint16(tls *libc.TLS, p uintptr, memorder int32) int32 {
+	__atomicMu.Lock()
+
+	defer __atomicMu.Unlock()
+
+	return int32(*(*uint16)(unsafe.Pointer(p)))
+}
+
+func __atomic_load_nInt32(tls *libc.TLS, p uintptr, memorder int32) int32 {
+	return atomic.LoadInt32((*int32)(unsafe.Pointer(p)))
+}
+
+func __atomic_load_nUint32(tls *libc.TLS, p uintptr, memorder int32) int32 {
+	return int32(atomic.LoadUint32((*uint32)(unsafe.Pointer(p))))
+}
+
+func __atomic_load_nInt64(tls *libc.TLS, p uintptr, memorder int32) int64 {
+	return atomic.LoadInt64((*int64)(unsafe.Pointer(p)))
+}
+
+func __atomic_load_nUint64(tls *libc.TLS, p uintptr, memorder int32) uint64 {
+	return atomic.LoadUint64((*uint64)(unsafe.Pointer(p)))
+}
+`

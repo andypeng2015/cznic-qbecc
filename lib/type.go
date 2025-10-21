@@ -12,7 +12,7 @@ import (
 )
 
 // BASETY := 'w' | 'l' | 's' | 'd' # Base types
-func (c *ctx) baseType(n cc.Node, t cc.Type) string {
+func (c *tux) baseType(n cc.Node, t cc.Type) (r string) {
 	sz := c.sizeof(n, t)
 	switch t.Kind() {
 	case cc.Ptr:
@@ -30,8 +30,8 @@ func (c *ctx) baseType(n cc.Node, t cc.Type) string {
 			case sz <= 8:
 				return "l"
 			default:
-				// COMPILE FAIL: ~/src/modernc.org/ccorpus2/assets/gcc-9.1.0/gcc/testsuite/gcc.c-torture/execute/20020413-1.c
-				panic(todo("%v: %s %v", n.Position(), t, t.Kind()))
+				c.err(n, "internal error: %s %v", t, t.Kind())
+				return r
 			}
 		case c.isFloatingPointType(t):
 			switch sz {
@@ -40,18 +40,37 @@ func (c *ctx) baseType(n cc.Node, t cc.Type) string {
 			case 8:
 				return "d"
 			default:
-				// all_test.go:356: C COMPILE FAIL: ~/src/modernc.org/ccorpus2/assets/gcc-9.1.0/gcc/testsuite/gcc.c-torture/execute/pr85331.c
-				panic(todo("%v: %s %v", n.Position(), t, t.Kind()))
+				c.err(n, "internal error: %s %v", t, t.Kind())
+				return r
 			}
 		default:
-			// COMPILE FAIL: ~/src/modernc.org/ccorpus2/assets/gcc-9.1.0/gcc/testsuite/gcc.c-torture/execute/20000419-1.c
-			panic(todo("%v: %s %v", n.Position(), t, t.Kind()))
+			c.err(n, "internal error: %s %v", t, t.Kind())
+			return r
 		}
 	}
 }
 
+// BASETY := 'w' | 'l' | 's' | 'd' # Base types
+func (c *tux) isBaseType(n cc.Node, t cc.Type) bool {
+	sz := c.sizeof(n, t)
+	switch t.Kind() {
+	case cc.Ptr, cc.Function:
+		return true
+	case cc.Enum:
+		return c.isBaseType(n, t.(*cc.EnumType).UnderlyingType())
+	default:
+		switch {
+		case c.isIntegerType(t):
+			return sz == 4 || sz == 8
+		case c.isFloatingPointType(t):
+			return sz == 4 || sz == 8
+		}
+	}
+	return false
+}
+
 // EXTTY  := BASETY | 'b' | 'h'    # Extended types
-func (c *ctx) extType(n cc.Node, t cc.Type) string {
+func (c *tux) extType(n cc.Node, t cc.Type) (r string) {
 	sz := c.sizeof(n, t)
 	if sz >= 4 {
 		return c.baseType(n, t)
@@ -65,20 +84,31 @@ func (c *ctx) extType(n cc.Node, t cc.Type) string {
 		case sz <= 2:
 			return "h"
 		default:
-			panic(todo("%v: %s %v", n.Position(), t, t.Kind()))
+			c.err(n, "internal error: %s %v", t, t.Kind())
+			return r
 		}
 	default:
-		// all_test.go:356: C COMPILE FAIL: ~/src/modernc.org/ccorpus2/assets/gcc-9.1.0/gcc/testsuite/gcc.c-torture/execute/20041201-1.c
-		panic(todo("%v: %s %v", n.Position(), t, t.Kind()))
+		c.err(n, "internal error: %s %v", t, t.Kind())
+		return r
 	}
 }
 
 // ABITY  := BASETY | SUBWTY | :IDENT
 // SUBWTY := 'sb' | 'ub' | 'sh' | 'uh'  # Sub-word types
-func (c *ctx) abiType(n cc.Node, t cc.Type) string {
+func (c *tux) abiType(n cc.Node, t cc.Type) string {
 	switch t.Kind() {
 	case cc.Struct, cc.Union:
 		return ":" + c.typename(n, t)
+	case cc.ComplexFloat:
+		return ":" + c.typename(n, c.complexfT)
+	case cc.ComplexDouble:
+		return ":" + c.typename(n, c.complexT)
+	case cc.ComplexLongDouble:
+		return ":" + c.typename(n, c.complexlT)
+	case cc.Int128:
+		return ":" + c.typename(n, c.int128)
+	case cc.UInt128:
+		return ":" + c.typename(n, c.uint128)
 	default:
 		isInt := c.isIntegerType(t)
 		sign := "u"
@@ -96,14 +126,15 @@ func (c *ctx) abiType(n cc.Node, t cc.Type) string {
 	}
 }
 
-func (c *ctx) loadType(n cc.Node, et cc.Type) string {
+func (c *tux) loadType(n cc.Node, et cc.Type) (r string) {
 	switch c.sizeof(n, et) {
 	case 1, 2, 4:
 		return "w"
 	case 8:
 		return "l"
 	default:
-		panic(todo("%v: %s %v", n.Position(), et, et.Kind()))
+		c.err(n, "internal error: %s %v", et, et.Kind())
+		return r
 	}
 }
 
@@ -112,7 +143,7 @@ type qtypeField struct {
 	tag   string // "b", "h", "w", "l", "s", "d" but also ":foo" etc.
 }
 
-var sizeToTag = map[int]string{
+var sizeToTag = map[int64]string{
 	1: "b",
 	2: "h",
 	4: "w",
@@ -121,15 +152,26 @@ var sizeToTag = map[int]string{
 
 type qtype []qtypeField
 
-func (c *ctx) newQtype(n cc.Node, t cc.Type) (r qtype) {
-	//trc(" IN: %v: %s %v", pos(n), cc.NodeSource(n), t)
+func (c *tux) normalizeType(t cc.Type) (r cc.Type) {
+	switch t.Kind() {
+	case cc.Int128:
+		return c.int128
+	case cc.UInt128:
+		return c.uint128
+	}
+
+	return t
+}
+
+func (c *tux) newQtype(n cc.Node, t cc.Type) (r qtype) {
+	// trc(" IN: %v: %s t=%v", pos(n), cc.NodeSource(n), t)
 	defer func() {
-		//trc("OUT: %v: %s %v %q %+v (A)", pos(n), cc.NodeSource(n), t, r.id(), r)
+		// trc("OUT: %v: %s t=%v id=%q r=%+v (A)", pos(n), cc.NodeSource(n), t, r.id(), r)
 		r = r.normalize()
-		//trc("OUT: %v: %s %v %q %+v (B)", pos(n), cc.NodeSource(n), t, r.id(), r)
+		// trc("OUT: %v: %s t=%v id=%q r=%+v (B)", pos(n), cc.NodeSource(n), t, r.id(), r)
 	}()
 
-	if t = t.Undecay(); t.Size() == 0 {
+	if t = c.normalizeType(t).Undecay(); t.Size() <= 0 {
 		return nil
 	}
 
@@ -142,6 +184,7 @@ func (c *ctx) newQtype(n cc.Node, t cc.Type) (r qtype) {
 		}
 	case *cc.StructType:
 		groupOff := int64(-1)
+		var sz int64
 		for i := 0; i < x.NumFields(); i++ {
 			f := x.FieldByIndex(i)
 			ft := f.Type()
@@ -149,43 +192,87 @@ func (c *ctx) newQtype(n cc.Node, t cc.Type) (r qtype) {
 				continue
 			}
 
-			if f.IsBitfield() {
-				if off := f.Offset(); off != groupOff {
-					r = append(r, qtypeField{1, sizeToTag[f.GroupSize()]})
-					groupOff = off
+			switch {
+			case f.IsBitfield():
+				if f.ValueBits() == 0 {
+					continue
 				}
-				continue
-			}
 
-			r = append(r, c.newQtype(n, ft)...)
+				foff := f.Offset()
+				if foff != groupOff {
+					if foff > sz {
+						r = append(r, qtypeField{foff - sz, sizeToTag[1]})
+					}
+					r = append(r, qtypeField{1, sizeToTag[int64(f.GroupSize())]})
+					groupOff = foff
+					sz = f.Offset() + int64(f.GroupSize())
+				}
+			default:
+				if f.Offset() > sz {
+					r = append(r, qtypeField{f.Offset() - sz, sizeToTag[1]})
+				}
+				r = append(r, c.newQtype(n, ft)...)
+				sz = f.Offset() + ft.Size()
+			}
+		}
+		if n := x.Size() - sz; n != 0 {
+			r = append(r, qtypeField{n, "b"})
 		}
 	case *cc.UnionType:
 		var f *cc.Field
-		var ft cc.Type
+		var sz int64
+		tag := ""
+		tagSz := int64(-1)
 		for i := 0; i < x.NumFields(); i++ {
 			f = x.FieldByIndex(i)
-			if ft = f.Type(); ft.Size() == 0 {
+			sz0 := f.Type().Size()
+			if sz0 == 0 {
 				continue
 			}
 
 			if f.IsBitfield() {
-				panic(todo("%v: %s %T", n.Position(), cc.NodeSource(n), x))
+				sz0 = int64(f.GroupSize())
 			}
-
-			r = append(r, c.newQtype(n, ft)...)
-			break
+			if sz0 > sz {
+				sz = sz0
+				if s := sizeToTag[sz]; s != "" {
+					tag = s
+					tagSz = sz
+				}
+			}
 		}
-		if sz := x.Size(); sz < ft.Size() {
-			r = append(r, qtypeField{ft.Size() - sz, "b"})
+		rem := x.Size()
+		if tag != "" {
+			r = append(r, qtypeField{1, tag})
+			rem -= tagSz
+		}
+		if rem != 0 {
+			r = append(r, qtypeField{rem, "b"})
 		}
 	case *cc.PredefinedType:
-		r = append(r, qtypeField{1, c.extType(n, x)})
+		switch x.Kind() {
+		case cc.ComplexFloat:
+			c.err(n, "internal error: %v", x.Kind())
+			return r
+		case cc.ComplexDouble:
+			c.err(n, "internal error: %v", x.Kind())
+			return r
+		case cc.ComplexLongDouble:
+			c.err(n, "internal error: %v", x.Kind())
+			return r
+		case cc.Int128, cc.UInt128:
+			c.err(n, "internal error: %v", x.Kind())
+			return r
+		default:
+			r = append(r, qtypeField{1, c.extType(n, x)})
+		}
 	case *cc.PointerType:
 		r = append(r, qtypeField{1, c.wordTag})
 	case *cc.EnumType:
 		r = append(r, qtypeField{1, c.extType(n, x)})
 	default:
-		panic(todo("%v: %s %T", n.Position(), cc.NodeSource(n), x))
+		c.err(n, "internal error: %s %T", cc.NodeSource(n), x)
+		return r
 	}
 	return r
 }
@@ -197,7 +284,8 @@ func (t *qtype) normalize() (r qtype) {
 	for _, v := range a {
 		switch {
 		case v.tag == prev.tag:
-			a[w].count += v.count
+			a[w-1].count += v.count
+			continue
 		default:
 			a[w] = v
 			w++
@@ -223,7 +311,7 @@ func (t *qtype) id() (r string) {
 	return strings.TrimRight(r, ",")
 }
 
-func (c *ctx) typename(n cc.Node, t cc.Type) string {
+func (c *tux) typename(n cc.Node, t cc.Type) string {
 	qt := c.newQtype(n, t)
 	id := qt.id()
 	return c.typeID2Name[id]

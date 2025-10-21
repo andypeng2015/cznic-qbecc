@@ -19,13 +19,10 @@ typedef __qbe_va_list_elem __builtin_va_list[1];
 #endif
 
 typedef __builtin_va_list __gnuc_va_list;
+void __builtin_va_copy(__builtin_va_list dst, __builtin_va_list src);
 
 #ifndef __builtin_va_arg
 #define __builtin_va_arg(va, type) ((type)__builtin_va_arg(va))
-#endif
-
-#ifndef __builtin_va_copy
-#define __builtin_va_copy(dest, src) memcpy(dest, src, sizeof(__builtin_va_list))
 #endif
 
 #ifndef __builtin_va_end
@@ -44,13 +41,14 @@ typedef __builtin_va_list __gnuc_va_list;
 #define __builtin_huge_vall(x) __builtin_huge_val(x)
 #endif
 
+#ifndef __builtin_frame_address
+#define __builtin_frame_address(n) ((void*)-1)
+#endif
+
 __SIZE_TYPE__ __builtin_object_size(void *p, int i);
 __SIZE_TYPE__ __builtin_strcspn(const char *s, const char *reject);
 __SIZE_TYPE__ __builtin_strlen(const char *s);
 __SIZE_TYPE__ __builtin_strspn(const char *s, const char *accept);
-__UINT16_TYPE__ __builtin_bswap16 (__UINT16_TYPE__ x);
-__UINT32_TYPE__ __builtin_bswap32 (__UINT32_TYPE__ x);
-__UINT64_TYPE__ __builtin_bswap64 (__UINT64_TYPE__ x);
 char *__builtin___strcpy_chk(char *dest, const char *src, __SIZE_TYPE__ n);
 char *__builtin_strcasestr(const char *haystack, const char *needle);
 char *__builtin_strcat(char *dest, const char *src);
@@ -76,8 +74,8 @@ double __builtin_fabs(double x);
 double __builtin_floor(double x);
 double __builtin_fmod(double x, double y);
 double __builtin_frexp(double x, int *exp);
-double __builtin_huge_val();
-double __builtin_inf();
+double __builtin_huge_val(void);
+double __builtin_inf(void);
 double __builtin_ldexp(double x, int exp);
 double __builtin_log(double x);
 double __builtin_log10(double x);
@@ -102,8 +100,8 @@ float __builtin_fabsf(float x);
 float __builtin_floorf(float x);
 float __builtin_fmodf(float x, float y);
 float __builtin_frexpf(float x, int *exp);
-float __builtin_huge_valf();
-float __builtin_inff();
+float __builtin_huge_valf(void);
+float __builtin_inff(void);
 float __builtin_ldexpf(float x, int exp);
 float __builtin_log10f(float x);
 float __builtin_logf(float x);
@@ -119,10 +117,12 @@ int __builtin___snprintf_chk (char *s, __SIZE_TYPE__ maxlen, int flag, __SIZE_TY
 int __builtin___sprintf_chk(char * str, int flag, __SIZE_TYPE__ strlen, char * format, ...);
 int __builtin___vsnprintf_chk(char * s, __SIZE_TYPE__ maxlen, int flag, __SIZE_TYPE__ slen, char * format, __builtin_va_list args);
 int __builtin_abs(int j);
-int __builtin_clz (unsigned int x);
-int __builtin_clzl (unsigned long x);
+int __builtin_clz(unsigned int x);
+int __builtin_clzl(unsigned long x);
+int __builtin_clzll(unsigned long long x);
 int __builtin_ctz (unsigned int x);
 int __builtin_ctzl (unsigned long x);
+int __builtin_ctzll (unsigned long long);
 int __builtin_dprintf(int fd, const char *format, ...);
 int __builtin_fprintf(void *stream, const char *format, ...);
 int __builtin_fputc(int c, void *stream);
@@ -163,8 +163,6 @@ int __builtin_vscanf(const char *format, __builtin_va_list ap);
 int __builtin_vsnprintf(char *str, __SIZE_TYPE__ size, const char *format, __builtin_va_list ap);
 int __builtin_vsprintf(char *str, const char *format, __builtin_va_list ap);
 int __builtin_vsscanf(const char *str, const char *format, __builtin_va_list ap);
-int __ccgo__types_compatible_p();
-long __builtin_expect(long, long);
 long __builtin_labs(long j);
 long double __builtin_acosl(long double x);
 long double __builtin_asinl(long double x);
@@ -180,7 +178,7 @@ long double __builtin_fabsl(long double x);
 long double __builtin_floorl(long double x);
 long double __builtin_fmodl(long double x, long double y);
 long double __builtin_frexpl(long double x, int *exp);
-long double __builtin_infl();
+long double __builtin_infl(void);
 long double __builtin_ldexpl(long double x, int exp);
 long double __builtin_log10l(long double x);
 long double __builtin_logl(long double x);
@@ -211,5 +209,316 @@ void *__builtin_reallocarray(void *ptr, __SIZE_TYPE__ nmemb, __SIZE_TYPE__ size)
 void __builtin_abort(void);
 void __builtin_exit(int status);
 void __builtin_free(void *ptr);
-void __builtin_prefetch (void*, ...);
-void __builtin_unreachable();
+void __buitin_abort(void);
+
+#ifndef __builtin_prefetch
+#define __builtin_prefetch(e, ...) ({ __auto_type _e = (e); })
+#endif
+
+#ifndef void __builtin_trap
+#define __builtin_trap() abort()
+#endif
+
+#ifndef void __builtin_unreachable
+#define __builtin_unreachable() abort()
+#endif
+
+#ifndef __builtin_expect
+#define __builtin_expect(x, y) ((long)(x))
+#endif
+
+#ifndef __builtin_isfinite
+int __isfinite(double x);
+int __isfinitef(float x);
+int __isfinitel(long double x);
+#define __builtin_isfinite(x) _Generic((x), \
+	float:       __isfinitef, \
+	double:      __isfinite, \
+	long double: __isfinitel \
+)(x)
+#endif
+
+#ifndef __builtin_signbit
+int __signbit(double x);
+int __signbitf(float x);
+int __signbitl(long double x);
+#define __builtin_signbit(x) _Generic((x), \
+	float:       __signbitf, \
+	double:      __signbit, \
+	long double: __signbitl \
+)(x)
+#endif
+
+#ifndef __builtin_isnan
+int __isnan(double x);
+int __isnanf(float x);
+int __isnanl(long double x);
+#define __builtin_isnan(x) _Generic((x), \
+	float:       __isnanf, \
+	double:      __isnan, \
+	long double: __isnanl \
+)(x)
+#endif
+
+#ifndef __atomic_fetch_add
+unsigned char  __atomic_fetch_addUint8(unsigned char*, unsigned char, int);
+unsigned short __atomic_fetch_addUint16(unsigned short*, unsigned short, int);
+unsigned int   __atomic_fetch_addUint32(unsigned int*, unsigned int, int);
+unsigned long  __atomic_fetch_addUint64(unsigned long*, unsigned long long, int);
+#define __atomic_fetch_add(p, v, m) _Generic((p), \
+	unsigned char*:  __atomic_fetch_addUint8, \
+	unsigned short*: __atomic_fetch_addUint16, \
+	unsigned int*:   __atomic_fetch_addUint32, \
+	unsigned long*:  __atomic_fetch_addUint64 \
+)(p, v, m)
+#endif
+
+#ifndef __atomic_fetch_and
+unsigned char  __atomic_fetch_andUint8(unsigned char*, unsigned char, int);
+unsigned short __atomic_fetch_andUint16(unsigned short*, unsigned short, int);
+unsigned int   __atomic_fetch_andUint32(unsigned int*, unsigned int, int);
+unsigned long  __atomic_fetch_andUint64(unsigned long*, unsigned long long, int);
+#define __atomic_fetch_and(p, v, m) _Generic((p), \
+	unsigned char*:  __atomic_fetch_andUint8, \
+	unsigned short*: __atomic_fetch_andUint16, \
+	unsigned int*:   __atomic_fetch_andUint32, \
+	unsigned long*:  __atomic_fetch_andUint64 \
+)(p, v, m)
+#endif
+
+#ifndef __atomic_fetch_or
+unsigned char  __atomic_fetch_orUint8(unsigned char*, unsigned char, int);
+unsigned short __atomic_fetch_orUint16(unsigned short*, unsigned short, int);
+unsigned int   __atomic_fetch_orUint32(unsigned int*, unsigned int, int);
+unsigned long  __atomic_fetch_orUint64(unsigned long*, unsigned long long, int);
+#define __atomic_fetch_or(p, v, m) _Generic((p), \
+	unsigned char*:  __atomic_fetch_orUint8, \
+	unsigned short*: __atomic_fetch_orUint16, \
+	unsigned int*:   __atomic_fetch_orUint32, \
+	unsigned long*:  __atomic_fetch_orUint64 \
+)(p, v, m)
+#endif
+
+#ifndef __atomic_fetch_sub
+unsigned char  __atomic_fetch_subUint8(unsigned char*, unsigned char, int);
+unsigned short __atomic_fetch_subUint16(unsigned short*, unsigned short, int);
+unsigned int   __atomic_fetch_subUint32(unsigned int*, unsigned int, int);
+unsigned long  __atomic_fetch_subUint64(unsigned long*, unsigned long long, int);
+#define __atomic_fetch_sub(p, v, m) _Generic((p), \
+	unsigned char*:  __atomic_fetch_subUint8, \
+	unsigned short*: __atomic_fetch_subUint16, \
+	unsigned int*:   __atomic_fetch_subUint32, \
+	unsigned long*:  __atomic_fetch_subUint64 \
+)(p, v, m)
+#endif
+
+#ifndef __atomic_fetch_xor
+unsigned char  __atomic_fetch_xorUint8(unsigned char*, unsigned char, int);
+unsigned short __atomic_fetch_xorUint16(unsigned short*, unsigned short, int);
+unsigned int   __atomic_fetch_xorUint32(unsigned int*, unsigned int, int);
+unsigned long  __atomic_fetch_xorUint64(unsigned long*, unsigned long long, int);
+#define __atomic_fetch_xor(p, v, m) _Generic((p), \
+	unsigned char*:  __atomic_fetch_xorUint8, \
+	unsigned short*: __atomic_fetch_xorUint16, \
+	unsigned int*:   __atomic_fetch_xorUint32, \
+	unsigned long*:  __atomic_fetch_xorUint64 \
+)(p, v, m)
+#endif
+
+
+#ifndef __atomic_exchange
+void __atomic_exchangeUint8(unsigned char*, unsigned char*, unsigned char*, int);
+void __atomic_exchangeUint16(unsigned short*, unsigned short*, unsigned short*, int);
+void __atomic_exchangeUint32(unsigned int*, unsigned int*, unsigned int*, int);
+void __atomic_exchangeUint64(unsigned long*, unsigned long*, unsigned long*, int);
+#define __atomic_exchange(p, v, e, m) _Generic((p), \
+	unsigned char*:  __atomic_exchangeUint8, \
+	unsigned short*: __atomic_exchangeUint16, \
+	unsigned int*:   __atomic_exchangeUint32, \
+	unsigned long*:  __atomic_exchangeUint64 \
+)(p, v, e, m)
+#endif
+
+#ifndef __atomic_load
+void __atomic_loadInt8(signed char*, signed char*, int);
+void __atomic_loadInt16(signed short*, signed short*, int);
+void __atomic_loadInt32(signed int*, signed int*, int);
+void __atomic_loadInt64(signed long*, signed long*, int);
+void __atomic_loadUint8(unsigned char*, unsigned char*, int);
+void __atomic_loadUint16(unsigned short*, unsigned short*, int);
+void __atomic_loadUint32(unsigned int*, unsigned int*, int);
+void __atomic_loadUint64(unsigned long*, unsigned long*, int);
+#define __atomic_load(p, v, m) _Generic((p), \
+	signed char*:    __atomic_loadInt8, \
+	signed short*:   __atomic_loadInt16, \
+	signed int*:     __atomic_loadInt32, \
+	signed long*:    __atomic_loadInt64, \
+	unsigned char*:  __atomic_loadUint8, \
+	unsigned short*: __atomic_loadUint16, \
+	unsigned int*:   __atomic_loadUint32, \
+	unsigned long*:  __atomic_loadUint64, \
+	void**:          __atomic_loadUint64 \
+)(p, v, m)
+#endif
+
+#ifndef __atomic_load_n
+signed char    __atomic_load_nInt8(signed char*, int);
+signed short   __atomic_load_nInt16(signed short*, int);
+signed int     __atomic_load_nInt32(signed int*, int);
+signed long    __atomic_load_nInt64(signed long*, int);
+unsigned char  __atomic_load_nUint8(unsigned char*, int);
+unsigned short __atomic_load_nUint16(unsigned short*, int);
+unsigned int   __atomic_load_nUint32(unsigned int*, int);
+unsigned long  __atomic_load_nUint64(unsigned long*, int);
+void*          __atomic_load_nPtr(void**, int);
+#define __atomic_load_n(p, m) _Generic((p), \
+		signed char*:    __atomic_load_nInt8, \
+		signed short*:   __atomic_load_nInt16, \
+		signed int*:     __atomic_load_nInt32, \
+		signed long*:    __atomic_load_nInt64, \
+		unsigned char*:  __atomic_load_nUint8, \
+		unsigned short*: __atomic_load_nUint16, \
+		unsigned int*:   __atomic_load_nUint32, \
+		unsigned long*:  __atomic_load_nUint64, \
+		void**:          __atomic_load_nPtr \
+)(p, m)
+#endif
+
+#ifndef __atomic_store
+void __atomic_storeInt8(signed char*, signed char*, int);
+void __atomic_storeInt16(signed short*, signed short*, int);
+void __atomic_storeInt32(signed int*, signed int*, int);
+void __atomic_storeInt64(signed long*, signed long*, int);
+void __atomic_storeUint8(unsigned char*, unsigned char*, int);
+void __atomic_storeUint16(unsigned short*, unsigned short*, int);
+void __atomic_storeUint32(unsigned int*, unsigned int*, int);
+void __atomic_storeUint64(unsigned long*, unsigned long*, int);
+#define __atomic_store(pdest, psrc, mode) _Generic((pdest), \
+	signed char*:    __atomic_storeInt8, \
+	signed short*:   __atomic_storeInt16, \
+	signed int*:     __atomic_storeInt32, \
+	signed long*:    __atomic_storeInt64, \
+	unsigned char*:  __atomic_storeUint8, \
+	unsigned short*: __atomic_storeUint16, \
+	unsigned int*:   __atomic_storeUint32, \
+	unsigned long*:  __atomic_storeUint64, \
+	void**:          __atomic_storeUint64 \
+)(pdest, psrc, mode)
+#endif
+
+#ifndef __atomic_store_n
+void __atomic_store_nInt8(signed char*, signed char, int);
+void __atomic_store_nInt16(signed short*, signed short, int);
+void __atomic_store_nInt32(signed int*, signed int, int);
+void __atomic_store_nInt64(signed long*, signed long, int);
+void __atomic_store_nUint8(unsigned char*, unsigned char, int);
+void __atomic_store_nUint16(unsigned short*, unsigned short, int);
+void __atomic_store_nUint32(unsigned int*, unsigned int, int);
+void __atomic_store_nUint64(unsigned long*, unsigned long, int);
+#define __atomic_store_n(pdest, val, mode) _Generic((pdest), \
+		signed char*:    __atomic_store_nInt8, \
+		signed short*:   __atomic_store_nInt16, \
+		signed int*:     __atomic_store_nInt32, \
+		signed long*:    __atomic_store_nInt64, \
+		unsigned char*:  __atomic_store_nUint8, \
+		unsigned short*: __atomic_store_nUint16, \
+		unsigned int*:   __atomic_store_nUint32, \
+		unsigned long*:  __atomic_store_nUint64, \
+		void**:          __atomic_store_nUint64 \
+)(pdest, val, mode)
+#endif
+
+#ifndef __atomic_compare_exchange
+void __atomic_compare_exchangeUint8(unsigned char*, unsigned char*, unsigned char*, int, int, int);
+void __atomic_compare_exchangeUint16(unsigned short*, unsigned short*, unsigned short*, int, int, int);
+void __atomic_compare_exchangeUint32(unsigned int*, unsigned int*, unsigned int*, int, int, int);
+void __atomic_compare_exchangeUint64(unsigned long*, unsigned long*, unsigned long*, int, int, int);
+#define __atomic_compare_exchange(p, v, d, x, y, z) _Generic((p), \
+	unsigned char*:  __atomic_compare_exchangeUint8, \
+	unsigned short*: __atomic_compare_exchangeUint16, \
+	unsigned int*:   __atomic_compare_exchangeUint32, \
+	unsigned long*:  __atomic_compare_exchangeUint64 \
+)(p, v, d, x, y, z)
+#endif
+
+static inline __UINT16_TYPE__ __builtin_bswap16 (__UINT16_TYPE__ x) {
+	return x<<8 |
+		x>>8;
+}
+
+static inline __UINT32_TYPE__ __builtin_bswap32 (__UINT32_TYPE__ x) {
+	return x<<24 |
+		(x&0xff00)<<8 |
+		(x&0xff0000)>>8 |
+		x>>24;
+}
+
+static inline __UINT64_TYPE__ __builtin_bswap64 (__UINT64_TYPE__ x) {
+	return x<<56 |
+		(x&0xff00)<<40 |
+		(x&0xff0000)<<24 |
+		(x&0xff000000)<<8 |
+		(x&0xff00000000)>>8 |
+		(x&0xff0000000000)>>24 |
+		(x&0xff000000000000)>>40 |
+		x>>56;
+}
+
+#ifndef __sync_synchronize
+void __qbe_sync_synchronize();
+#define __sync_synchronize(...) __qbe_sync_synchronize()
+#endif
+
+#ifndef __builtin_add_overflow
+_Bool __builtin_add_overflowInt64(long long int, long long int, long long int*);
+_Bool __builtin_add_overflowUint64(long long unsigned, long long unsigned, long long unsigned*);
+#if defined(_WIN32) // long int is 32 bits
+#define __builtin_add_overflow(a, b, p) _Generic((p), \
+	long long signed*:     __builtin_add_overflowInt64, \
+	long long unsigned*:   __builtin_add_overflowUint64 \
+)(a, b, p)
+#else // long int is 64 bits
+#define __builtin_add_overflow(a, b, p) _Generic((p), \
+	long long signed*:     __builtin_add_overflowInt64, \
+	long long unsigned*:   __builtin_add_overflowUint64, \
+	long signed*:          __builtin_add_overflowInt64, \
+	long unsigned*:        __builtin_add_overflowUint64 \
+)(a, b, p)
+#endif
+#endif
+
+#ifndef __builtin_sub_overflow
+_Bool __builtin_sub_overflowInt64(long long int, long long int, long long int*);
+_Bool __builtin_sub_overflowUint64(long long unsigned, long long unsigned, long long unsigned*);
+#if defined(_WIN32) // long int is 32 bits
+#define __builtin_sub_overflow(a, b, p) _Generic((p), \
+	long long signed*:     __builtin_sub_overflowInt64, \
+	long long unsigned*:   __builtin_sub_overflowUint64 \
+)(a, b, p)
+#else // long int is 64 bits
+#define __builtin_sub_overflow(a, b, p) _Generic((p), \
+	long long signed*:     __builtin_sub_overflowInt64, \
+	long long unsigned*:   __builtin_sub_overflowUint64, \
+	long signed*:          __builtin_sub_overflowInt64, \
+	long unsigned*:        __builtin_sub_overflowUint64 \
+)(a, b, p)
+#endif
+#endif
+
+#ifndef __builtin_mul_overflow
+_Bool __builtin_mul_overflowInt64(long long int, long long int, long long int*);
+_Bool __builtin_mul_overflowUint64(long long unsigned, long long unsigned, long long unsigned*);
+#if defined(_WIN32) // long int is 32 bits
+#define __builtin_mul_overflow(a, b, p) _Generic((p), \
+	long long signed*:     __builtin_mul_overflowInt64, \
+	long long unsigned*:   __builtin_mul_overflowUint64 \
+)(a, b, p)
+#else // long int is 64 bits
+#define __builtin_mul_overflow(a, b, p) _Generic((p), \
+	long long signed*:     __builtin_mul_overflowInt64, \
+	long long unsigned*:   __builtin_mul_overflowUint64, \
+	long signed*:          __builtin_mul_overflowInt64, \
+	long unsigned*:        __builtin_mul_overflowUint64 \
+)(a, b, p)
+#endif
+#endif

@@ -4,29 +4,144 @@
 
 package qbecc // import "modernc.org/qbecc/lib"
 
+//TODO jump tables
+/*
+
+jnml@e5-1650:~/tmp/jumptable$ cat main.go
+package main
+
+// int switch_func(int op) {
+//     int result;
+//     switch (op) {
+//         case 0:
+//             result = 100;
+//             break;
+//         case 1:
+//             result = 200;
+//             break;
+//         case 2:
+//             result = 300;
+//             break;
+//         default:
+//             result = -1;
+//             break;
+//     }
+//     return result;
+// }
+
+func switch_func(op int64) int64
+
+func main() {
+	for i := int64(0); i < 4; i++ {
+		println(i, switch_func(i))
+	}
+}
+jnml@e5-1650:~/tmp/jumptable$ cat main.s
+#include "funcdata.h"
+#include "textflag.h"
+
+TEXT ·switch_func(SB), $0-16
+	GO_ARGS
+	NO_LOCAL_POINTERS
+	JMP over
+	JMP case0
+	JMP case1
+	JMP case2
+	QUAD $0
+	QUAD $0
+	QUAD $0
+	QUAD $0
+	QUAD $0
+	QUAD $0
+	QUAD $0
+	QUAD $0
+	QUAD $0
+	QUAD $0
+	QUAD $0
+	QUAD $0
+	QUAD $0
+	QUAD $0
+	QUAD $0
+	QUAD $0
+over:
+	MOVQ op+0(FP), AX
+	CMPQ AX, $2
+	JA   dflt
+	LEAQ ·switch_func+5(SB), CX
+	IMULQ $5, AX
+	ADDQ AX, CX
+	JMP CX
+
+case0:
+	MOVQ $100, AX
+	JMP  done
+
+case1:
+	MOVQ $200, AX
+	JMP  done
+
+case2:
+	MOVQ $300, AX
+	JMP  done
+
+dflt:
+	MOVQ $-1, AX
+done:
+	MOVQ AX, ret+8(FP)
+	RET
+jnml@e5-1650:~/tmp/jumptable$ go run .
+0 100
+1 200
+2 300
+3 -1
+jnml@e5-1650:~/tmp/jumptable$
+
+
+*/
+
 import (
 	"fmt"
+	"math/big"
 
 	"modernc.org/cc/v4"
 )
 
+const (
+	minimalJumpTableDensity = 1. / 3 //TODO benchmark tune
+	minimalJumpTableItems   = 8      //TODO benchmark tune
+)
+
 // ExpressionList ';'
-func (c *ctx) expressionStatement(n *cc.ExpressionStatement) {
+func (c *tux) expressionStatement(n *cc.ExpressionStatement) {
 	if n.ExpressionList == nil {
 		return
 	}
 
+	if c.fn.tempsNesting == 0 {
+		defer c.fn.rewindTemps()
+	}
+
 	switch esCtx, t := c.fn.exprStatementCtx, n.ExpressionList.Type(); {
 	case esCtx != nil && t.Kind() != cc.Void:
-		esCtx.expr = c.expr(n.ExpressionList, rvalue, t)
-		esCtx.typ = t
+		switch {
+		case c.isAggType(t):
+			esCtx.expr = c.expr(n.ExpressionList, aggRvalue, t)
+			esCtx.typ = t
+		default:
+			esCtx.expr = c.expr(n.ExpressionList, rvalue, t)
+			esCtx.typ = t
+		}
 	default:
 		c.expr(n.ExpressionList, void, nil)
 	}
 }
 
 // "return" ExpressionList ';'
-func (c *ctx) jumpStatementReturn(n *cc.JumpStatement) {
+func (c *tux) jumpStatementReturn(n *cc.JumpStatement) {
+	if c.fn.tempsNesting == 0 {
+		defer c.fn.rewindTemps()
+	}
+
 	s := any("")
 	switch {
 	case c.fn.returns.Kind() != cc.Void:
@@ -34,7 +149,16 @@ func (c *ctx) jumpStatementReturn(n *cc.JumpStatement) {
 		case n.ExpressionList != nil:
 			switch {
 			case c.isAggType(c.fn.returns):
-				s = c.expr(n.ExpressionList, lvalue, c.fn.returns)
+				_, info := c.variable(n)
+				switch x := info.(type) {
+				case *escapedVar:
+					s = c.temp("%s add %%.bp., %v\n", c.wordTag, x.offset)
+					p := c.expr(n.ExpressionList, aggRvalue, c.fn.returns)
+					c.blit(n, p, s, n.ExpressionList.Type().Size())
+				default:
+					c.err(n, "internal error: %T %v", x, cc.NodeSource(n))
+					return
+				}
 			default:
 				s = c.expr(n.ExpressionList, rvalue, c.fn.returns)
 			}
@@ -45,10 +169,22 @@ func (c *ctx) jumpStatementReturn(n *cc.JumpStatement) {
 			c.expr(n.ExpressionList, void, c.fn.returns)
 		}
 	}
-	c.w("\tret %s\n", s)
+	switch {
+	case c.fn.inlineStack != nil:
+		switch {
+		case c.isAggType(c.fn.returns):
+			c.w("\t%s =%s copy %s\n", c.fn.inlineStack.returnVar, c.wordTag, s)
+		default:
+			c.w("\t%s =%s copy %s\n", c.fn.inlineStack.returnVar, c.baseType(n, c.fn.returns), s)
+		}
+		c.w("\tjmp %s\n", c.fn.inlineStack.returnLabel)
+	default:
+		c.w("\tret %s\n", s)
+		c.w("%s\n", c.label())
+	}
 }
 
-func (c *ctx) jumpStatement(n *cc.JumpStatement) {
+func (c *tux) jumpStatement(n *cc.JumpStatement) {
 	switch n.Case {
 	case cc.JumpStatementGoto: // "goto" IDENTIFIER ';'
 		c.w("\tjmp @%s\n", n.Token2.Src())
@@ -66,13 +202,15 @@ func (c *ctx) jumpStatement(n *cc.JumpStatement) {
 	}
 }
 
-func (c *ctx) statement(n *cc.Statement) {
+func (c *tux) statement(n *cc.Statement) {
+	c.pos(n)
 	switch n.Case {
 	case cc.StatementLabeled: // LabeledStatement
 		c.labeledStatement(n.LabeledStatement)
 	case cc.StatementCompound: // CompoundStatement
 		c.compoundStatement(n.CompoundStatement)
 	case cc.StatementExpr: // ExpressionStatement
+		// c.w("\n# %v: %s\n", n.Position(), cc.NodeSource(n))
 		c.expressionStatement(n.ExpressionStatement)
 	case cc.StatementSelection: // SelectionStatement
 		c.selectionStatement(n.SelectionStatement)
@@ -87,7 +225,7 @@ func (c *ctx) statement(n *cc.Statement) {
 	}
 }
 
-func (c *ctx) labeledStatement(n *cc.LabeledStatement) {
+func (c *tux) labeledStatement(n *cc.LabeledStatement) {
 	switch n.Case {
 	case cc.LabeledStatementLabel: // IDENTIFIER ':' Statement
 		c.w("@%s\n", n.Token.Src())
@@ -104,7 +242,7 @@ func (c *ctx) labeledStatement(n *cc.LabeledStatement) {
 	}
 }
 
-func (c *ctx) selectionStatement(n *cc.SelectionStatement) {
+func (c *tux) selectionStatement(n *cc.SelectionStatement) {
 	switch n.Case {
 	case cc.SelectionStatementIf: // "if" '(' ExpressionList ')' Statement
 		c.selectionStatementIf(n)
@@ -191,13 +329,21 @@ case 20:
 */
 
 // "switch" '(' ExpressionList ')' Statement
-func (c *ctx) selectionStatementSwitch(n *cc.SelectionStatement) {
+func (c *tux) selectionStatementSwitch(n *cc.SelectionStatement) {
 	el := n.ExpressionList
 	et := el.Type()
 
-	defer c.fn.newSwitchCtx(c.expr(el, rvalue, et), et, n.LabeledStatements())()
+	ctx := c.fn.newSwitchCtx(c.expr(el, rvalue, et), et, n.LabeledStatements(), n)
+	c.fn.newBreakCtx(c.fn.ctx.label())
 
-	ctx := c.fn.switchCtx
+	// if ctx.nCases >= minimalJumpTableItems && ctx.density >= minimalJumpTableDensity {
+	// 	trc("%v: JUMPTABLE nCases=%v density=%v", n.Position(), ctx.nCases, ctx.density)
+	// }
+	defer func() {
+		c.fn.restoreBreakCtx()
+		c.fn.switchCtx = c.fn.switchCtx.prev
+	}()
+
 	var f func(cases []*switchCase, label, comment string)
 	comments := false
 	f = func(cases []*switchCase, label, comment string) {
@@ -216,14 +362,17 @@ func (c *ctx) selectionStatementSwitch(n *cc.SelectionStatement) {
 			case partL[0].isDefault && partR[0].isDefault:
 				// [default] [default]
 				c.w("\tjmp %s\n", ctx.defaultCase.label)
+				c.w("%s\n", c.label())
 			case partL[0].isDefault:
 				// [default] [case x]
 				t := c.temp("w ceq%s %s, %v\n", ctx.suff, ctx.expr, partR[0].val0)
 				c.w("\tjnz %s, %s, %s\n", t, partR[0].label, partL[0].label)
+				c.w("%s\n", c.label())
 			case partR[0].isDefault:
 				// [case x] [default]
 				t := c.temp("w ceq%s %s, %v\n", ctx.suff, ctx.expr, partL[0].val0)
 				c.w("\tjnz %s, %s, %s\n", t, partL[0].label, partR[0].label)
+				c.w("%s\n", c.label())
 			default:
 				//  [case x] [case y]
 				t := c.temp("w ceq%s %s, %v\n", ctx.suff, ctx.expr, partL[0].val0)
@@ -232,6 +381,7 @@ func (c *ctx) selectionStatementSwitch(n *cc.SelectionStatement) {
 				c.w("%s\n", labelR)
 				t = c.temp("w ceq%s %s, %v\n", ctx.suff, ctx.expr, partR[0].val0)
 				c.w("\tjnz %s, %s, %s\n", t, partR[0].label, ctx.defaultCase.label)
+				c.w("%s\n", c.label())
 			}
 		case n == 3:
 			switch {
@@ -240,18 +390,21 @@ func (c *ctx) selectionStatementSwitch(n *cc.SelectionStatement) {
 				t := c.temp("w c%slt%s %s, %v\n", ctx.sign, ctx.suff, ctx.expr, partR[0].val0)
 				labelR := c.label()
 				c.w("\tjnz %s, %s, %s\n", t, ctx.defaultCase.label, labelR)
+				c.w("%s\n", c.label())
 				f(partR, labelR, fmt.Sprintf(" # %s >= %v", ctx.expr, partR[0].val0))
 			case partR[1].isDefault:
 				// [case x] [case y, default]
 				t := c.temp("w ceq%s %s, %v\n", ctx.suff, ctx.expr, partL[0].val0)
 				labelR := c.label()
 				c.w("\tjnz %s, %s, %s\n", t, partL[0].label, labelR)
+				c.w("%s\n", c.label())
 				f(partR, labelR, fmt.Sprintf(" # %s > %v", ctx.expr, partL[0].val0))
 			default:
 				// [case x] [case y,  case z]
 				t := c.temp("w ceq%s %s, %v\n", ctx.suff, ctx.expr, partL[0].val0)
 				labelR := c.label()
 				c.w("\tjnz %s, %s, %s\n", t, partL[0].label, labelR)
+				c.w("%s\n", c.label())
 				f(partR, labelR, fmt.Sprintf(" # %s > %v", ctx.expr, partL[0].val0))
 			}
 		case n > 3:
@@ -266,71 +419,133 @@ func (c *ctx) selectionStatementSwitch(n *cc.SelectionStatement) {
 	c.statement(n.Statement)
 	if ctx.defaultCase.LabeledStatement == nil {
 		c.w("%s\n\tjmp %s\n", ctx.cases[0].label, c.fn.breakCtx.label)
+		c.w("%s\n", c.label())
 	}
 	c.w("%s\n", c.fn.breakCtx.label)
 }
 
 // "case" ConstantExpression ':' Statement
-func (c *ctx) labeledStatementSwitchLabel(n *cc.LabeledStatement) {
+func (c *tux) labeledStatementSwitchLabel(n *cc.LabeledStatement) {
 	ctx := c.fn.switchCtx
 	cs := ctx.cases[ctx.case2index[n]]
 	c.w("%s\n\tjmp %s\n", c.label(), cs.label)
-	// c.w("%s # %v\n", cs.label, n.Position())
 	c.w("%s\n", cs.label)
 	c.statement(n.Statement)
 }
 
-func (c *ctx) jumpStatementBreak(n *cc.JumpStatement) {
+func (c *tux) jumpStatementBreak(n *cc.JumpStatement) {
 	c.w("%s\n\tjmp %s\n", c.label(), c.fn.breakCtx.label)
 	c.w("%s\n", c.label())
 }
 
-func (c *ctx) jumpStatementContinue(n *cc.JumpStatement) {
+func (c *tux) jumpStatementContinue(n *cc.JumpStatement) {
 	c.w("%s\n\tjmp %s\n", c.label(), c.fn.continueCtx.label)
 	c.w("%s\n", c.label())
 }
 
+func (c *tux) isZero(n cc.ExpressionNode) (r bool) {
+	switch x := n.Value().(type) {
+	case *cc.UnknownValue:
+		return false
+	case cc.Int64Value:
+		return x == 0
+	case cc.UInt64Value:
+		return x == 0
+	case cc.Float64Value:
+		return x == 0
+	case *cc.LongDoubleValue:
+		return (*big.Float)(x).Sign() == 0
+	default:
+		return false
+	}
+}
+
+func (c *tux) isNonzero(n cc.ExpressionNode) (r bool) {
+	switch x := n.Value().(type) {
+	case *cc.UnknownValue:
+		return false
+	case cc.Int64Value:
+		return x != 0
+	case cc.UInt64Value:
+		return x != 0
+	case cc.Float64Value:
+		return x != 0
+	case *cc.LongDoubleValue:
+		return (*big.Float)(x).Sign() != 0
+	default:
+		return false
+	}
+}
+
 // "if" '(' ExpressionList ')' Statement
-func (c *ctx) selectionStatementIf(n *cc.SelectionStatement) {
+func (c *tux) selectionStatementIf(n *cc.SelectionStatement) {
+	a := c.label()
+	z := c.label()
 	//	jnz expr @a, @z
 	// @a
 	//	stmt
 	// @z
-	a := c.label()
-	z := c.label()
-	e := c.expr(n.ExpressionList, rvalue, n.ExpressionList.Type())
-	c.w("\tjnz %v, %s, %s\n", e, a, z)
-	c.w("%s\n", a)
-	c.statement(n.Statement)
-	c.w("%s\n", z)
+	e := c.bool(n.ExpressionList)
+	switch {
+	case c.isZero(n.ExpressionList):
+		c.expr(n.ExpressionList, rvalue, n.ExpressionList.Type())
+		c.w("\tjmp %s\n", z)
+		c.w("%s\n", c.label())
+		c.statement(n.Statement)
+		c.w("%s\n", z)
+	case c.isNonzero(n.ExpressionList):
+		c.statement(n.Statement)
+	default:
+		c.w("\tjnz %v, %s, %s\n", e, a, z)
+		c.w("%s\n", a)
+		c.statement(n.Statement)
+		c.w("%s\n", z)
+	}
 }
 
 // "if" '(' ExpressionList ')' Statement "else" Statement
-func (c *ctx) selectionStatementIfElse(n *cc.SelectionStatement) {
+func (c *tux) selectionStatementIfElse(n *cc.SelectionStatement) {
+	a := c.label()
+	b := c.label()
+	z := c.label()
 	//	jnz expr @a, @b
 	// @a
 	//	stmt
-	// @x
 	//	jmp @z
 	// @b
 	//	stmt2
 	// @z
-	a := c.label()
-	x := c.label()
-	b := c.label()
-	z := c.label()
-	e := c.expr(n.ExpressionList, rvalue, n.ExpressionList.Type())
-	c.w("\tjnz %v, %s, %s\n", e, a, b)
-	c.w("%s\n", a)
-	c.statement(n.Statement)
-	c.w("%s\n", x)
-	c.w("\tjmp %s\n", z)
-	c.w("%s\n", b)
-	c.statement(n.Statement2)
-	c.w("%s\n", z)
+	e := c.bool(n.ExpressionList)
+	switch {
+	case c.isZero(n.ExpressionList):
+		c.w("\tjmp %s\n", b)
+		c.w("%s\n", a)
+		c.statement(n.Statement)
+		c.w("%s\n", c.label())
+		c.w("\tjmp %s\n", z)
+		c.w("%s\n", b)
+		c.statement(n.Statement2)
+		c.w("%s\n", z)
+	case c.isNonzero(n.ExpressionList):
+		c.statement(n.Statement)
+		c.w("%s\n", c.label())
+		c.w("\tjmp %s\n", z)
+		c.w("%s\n", b)
+		c.statement(n.Statement2)
+		c.w("%s\n", z)
+	default:
+		c.w("\tjnz %v, %s, %s\n", e, a, b)
+		c.w("%s\n", a)
+		c.statement(n.Statement)
+		c.w("%s\n", c.label())
+		c.w("\tjmp %s\n", z)
+		c.w("%s\n", b)
+		c.statement(n.Statement2)
+		c.w("%s\n", z)
+	}
 }
 
-func (c *ctx) iterationStatement(n *cc.IterationStatement) {
+func (c *tux) iterationStatement(n *cc.IterationStatement) {
 	switch n.Case {
 	case cc.IterationStatementWhile: // "while" '(' ExpressionList ')' Statement
 		c.iterationStatementWhile(n)
@@ -346,56 +561,72 @@ func (c *ctx) iterationStatement(n *cc.IterationStatement) {
 }
 
 // "do" Statement "while" '(' ExpressionList ')' ';'
-func (c *ctx) iterationStatementDo(n *cc.IterationStatement) {
+func (c *tux) iterationStatementDo(n *cc.IterationStatement) {
+	a := c.label()
+	cont := c.fn.newContinueCtx(c.label())
+	z := c.fn.newBreakCtx(c.label())
 	// @a
 	//	stmt
 	// @cont
 	//	jnz expr @a, @z
 	// @z
-	a := c.label()
-	cont := c.label()
-	z := c.label()
 
-	defer c.fn.newBreakCtx(z)()
-	defer c.fn.newContinueCtx(cont)()
+	defer c.fn.restoreBreakCtx()
+	defer c.fn.restoreContinueCtx()
 
 	c.w("%s\n", a)
 	c.statement(n.Statement)
 	c.w("%s\n", cont)
-	e := c.expr(n.ExpressionList, rvalue, n.ExpressionList.Type())
-	c.w("\tjnz %v, %s, %s\n", e, a, z)
+	e := c.bool(n.ExpressionList)
+	switch {
+	case c.isZero(n.ExpressionList):
+		c.w("\tjmp %s\n", z)
+	case c.isNonzero(n.ExpressionList):
+		c.w("\tjmp %s\n", a)
+	default:
+		c.w("\tjnz %v, %s, %s\n", e, a, z)
+	}
 	c.w("%s\n", z)
 }
 
 // "while" '(' ExpressionList ')' Statement
-func (c *ctx) iterationStatementWhile(n *cc.IterationStatement) {
+func (c *tux) iterationStatementWhile(n *cc.IterationStatement) {
+	a := c.fn.newContinueCtx(c.label())
+	b := c.label()
+	z := c.fn.newBreakCtx(c.label())
 	// @a
 	//	jnz expr @b, @z
 	// @b
 	//	stmt
-	// @x
 	//	jmp @a
 	// @z
-	a := c.label()
-	b := c.label()
-	x := c.label()
-	z := c.label()
 
-	defer c.fn.newBreakCtx(z)()
-	defer c.fn.newContinueCtx(a)()
+	defer c.fn.restoreBreakCtx()
+	defer c.fn.restoreContinueCtx()
 
 	c.w("%s\n", a)
-	e := c.expr(n.ExpressionList, rvalue, n.ExpressionList.Type())
-	c.w("\tjnz %v, %s, %s\n", e, b, z)
+	e := c.bool(n.ExpressionList)
+	switch {
+	case c.isZero(n.ExpressionList):
+		c.w("\tjmp %s\n", z)
+	case c.isNonzero(n.ExpressionList):
+		// nop
+	default:
+		c.w("\tjnz %v, %s, %s\n", e, b, z)
+	}
 	c.w("%s\n", b)
 	c.statement(n.Statement)
-	c.w("%s\n", x)
+	c.w("%s\n", c.label())
 	c.w("\tjmp %s\n", a)
 	c.w("%s\n", z)
 }
 
 // "for" '(' Declaration ExpressionList ';' ExpressionList ')' Statement
-func (c *ctx) iterationStatementForDecl(n *cc.IterationStatement) {
+func (c *tux) iterationStatementForDecl(n *cc.IterationStatement) {
+	a := c.label()
+	b := c.label()
+	cont := c.fn.newContinueCtx(c.label())
+	z := c.fn.newBreakCtx(c.label())
 	//	decl
 	// @a
 	//	jnz expr @b, @z
@@ -403,36 +634,40 @@ func (c *ctx) iterationStatementForDecl(n *cc.IterationStatement) {
 	//	stmt
 	// @cont
 	//	expr2
-	// @x
 	//	jmp @a
 	// @z
 
-	a := c.label()
-	b := c.label()
-	cont := c.label()
-	x := c.label()
-	z := c.label()
-
-	defer c.fn.newBreakCtx(z)()
-	defer c.fn.newContinueCtx(cont)()
+	defer c.fn.restoreBreakCtx()
+	defer c.fn.restoreContinueCtx()
 
 	c.blockItemDecl(n.Declaration)
 	c.w("%s\n", a)
 	if n.ExpressionList != nil {
-		e2 := c.expr(n.ExpressionList, rvalue, n.ExpressionList.Type())
-		c.w("\tjnz %v, %s, %s\n", e2, b, z)
+		e2 := c.bool(n.ExpressionList)
+		switch {
+		case c.isZero(n.ExpressionList):
+			c.w("\tjmp %s\n", z)
+		case c.isNonzero(n.ExpressionList):
+			// nop
+		default:
+			c.w("\tjnz %v, %s, %s\n", e2, b, z)
+		}
 	}
 	c.w("%s\n", b)
 	c.statement(n.Statement)
 	c.w("%s\n", cont)
 	c.expr(n.ExpressionList2, void, nil)
-	c.w("%s\n", x)
+	c.w("%s\n", c.label())
 	c.w("\tjmp %s\n", a)
 	c.w("%s\n", z)
 }
 
 // "for" '(' ExpressionList ';' ExpressionList ';' ExpressionList ')' Statement
-func (c *ctx) iterationStatementFor(n *cc.IterationStatement) {
+func (c *tux) iterationStatementFor(n *cc.IterationStatement) {
+	a := c.label()
+	b := c.label()
+	cont := c.fn.newContinueCtx(c.label())
+	z := c.fn.newBreakCtx(c.label())
 	//	expr1
 	// @a
 	//	jnz expr2 @b, @z
@@ -440,39 +675,39 @@ func (c *ctx) iterationStatementFor(n *cc.IterationStatement) {
 	//	stmt
 	// @cont
 	//	expr3
-	// @x
 	//	jmp @a
 	// @z
 
-	a := c.label()
-	b := c.label()
-	cont := c.label()
-	x := c.label()
-	z := c.label()
-
-	defer c.fn.newBreakCtx(z)()
-	defer c.fn.newContinueCtx(cont)()
+	defer c.fn.restoreBreakCtx()
+	defer c.fn.restoreContinueCtx()
 
 	c.expr(n.ExpressionList, void, nil)
 	c.w("%s\n", a)
 	if n.ExpressionList2 != nil {
-		e2 := c.expr(n.ExpressionList2, rvalue, n.ExpressionList2.Type())
-		c.w("\tjnz %v, %s, %s\n", e2, b, z)
+		e2 := c.bool(n.ExpressionList2)
+		switch {
+		case c.isZero(n.ExpressionList2):
+			c.w("\tjmp %s\n", z)
+		case c.isNonzero(n.ExpressionList2):
+			// nop
+		default:
+			c.w("\tjnz %v, %s, %s\n", e2, b, z)
+		}
 	}
 	c.w("%s\n", b)
 	c.statement(n.Statement)
 	c.w("%s\n", cont)
 	c.expr(n.ExpressionList3, void, nil)
-	c.w("%s\n", x)
+	c.w("%s\n", c.label())
 	c.w("\tjmp %s\n", a)
 	c.w("%s\n", z)
 }
 
-func (c *ctx) label() string {
+func (c *tux) label() string {
 	return fmt.Sprintf("@.%v", c.id())
 }
 
-func (c *ctx) blockItemDeclAutomatic(n *cc.InitDeclarator) {
+func (c *tux) blockItemDeclAutomatic(n *cc.InitDeclarator) {
 	if n.Asm != nil {
 		c.err(n, "assembler statements not supported")
 		return
@@ -490,7 +725,8 @@ func (c *ctx) blockItemDeclAutomatic(n *cc.InitDeclarator) {
 }
 
 // Declaration
-func (c *ctx) blockItemDecl(n *cc.Declaration) {
+func (c *tux) blockItemDecl(n *cc.Declaration) {
+	// c.w("\n# %v: %s\n", n.Position(), cc.NodeSource(n))
 	switch n.Case {
 	case cc.DeclarationDecl: // DeclarationSpecifiers InitDeclaratorList AttributeSpecifierList ';'
 		for l := n.InitDeclaratorList; l != nil; l = l.InitDeclaratorList {
@@ -506,19 +742,29 @@ func (c *ctx) blockItemDecl(n *cc.Declaration) {
 			case cc.Automatic:
 				c.blockItemDeclAutomatic(l.InitDeclarator)
 			default:
-				panic(todo("%v: %v %v", n.Position(), n.Case, cc.NodeSource(n)))
+				c.err(n, "internal error: %v %v", n.Case, cc.NodeSource(n))
+				return
 			}
 		}
 	case cc.DeclarationAssert: // StaticAssertDeclaration
-		panic(todo("%v: %v %s", n.Position(), n.Case, cc.NodeSource(n)))
+		c.err(n, "internal error: %v %s", n.Case, cc.NodeSource(n))
+		return
 	case cc.DeclarationAuto: // "__auto_type" Declarator '=' Initializer ';'
-		panic(todo("%v: %v %s", n.Position(), n.Case, cc.NodeSource(n)))
+		switch n.Declarator.StorageDuration() {
+		case cc.Automatic:
+			_, info := c.variable(n.Declarator)
+			c.initializer(n.Initializer, info, n.Declarator.Type())
+		default:
+			c.err(n, "internal error: %v %s", n.Declarator.StorageDuration(), cc.NodeSource(n))
+			return
+		}
 	default:
-		c.err(n, "internal error %T.%s", n, n.Case)
+		c.err(n, "internal error: %T.%s", n, n.Case)
+		return
 	}
 }
 
-func (c *ctx) blockItem(n *cc.BlockItem) {
+func (c *tux) blockItem(n *cc.BlockItem) {
 	switch n.Case {
 	case cc.BlockItemDecl: // Declaration
 		c.blockItemDecl(n.Declaration)
@@ -536,10 +782,8 @@ func (c *ctx) blockItem(n *cc.BlockItem) {
 // CompoundStatement:
 //	'{' BlockItemList '}'
 
-func (c *ctx) compoundStatement(n *cc.CompoundStatement) {
-	c.pos(n.Token)
+func (c *tux) compoundStatement(n *cc.CompoundStatement) {
 	for l := n.BlockItemList; l != nil; l = l.BlockItemList {
 		c.blockItem(l.BlockItem)
 	}
-	c.pos(n.Token2)
 }

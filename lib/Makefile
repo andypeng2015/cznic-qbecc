@@ -2,30 +2,43 @@
 # Use of this source code is governed by a BSD-style
 # license that can be found in the LICENSE file.
 
-.PHONY:	all clean edit editor work shorttest test todo review
+.PHONY:	all asm bench clean edit editor work test todo review shorttest csmith bgsmith rsync
+
+GOOS := $(shell go env GOOS)
+GOARCH := $(shell go env GOARCH)
 
 all: editor
 	golint
 	staticcheck
 
+asm:
+	echo "//go:build ignore" > atomic_${GOOS}_${GOARCH}.s
+	gcc atomic.c -S
+	cat atomic.s >> atomic_linux_amd64.s
+	rm atomic.s
+
+bench:
+	go test -timeout 24h -run @ -bench . -benchtime 5s 2>&1 | go run benchreport.go
+
 clean:
 	rm -f log-* cpu.test mem.test *.out go.work*
 	go clean
+
+csmith:
+	go test -v -timeout 24h -run TestCSmith -trc
 
 edit:
 	@touch log
 	@if [ -f "Session.vim" ]; then gvim -S & else gvim -p Makefile ../go.mod builder.json *.h *.go & fi
 
-editor:
+editor: asm
 	stringer -type=fileType,symbolType,mode,refType
 	gofmt -l -s -w .
-	go test -c -o /dev/null ./...
+	go test -c -o /dev/null
+	go build -o /dev/null benchreport.go
 	go build -o /dev/null logextractor.go
 	go install -v  ..
 	staticcheck 2>&1
-
-shorttest:
-	go test -short -v -timeout 24h
 
 work:
 	rm -f go.work*
@@ -36,7 +49,7 @@ test:
 	go test -v -timeout 24h
 
 todo:
-	go test -v -timeout 24h 2>&1 | tee log || true
+	go test -short -v -timeout 24h -run TestExec 2>&1 | tee log || true
 	grep -a \
 		' FAIL: ~' log | \
 		sed 's/.* FAIL: \(.*\)/\1/p' | \
@@ -63,3 +76,11 @@ review:
 		done
 	ls -l log-review
 
+shorttest:
+	go test -v -timeout 24h -short -failfast
+
+bgsmith:
+	GOMAXPROCS=1 go test -v -timeout 2400h -run TestCSmith -trc -csmithn 1000000 -csmith 2399h
+
+rsync:
+	rsync -avz --delete ../../qbecc/ rpi5:src/modernc.org/qbecc/
