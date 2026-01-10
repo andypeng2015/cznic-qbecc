@@ -1108,11 +1108,6 @@ func TestCSmith(t *testing.T) {
 		t.Skip("skipped: -short")
 	}
 
-	switch target {
-	case "linux/arm64":
-		t.Skip("TODO https://gitlab.com/cznic/qbecc/-/issues/5")
-	}
-
 	t.Logf("using C compiler at %s", gcc)
 	t.Logf("valgrind: %s", valgrind)
 	csmithBin, err := exec.LookPath("csmith")
