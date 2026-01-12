@@ -829,37 +829,6 @@ func shellQuiet(timeout time.Duration, cmd string, args ...string) (out []byte, 
 }
 
 func TestQuickJS(t *testing.T) {
-	switch target {
-	case "linux/arm64":
-		t.Skip("TODO")
-		//	jnml@rpi5:~/src/modernc.org/qbecc/lib $ go test -v -timeout 24h -run QuickJS -no-valgrind |& tee log
-		//	=== RUN   TestQuickJS
-		//	mkdir -p .obj .obj/examples .obj/tests
-		//	qbecc -g -Wall -MMD -MF .obj/qjs.o.d -Wno-array-bounds -Wno-format-truncation -Wno-infinite-recursion -fwrapv  -D_GNU_SOURCE -DCONFIG_VERSION=\"2025-09-13\" -O2 -c -o .obj/qjs.o qjs.c
-		//	qbecc -g -Wall -MMD -MF .obj/qjsc.o.d -Wno-array-bounds -Wno-format-truncation -Wno-infinite-recursion -fwrapv  -D_GNU_SOURCE -DCONFIG_VERSION=\"2025-09-13\" -DCONFIG_CC=\"qbecc\" -DCONFIG_PREFIX=\"/usr/local\" -O2 -c -o .obj/qjsc.o qjsc.c
-		//	qbecc -g -Wall -MMD -MF .obj/quickjs.o.d -Wno-array-bounds -Wno-format-truncation -Wno-infinite-recursion -fwrapv  -D_GNU_SOURCE -DCONFIG_VERSION=\"2025-09-13\" -O2 -c -o .obj/quickjs.o quickjs.c
-		//	-: exit status 1 quickjs.s: Assembler messages:
-		//	quickjs.s:710924: Warning: value 0xffffffffff10 truncated to 0xff10
-		//	quickjs.s:710930: Warning: value 0xfffffffffed4 truncated to 0xfed4
-		//	quickjs.s:710936: Warning: value 0xfffffffffed4 truncated to 0xfed4
-		//	quickjs.s:710942: Warning: value 0xfffffffffe98 truncated to 0xfe98
-		//	quickjs.s:710948: Warning: value 0xfffffffffe98 truncated to 0xfe98
-		//	quickjs.s:710954: Warning: value 0xfffffffffe5c truncated to 0xfe5c
-		//	quickjs.s:710960: Warning: value 0xfffffffffe5c truncated to 0xfe5c
-		//	quickjs.s:710966: Warning: value 0xfffffffffe20 truncated to 0xfe20
-		//	quickjs.s:749939: Warning: value 0xffffffffffff truncated to 0xffff
-		//	quickjs.s:795839: Error: symbol `.L91' is already defined
-		//	quickjs.s:795836: Error: conditional branch out of range
-		//
-		//	make: *** [Makefile:329: .obj/quickjs.o] Error 1
-		//	    all_test.go:926: FAIL err=exit status 2
-		//	--- FAIL: TestQuickJS (15.30s)
-		//	FAIL
-		//	exit status 1
-		//	FAIL	modernc.org/qbecc/lib	15.306s
-		//	jnml@rpi5:~/src/modernc.org/qbecc/lib $
-	}
-
 	const destDir = "tmp"
 	os.RemoveAll(destDir)
 	if err := os.Mkdir(destDir, 0770); err != nil {
@@ -1674,72 +1643,70 @@ func BenchmarkQBECC(b *testing.B) {
 		b.Fatal(err)
 	}
 
-	if target != "linux/arm64" { //TODO
-		if err := util.InDir(qdir, func() error {
-			if _, err := shellEcho(time.Minute,
-				"sed",
-				"-i",
-				"-e", `s/DEFINES+=-DHAVE_CLOSEFROM/# DEFINES+=-DHAVE_CLOSEFROM/`,
-				"Makefile",
-			); err != nil {
-				return fmt.Errorf("FAIL err=%v", err)
-			}
-
-			if _, err := shellEcho(time.Minute,
-				"sed",
-				"-i",
-				"-e", `s/DIRECT_DISPATCH \+1/DIRECT_DISPATCH 0/`,
-				"-e", `s/#define CONFIG_STACK_CHECK/#define NO_CONFIG_STACK_CHECK/`,
-				"quickjs.c",
-			); err != nil {
-				return fmt.Errorf("FAIL err=%v", err)
-			}
-
-			if _, err := shellEcho(time.Minute,
-				"sed",
-				"-i",
-				"-e", `s/ret = select(fd_max.*/ret = 0;/`,
-				"quickjs-libc.c",
-			); err != nil {
-				return fmt.Errorf("FAIL err=%v", err)
-			}
-
-			if _, err := shellEcho(10*time.Minute, "sh", "-c", "QBECCFLAGS=--extended-errors make CC=qbecc qjs 2>&1 > /dev/null"); err != nil {
-				return fmt.Errorf("FAIL err=%v", err)
-			}
-
-			return nil
-		}); err != nil {
-			b.Fatal(err)
+	if err := util.InDir(qdir, func() error {
+		if _, err := shellEcho(time.Minute,
+			"sed",
+			"-i",
+			"-e", `s/DEFINES+=-DHAVE_CLOSEFROM/# DEFINES+=-DHAVE_CLOSEFROM/`,
+			"Makefile",
+		); err != nil {
+			return fmt.Errorf("FAIL err=%v", err)
 		}
 
-		qjsBin := "./" + filepath.Join(qdir, "qjs")
-		m, err := filepath.Glob(filepath.Join("testdata", "quickjs", "*.js"))
-		if err != nil {
-			b.Fatal(err)
+		if _, err := shellEcho(time.Minute,
+			"sed",
+			"-i",
+			"-e", `s/DIRECT_DISPATCH \+1/DIRECT_DISPATCH 0/`,
+			"-e", `s/#define CONFIG_STACK_CHECK/#define NO_CONFIG_STACK_CHECK/`,
+			"quickjs.c",
+		); err != nil {
+			return fmt.Errorf("FAIL err=%v", err)
 		}
 
-		for _, v := range m {
-			base := filepath.Base(v)
-			b.Run(fmt.Sprintf("qjs:%s", base), func(b *testing.B) {
-				buf, err := os.ReadFile(v)
-				if err != nil {
-					b.Fatal(err)
-				}
-
-				buf = bytes.Replace(buf, []byte("$N"), []byte(fmt.Sprint(b.N)), 1)
-				ofn := filepath.Join(qdir, base)
-				if err := os.WriteFile(ofn, buf, 0660); err != nil {
-					b.Fatal(err)
-				}
-
-				cmd := exec.Command(qjsBin, "--std", ofn)
-				b.ResetTimer()
-				if out, err := cmd.CombinedOutput(); err != nil {
-					b.Fatalf("err=%v out=%s", err, out)
-				}
-			})
+		if _, err := shellEcho(time.Minute,
+			"sed",
+			"-i",
+			"-e", `s/ret = select(fd_max.*/ret = 0;/`,
+			"quickjs-libc.c",
+		); err != nil {
+			return fmt.Errorf("FAIL err=%v", err)
 		}
+
+		if _, err := shellEcho(10*time.Minute, "sh", "-c", "QBECCFLAGS=--extended-errors make CC=qbecc qjs 2>&1 > /dev/null"); err != nil {
+			return fmt.Errorf("FAIL err=%v", err)
+		}
+
+		return nil
+	}); err != nil {
+		b.Fatal(err)
+	}
+
+	qjsBin := "./" + filepath.Join(qdir, "qjs")
+	m, err := filepath.Glob(filepath.Join("testdata", "quickjs", "*.js"))
+	if err != nil {
+		b.Fatal(err)
+	}
+
+	for _, v := range m {
+		base := filepath.Base(v)
+		b.Run(fmt.Sprintf("qjs:%s", base), func(b *testing.B) {
+			buf, err := os.ReadFile(v)
+			if err != nil {
+				b.Fatal(err)
+			}
+
+			buf = bytes.Replace(buf, []byte("$N"), []byte(fmt.Sprint(b.N)), 1)
+			ofn := filepath.Join(qdir, base)
+			if err := os.WriteFile(ofn, buf, 0660); err != nil {
+				b.Fatal(err)
+			}
+
+			cmd := exec.Command(qjsBin, "--std", ofn)
+			b.ResetTimer()
+			if out, err := cmd.CombinedOutput(); err != nil {
+				b.Fatalf("err=%v out=%s", err, out)
+			}
+		})
 	}
 
 	dir := filepath.Join(destDir, "sqlite")
