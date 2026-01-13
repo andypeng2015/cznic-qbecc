@@ -75,11 +75,7 @@ var (
 )
 
 func init() {
-	var a []string
-	if s := os.Getenv("QBECC"); s != "" {
-		a = append(a, s)
-	}
-	for _, s := range append(a, "cc", "gcc", "clang") {
+	for _, s := range []string{"cc", "gcc", "clang"} {
 		if s, err := exec.LookPath(s); err == nil {
 			gcc = s
 			break
