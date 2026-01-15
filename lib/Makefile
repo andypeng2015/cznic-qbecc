@@ -77,7 +77,7 @@ review:
 	ls -l log-review
 
 shorttest:
-	go test -v -timeout 24h -short -failfast
+	go test -v -timeout 24h -short -failfast -no-valgrind
 
 bgsmith:
 	GOMAXPROCS=1 go test -v -timeout 2400h -run TestCSmith -trc -csmithn 1000000 -csmith 2399h

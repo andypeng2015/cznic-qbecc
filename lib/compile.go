@@ -445,7 +445,7 @@ func (c *tux) directive(s string, args ...any) {
 		id = len(c.directives)
 		c.directives[s] = id
 	}
-	c.w("\tstorew %v, $__qbe_directive.%x\n", id, c.uid)
+	c.w("\tstorew %v, $__qbe_directive.%[1]v.%x\n", id, c.uid)
 }
 
 func (c *tux) pos(n cc.Node) {
@@ -632,9 +632,6 @@ func (t *Task) compileOne(in *compilerFile) bool {
 	}
 
 	c.emitComplits()
-	if len(c.directives) != 0 {
-		c.w("\ndata $__qbe_directive.%x = { w 0 }\n", c.uid)
-	}
 	if t.dumpSSA {
 		fmt.Fprintf(os.Stderr, "# ==== SSA\n%s", c.buf.b.Bytes())
 	}
