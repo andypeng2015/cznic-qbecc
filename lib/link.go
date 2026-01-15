@@ -327,7 +327,13 @@ func (t *Task) link() {
 		if fn == "" {
 			fn = "a.out"
 		}
-		args := []string{"-o", fn, "-no-pie"}
+		args := []string{"-o", fn}
+		switch target {
+		case "freebsd/amd64":
+			// nop
+		default:
+			args = append(args, "-no-pie")
+		}
 		if t.w {
 			args = append(args, "-w")
 		}

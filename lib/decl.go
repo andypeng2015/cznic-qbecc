@@ -820,6 +820,11 @@ func (c *tux) externalDeclaration(n *cc.ExternalDeclaration) {
 	case cc.ExternalDeclarationDecl: // Declaration
 		c.externalDeclarationDecl(n.Declaration)
 	case cc.ExternalDeclarationAsmStmt: // AsmStatement
+		switch asm := n.AsmStatement.Asm; {
+		case asm.AsmArgList == nil && strings.HasPrefix(asm.Token3.SrcStr(), `".symver`):
+			return
+		}
+
 		c.err(n, "assembler statements not supported")
 	case cc.ExternalDeclarationEmpty: // ';'
 		// ok
