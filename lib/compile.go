@@ -103,7 +103,6 @@ type tux struct {
 	complexfT        cc.Type
 	complexlT        cc.Type
 	complits         []*complit
-	currentFile      string
 	directives       map[string]int
 	file             *compilerFile
 	files            map[string]int // .file num path
@@ -460,10 +459,7 @@ func (c *tux) pos(n cc.Node) {
 		id = len(c.files)
 		c.files[fn] = id
 	}
-	if fn != c.currentFile {
-		c.currentFile = fn
-		c.directive(".file %v %q", id, fn)
-	}
+	c.directive(".file %v %q", id, fn)
 	c.directive(".loc %v %v %v", id, p.Line, p.Column)
 }
 
@@ -584,7 +580,13 @@ func (t *Task) asmFile(in string, c *tux) (err error) {
 						continue next
 					}
 
-					a[i] = x[int(n)]
+					a[i] = ""
+					if s, ok := x[int(n)]; ok {
+						a[i] = s
+						if strings.HasPrefix(s, ".file") {
+							delete(x, int(n))
+						}
+					}
 				}
 			}
 		}
