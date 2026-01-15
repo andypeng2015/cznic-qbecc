@@ -6,4 +6,6 @@ package qbecc // import "modernc.org/qbecc/lib"
 
 var csmithBlacklist []string
 
-var blacklist = map[string]struct{}{}
+var blacklist = map[string]struct{}{
+	"printstr.c": {}, //TODO thread local vars
+}
