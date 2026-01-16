@@ -103,6 +103,7 @@ type tux struct {
 	complexfT        cc.Type
 	complexlT        cc.Type
 	complits         []*complit
+	currentFile      string
 	directives       map[string]int
 	file             *compilerFile
 	files            map[string]int // .file num path
@@ -444,7 +445,7 @@ func (c *tux) directive(s string, args ...any) {
 		id = len(c.directives)
 		c.directives[s] = id
 	}
-	c.w("\tstorew %v, $__qbe_directive.%[1]v.%x\n", id, c.uid)
+	c.w("\tstorew %v, $__qbe_directive.%x\n", id, c.uid)
 }
 
 func (c *tux) pos(n cc.Node) {
@@ -459,7 +460,10 @@ func (c *tux) pos(n cc.Node) {
 		id = len(c.files)
 		c.files[fn] = id
 	}
-	c.directive(".file %v %q", id, fn)
+	if fn != c.currentFile {
+		c.currentFile = fn
+		c.directive(".file %v %q", id, fn)
+	}
 	c.directive(".loc %v %v %v", id, p.Line, p.Column)
 }
 
@@ -580,13 +584,7 @@ func (t *Task) asmFile(in string, c *tux) (err error) {
 						continue next
 					}
 
-					a[i] = ""
-					if s, ok := x[int(n)]; ok {
-						a[i] = s
-						if strings.HasPrefix(s, ".file") {
-							delete(x, int(n))
-						}
-					}
+					a[i] = x[int(n)]
 				}
 			}
 		}
@@ -634,6 +632,9 @@ func (t *Task) compileOne(in *compilerFile) bool {
 	}
 
 	c.emitComplits()
+	if len(c.directives) != 0 {
+		c.w("\ndata $__qbe_directive.%x = { w 0 }\n", c.uid)
+	}
 	if t.dumpSSA {
 		fmt.Fprintf(os.Stderr, "# ==== SSA\n%s", c.buf.b.Bytes())
 	}
