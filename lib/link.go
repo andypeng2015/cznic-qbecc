@@ -378,8 +378,14 @@ func (t *Task) link() {
 }
 
 func (t *Task) linkGoABI0() {
-	if t.goos != "linux" || t.goarch != "amd64" {
-		t.err(nil, "unsupported os/arsh: %s/%s", t.goos, t.goarch)
+	switch target {
+	case
+		"freebsd/amd64",
+		"linux/amd64":
+
+		// ok
+	default:
+		t.err(nil, "unsupported os/arch: %s/%s", t.goos, t.goarch)
 		return
 	}
 

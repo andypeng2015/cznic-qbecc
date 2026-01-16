@@ -103,7 +103,6 @@ type tux struct {
 	complexfT        cc.Type
 	complexlT        cc.Type
 	complits         []*complit
-	currentFile      string
 	directives       map[string]int
 	file             *compilerFile
 	files            map[string]int // .file num path
@@ -445,7 +444,7 @@ func (c *tux) directive(s string, args ...any) {
 		id = len(c.directives)
 		c.directives[s] = id
 	}
-	c.w("\tstorew %v, $__qbe_directive.%x\n", id, c.uid)
+	c.w("\tstorew %v, $__qbe_directive_%[1]v.%x\n", id, c.uid)
 }
 
 func (c *tux) pos(n cc.Node) {
@@ -460,10 +459,7 @@ func (c *tux) pos(n cc.Node) {
 		id = len(c.files)
 		c.files[fn] = id
 	}
-	if fn != c.currentFile {
-		c.currentFile = fn
-		c.directive(".file %v %q", id, fn)
-	}
+	c.directive(".file %v %q", id, fn)
 	c.directive(".loc %v %v %v", id, p.Line, p.Column)
 }
 
@@ -547,16 +543,7 @@ func (t *Task) asmFile(in string, c *tux) (err error) {
 	}
 
 	if c.needAtomics {
-		switch s := fmt.Sprintf("%s/%s", t.goos, t.goarch); s {
-		case "linux/amd64":
-			asm.w("\n%s\n", atomicLinuxAmd64)
-		case "linux/arm64":
-			asm.w("\n%s\n", atomicLinuxArm64)
-		default:
-			err = fmt.Errorf("%s: atomic builtins not supported on %s", in, s)
-			t.err(fileNode(in), "atomic builtins not supported on %s", s)
-			return err
-		}
+		asm.w("\n%s\n", atomicAsm)
 	}
 	fn = strippedNm + ".s"
 	if len(c.directives) != 0 {
@@ -566,25 +553,32 @@ func (t *Task) asmFile(in string, c *tux) (err error) {
 		}
 		a := strings.Split(asm.b.String(), "\n")
 		asm.b.Reset()
-	next:
 		for i, v := range a {
-			switch {
-			case strings.Contains(v, "__qbe_directive"):
-				// movl $0, __qbe_directive(%rip)
-				f := strings.Fields(v)
-				for _, w := range f {
-					if !strings.HasPrefix(w, "$") {
-						continue
-					}
+			const tag = "__qbe_directive_"
+			if ix := strings.Index(v, tag); ix > 0 {
+				// amd64: movl $0, __qbe_directive_0.642fa51b(%rip)
 
-					w = w[1:]
-					w = strings.TrimRight(w, ",")
-					n, err := strconv.ParseUint(w, 10, 32)
-					if err != nil {
-						continue next
-					}
+				// arm64: adrp    x2, __qbe_directive_0.642fa51b
+				// arm64: add     x2, x2, #:lo12:__qbe_directive_0.642fa51b
 
-					a[i] = x[int(n)]
+				prefix := v[:ix+len(tag)-1]
+				v = v[len(prefix)+1:]
+				ix = strings.IndexByte(v, '.')
+				if ix < 0 {
+					continue
+				}
+				num := v[:ix]
+				suffix := v[len(num):]
+
+				n, err := strconv.ParseUint(num, 10, 32)
+				if err != nil {
+					continue
+				}
+
+				s := x[int(n)]
+				a[i] = fmt.Sprintf("%s%s\n%s", prefix, suffix, s)
+				if strings.HasPrefix(s, ".file") {
+					delete(x, int(n))
 				}
 			}
 		}

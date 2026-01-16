@@ -46,14 +46,17 @@ var (
 	disableVet           bool
 	dumpSSA              bool
 	extendedErrors       bool
+	gmake                = "make"
 	keep                 bool
 	re                   *regexp.Regexp
+	sed                  = "sed"
 	skipGoABI0           bool
 	trcOutput            bool
 	valgrind             string
 	xtrc                 bool
 
 	enableGoABI0 = map[string]bool{
+		//TODO "freebsd/amd64": true,
 		"linux/amd64": true,
 	}
 )
@@ -61,6 +64,12 @@ var (
 func TestMain(m *testing.M) {
 	if gcc == "" {
 		panic(todo("host C compiler not found"))
+	}
+
+	switch target {
+	case "freebsd/amd64":
+		gmake = "gmake"
+		sed = "gsed"
 	}
 
 	flag.BoolVar(&dbg, "dbg", false, "")
@@ -829,6 +838,11 @@ func shellQuiet(timeout time.Duration, cmd string, args ...string) (out []byte, 
 }
 
 func TestQuickJS(t *testing.T) {
+	switch target {
+	case "freebsd/amd64":
+		t.Skip("TODO")
+	}
+
 	const destDir = "tmp"
 	os.RemoveAll(destDir)
 	if err := os.Mkdir(destDir, 0770); err != nil {
@@ -850,9 +864,10 @@ func TestQuickJS(t *testing.T) {
 		}
 	})
 
+	trc("dir=%v", dir)
 	if err := util.InDir(dir, func() error {
 		if _, err := shellEcho(time.Minute,
-			"sed",
+			sed,
 			"-i",
 			"-e", `s/DEFINES+=-DHAVE_CLOSEFROM/# DEFINES+=-DHAVE_CLOSEFROM/`,
 			"Makefile",
@@ -860,7 +875,7 @@ func TestQuickJS(t *testing.T) {
 			return fmt.Errorf("FAIL err=%v", err)
 		}
 		if _, err := shellEcho(time.Minute,
-			"sed",
+			sed,
 			"-i",
 			"-e", `s/DIRECT_DISPATCH \+1/DIRECT_DISPATCH 0/`,
 			"-e", `s/#define CONFIG_STACK_CHECK/#define NO_CONFIG_STACK_CHECK/`,
@@ -869,7 +884,7 @@ func TestQuickJS(t *testing.T) {
 			return fmt.Errorf("FAIL err=%v", err)
 		}
 		if _, err := shellEcho(time.Minute,
-			"sed",
+			sed,
 			"-i",
 			"-e", `s/ret = select(fd_max.*/ret = 0;/`,
 			"quickjs-libc.c",
@@ -877,7 +892,7 @@ func TestQuickJS(t *testing.T) {
 			return fmt.Errorf("FAIL err=%v", err)
 		}
 
-		if _, err := shellEcho(10*time.Minute, "sh", "-c", "QBECCFLAGS=--keep-ssa,--extended-errors make CC=qbecc qjs"); err != nil {
+		if _, err := shellEcho(10*time.Minute, "sh", "-c", fmt.Sprintf("QBECCFLAGS=--keep-ssa,--extended-errors %s CC=qbecc qjs", gmake)); err != nil {
 			return fmt.Errorf("FAIL err=%v", err)
 		}
 
@@ -928,6 +943,11 @@ func TestQuickJS(t *testing.T) {
 }
 
 func TestSQLite(t *testing.T) {
+	switch target {
+	case "freebsd/amd64":
+		t.Skip("TODO") //TODO support thread local vars
+	}
+
 	const destDir = "tmp"
 	os.RemoveAll(destDir)
 	if err := os.Mkdir(destDir, 0770); err != nil {
@@ -1075,6 +1095,11 @@ func TestCSmith(t *testing.T) {
 	switch {
 	case testing.Short():
 		t.Skip("skipped: -short")
+	}
+
+	switch target {
+	case "freebsd/amd64":
+		t.Skip("TODO") //TODO support thread local vars?
 	}
 
 	t.Logf("using C compiler at %s", gcc)
@@ -1465,7 +1490,7 @@ func benchmarkHostCC(b *testing.B, opt string) {
 
 	if err := util.InDir(qdir, func() error {
 		if _, err := shellEcho(time.Minute,
-			"sed",
+			sed,
 			"-i",
 			"-e", fmt.Sprintf(`s/-O2/%s/`, opt),
 			"Makefile",
@@ -1645,7 +1670,7 @@ func BenchmarkQBECC(b *testing.B) {
 
 	if err := util.InDir(qdir, func() error {
 		if _, err := shellEcho(time.Minute,
-			"sed",
+			sed,
 			"-i",
 			"-e", `s/DEFINES+=-DHAVE_CLOSEFROM/# DEFINES+=-DHAVE_CLOSEFROM/`,
 			"Makefile",
@@ -1654,7 +1679,7 @@ func BenchmarkQBECC(b *testing.B) {
 		}
 
 		if _, err := shellEcho(time.Minute,
-			"sed",
+			sed,
 			"-i",
 			"-e", `s/DIRECT_DISPATCH \+1/DIRECT_DISPATCH 0/`,
 			"-e", `s/#define CONFIG_STACK_CHECK/#define NO_CONFIG_STACK_CHECK/`,
@@ -1664,7 +1689,7 @@ func BenchmarkQBECC(b *testing.B) {
 		}
 
 		if _, err := shellEcho(time.Minute,
-			"sed",
+			sed,
 			"-i",
 			"-e", `s/ret = select(fd_max.*/ret = 0;/`,
 			"quickjs-libc.c",
@@ -1866,7 +1891,7 @@ func BenchmarkGOABI0(b *testing.B) {
 
 	if err := util.InDir(qdir, func() error {
 		if _, err := shellEcho(time.Minute,
-			"sed",
+			sed,
 			"-i",
 			"-e", `s/DEFINES+=-DHAVE_CLOSEFROM/# DEFINES+=-DHAVE_CLOSEFROM/`,
 			"Makefile",
@@ -1875,7 +1900,7 @@ func BenchmarkGOABI0(b *testing.B) {
 		}
 
 		if _, err := shellEcho(time.Minute,
-			"sed",
+			sed,
 			"-i",
 			"-e", `s/DIRECT_DISPATCH \+1/DIRECT_DISPATCH 0/`,
 			"-e", `s/#define CONFIG_STACK_CHECK/#define NO_CONFIG_STACK_CHECK/`,
@@ -1885,7 +1910,7 @@ func BenchmarkGOABI0(b *testing.B) {
 		}
 
 		if _, err := shellEcho(time.Minute,
-			"sed",
+			sed,
 			"-i",
 			"-e", `s/ret = select(fd_max.*/ret = 0;/`,
 			"quickjs-libc.c",
