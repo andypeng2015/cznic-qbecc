@@ -818,7 +818,9 @@ func TestZlib(t *testing.T) {
 }
 
 func shellEcho(timeout time.Duration, cmd string, args ...string) (out []byte, err error) {
-	trc("%v %v", cmd, args)
+	if dbg {
+		trc("%v %v", cmd, args)
+	}
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 
 	defer cancel()
