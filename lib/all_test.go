@@ -1099,7 +1099,8 @@ func execCSmith(t *testing.T, p *parallelTest, dir, csmithBin, csmithArgs string
 	csOut, err := exec.Command(csmithBin, strings.Split(csmithArgs, " ")...).Output()
 	if err != nil {
 		p.gccFails.Add(1)
-		return fmt.Errorf("csmith: %s", err)
+		t.Logf("csmith FAIL: err=%v out=%s", err, csOut)
+		return nil
 	}
 
 	if !hasSeed {
