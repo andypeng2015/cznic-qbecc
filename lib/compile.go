@@ -354,6 +354,7 @@ func (c *tux) sizeof(n cc.Node, t cc.Type) int64 {
 }
 
 func (c *tux) err(n cc.Node, s string, args ...any) {
+	trc("%v %s", s, args)
 	c.failed = true
 	c.t.err(n, s, args...)
 }
@@ -456,7 +457,7 @@ func (c *tux) pos(n cc.Node) {
 	fn := p.Filename
 	id, ok := c.files[fn]
 	if !ok {
-		id = len(c.files)
+		id = len(c.files)+1
 		c.files[fn] = id
 	}
 	c.directive(".file %v %q", id, fn)

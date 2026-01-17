@@ -62,6 +62,7 @@ var (
 		"linux/amd64":   "amd64_sysv",
 		"linux/arm64":   "arm64",
 		"linux/riscv64": "rv64",
+		"netbsd/amd64":  "amd64_sysv",
 		"openbsd/amd64": "amd64_sysv",
 	}
 
@@ -192,6 +193,7 @@ func (t *Task) uuidNew() uint32 {
 }
 
 func (t *Task) err(n cc.Node, s string, args ...any) {
+	trc("%v %s", s, args)
 	t.errs.err(n, s, args...)
 }
 

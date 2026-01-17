@@ -1,0 +1,14 @@
+// Copyright 2026 The qbecc Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+
+package qbecc // import "modernc.org/qbecc/lib"
+
+import (
+	_ "embed"
+)
+
+var (
+	//go:embed atomic_linux_amd64.s
+	atomicAsm string
+)
