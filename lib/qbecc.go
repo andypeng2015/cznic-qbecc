@@ -64,6 +64,7 @@ var (
 		"linux/riscv64": "rv64",
 		"netbsd/amd64":  "amd64_sysv",
 		"openbsd/amd64": "amd64_sysv",
+		"openbsd/arm64": "arm64",
 	}
 
 	//go:embed predefined.h

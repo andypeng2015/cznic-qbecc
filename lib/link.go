@@ -21,6 +21,10 @@ import (
 	"modernc.org/qbecc/lib/internal/parser"
 )
 
+const (
+	timeout    = 60 * time.Minute
+)
+
 var (
 	gcCache       *gc.Cache
 	libcCache     *linkerObject // 18.611s
@@ -314,7 +318,7 @@ func (t *Task) link() {
 				if t.w {
 					args = append(args, "-w")
 				}
-				out, err := shell(time.Minute, t.cc, args...)
+				out, err := shell(timeout, t.cc, args...)
 				if err != nil {
 					t.err(nil, "%v %s", err, out)
 					return
@@ -369,7 +373,7 @@ func (t *Task) link() {
 			}()
 		}
 
-		out, err := shell(time.Minute, t.cc, args...)
+		out, err := shell(timeout, t.cc, args...)
 		if err != nil {
 			t.err(fileNode(t.cc), "internal error: %v %s", err, out)
 			return

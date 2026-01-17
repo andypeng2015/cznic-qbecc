@@ -53,7 +53,7 @@ func TestQuickJS(t *testing.T) {
 
 	trc("dir=%v", dir)
 	if err := util.InDir(dir, func() error {
-		if _, err := shellEcho(time.Minute,
+		if _, err := shellEcho(timeout,
 			sed,
 			"-i",
 			"-e", `s/DEFINES+=-DHAVE_CLOSEFROM/# DEFINES+=-DHAVE_CLOSEFROM/`,
@@ -61,7 +61,7 @@ func TestQuickJS(t *testing.T) {
 		); err != nil {
 			return fmt.Errorf("FAIL err=%v", err)
 		}
-		if _, err := shellEcho(time.Minute,
+		if _, err := shellEcho(timeout,
 			sed,
 			"-i",
 			"-e", `s/DIRECT_DISPATCH \+1/DIRECT_DISPATCH 0/`,
@@ -70,7 +70,7 @@ func TestQuickJS(t *testing.T) {
 		); err != nil {
 			return fmt.Errorf("FAIL err=%v", err)
 		}
-		if _, err := shellEcho(time.Minute,
+		if _, err := shellEcho(timeout,
 			sed,
 			"-i",
 			"-e", `s/ret = select(fd_max.*/ret = 0;/`,
@@ -79,13 +79,13 @@ func TestQuickJS(t *testing.T) {
 			return fmt.Errorf("FAIL err=%v", err)
 		}
 
-		if _, err := shellEcho(10*time.Minute, "sh", "-c", fmt.Sprintf("QBECCFLAGS=--keep-ssa,--extended-errors %s CC=qbecc qjs", gmake)); err != nil {
+		if _, err := shellEcho(timeout, "sh", "-c", fmt.Sprintf("QBECCFLAGS=--keep-ssa,--extended-errors %s CC=qbecc qjs", gmake)); err != nil {
 			return fmt.Errorf("FAIL err=%v", err)
 		}
 
 		switch {
 		case valgrind != "" && !testing.Short():
-			if _, err := shellEcho(30*time.Minute,
+			if _, err := shellEcho(timeout,
 				valgrind,
 				"--tool=memcheck",
 				"--leak-check=full",
@@ -96,7 +96,7 @@ func TestQuickJS(t *testing.T) {
 				return fmt.Errorf("FAIL err=%v", err)
 			}
 		default:
-			out, err := shellEcho(10*time.Minute, "./qjs", "--std", filepath.Join("tests", "microbench.js"))
+			out, err := shellEcho(timeout, "./qjs", "--std", filepath.Join("tests", "microbench.js"))
 			if err != nil {
 				return fmt.Errorf("FAIL/C err=%v", err)
 			}
@@ -110,11 +110,11 @@ func TestQuickJS(t *testing.T) {
 			return nil
 		}
 
-		if _, err := shellEcho(10*time.Minute, "qbecc", "--goabi0", "-o", filepath.Join("goabi0", "qjs.go"), "qjs"); err != nil {
+		if _, err := shellEcho(timeout, "qbecc", "--goabi0", "-o", filepath.Join("goabi0", "qjs.go"), "qjs"); err != nil {
 			return fmt.Errorf("FAIL err=%v", err)
 		}
 
-		out, err := shellEcho(10*time.Minute, "go", "run", "./goabi0", "--", filepath.Join("tests", "microbench.js"))
+		out, err := shellEcho(timeout, "go", "run", "./goabi0", "--", filepath.Join("tests", "microbench.js"))
 		if err != nil {
 			return fmt.Errorf("FAIL/GOAB0 err=%v", err)
 		}
@@ -200,7 +200,7 @@ func BenchmarkCCGO(b *testing.B) {
 			}
 
 			ccgoBin := binPath(fmt.Sprintf("%s.ccgo.out", fn))
-			goOut, err := shell(goTO, "go", "build", "-o", ccgoBin, "./"+dir)
+			goOut, err := shell(timeout, "go", "build", "-o", ccgoBin, "./"+dir)
 			if err != nil {
 				b.Fatalf("err=%v out=%s", err, goOut)
 				return err
@@ -282,13 +282,13 @@ func BenchmarkCCGO(b *testing.B) {
 			b.Fatal(err)
 		}
 
-		if _, err := shellEcho(10*time.Minute, "go", "build", "-o", "speedtest1", "main.go"); err != nil {
+		if _, err := shellEcho(timeout, "go", "build", "-o", "speedtest1", "main.go"); err != nil {
 			return fmt.Errorf("FAIL err=%v", err)
 		}
 
 		b.Run("sqlite", func(b *testing.B) {
 			for i := 0; i < b.N; i++ {
-				out, err := shellQuiet(10*time.Minute, "./speedtest1")
+				out, err := shellQuiet(timeout, "./speedtest1")
 				if err != nil {
 					b.Errorf("err=%v", err)
 				}

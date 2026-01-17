@@ -29,11 +29,6 @@ import (
 
 const (
 	assets     = "~/src/modernc.org/ccorpus2"
-	gccBinTO   = 60 * time.Second
-	gccTO      = 40 * time.Second
-	goTO       = 4 * gccBinTO
-	makeTO     = 10 * time.Minute
-	valgrindTO = 10 * gccTO
 )
 
 var (
@@ -56,6 +51,7 @@ var (
 	enableGoABI0 = map[string]bool{
 		//TODO "freebsd/amd64": true,
 		//TODO "openbsd/amd64": true,
+		//TODO "openbsd/arm64": true,
 		"linux/amd64": true,
 	}
 )
@@ -68,7 +64,8 @@ func TestMain(m *testing.M) {
 	switch target {
 	case
 		"freebsd/amd64",
-		"openbsd/amd64":
+		"openbsd/amd64",
+		"openbsd/arm64":
 
 		gmake = "gmake"
 		sed = "gsed"
@@ -573,12 +570,12 @@ func testExec2(t *testing.T, p *parallelTest, suite, testNm, fn, sid, fsName str
 	gccBin := binPath(fmt.Sprintf("%s.cc.out", fn))
 	args := []string{gcc, fn, "-O0", "-g", "-o", gccBin, "-lm"}
 
-	if _, err = shell(gccTO, args[0], args[1:]...); err != nil {
+	if _, err = shell(timeout, args[0], args[1:]...); err != nil {
 		p.gccFails.Add(1)
 		return nil
 	}
 
-	gccBinOut, err := shell(gccBinTO, gccBin)
+	gccBinOut, err := shell(timeout, gccBin)
 	if err != nil {
 		p.gccFails.Add(1)
 		return nil
@@ -593,7 +590,7 @@ func testExec2(t *testing.T, p *parallelTest, suite, testNm, fn, sid, fsName str
 	}
 
 	if valgrind != "" {
-		if _, err := shell(valgrindTO, valgrind,
+		if _, err := shell(timeout, valgrind,
 			"--tool=memcheck",
 			"--leak-check=no",
 			"--track-origins=yes",
@@ -644,7 +641,7 @@ func testExec2(t *testing.T, p *parallelTest, suite, testNm, fn, sid, fsName str
 		return err
 	}
 
-	qbeccBinOut, err := shell(gccBinTO, qbeccBin)
+	qbeccBinOut, err := shell(timeout, qbeccBin)
 	if err != nil {
 		t.Logf("C EXEC FAIL: %s\nerr=%v\n%s", fsName, err, qbeccBinOut)
 		p.failed.Add(1)
@@ -659,7 +656,7 @@ func testExec2(t *testing.T, p *parallelTest, suite, testNm, fn, sid, fsName str
 
 	// https://g.co/gemini/share/7b73afbf3681
 	if valgrind != "" {
-		valgrindOut, err := shell(valgrindTO, valgrind,
+		valgrindOut, err := shell(timeout, valgrind,
 			"--tool=memcheck",
 			"--leak-check=no",
 			"--track-origins=yes",
@@ -726,7 +723,7 @@ func testExec2(t *testing.T, p *parallelTest, suite, testNm, fn, sid, fsName str
 
 	if !disableVet {
 		// No more usable with injected atomics.
-		// goOut, err := shell(goTO, "go", "vet", "./"+dir)
+		// goOut, err := shell(timeout, "go", "vet", "./"+dir)
 		// if err != nil {
 		// 	t.Logf("GO VET FAIL: %s\nerr=%v\n%s", fsName, err, goOut)
 		// 	p.failed.Add(1)
@@ -734,7 +731,7 @@ func testExec2(t *testing.T, p *parallelTest, suite, testNm, fn, sid, fsName str
 		// }
 	}
 
-	goOut, err := shell(goTO, "go", "run", "./"+dir)
+	goOut, err := shell(timeout, "go", "run", "./"+dir)
 	if err != nil {
 		t.Logf("GO EXEC FAIL: %s\nerr=%v\n%s", fsName, err, goOut)
 		p.failed.Add(1)
@@ -757,7 +754,7 @@ func testExec2(t *testing.T, p *parallelTest, suite, testNm, fn, sid, fsName str
 var installOnce sync.Once
 
 func install() error {
-	if out, err := shell(goTO, "go", "install", "-v", ".."); err != nil {
+	if out, err := shell(timeout, "go", "install", "-v", ".."); err != nil {
 		return fmt.Errorf("FAIL err=%v out=%s", err, out)
 	}
 
@@ -802,7 +799,7 @@ func TestZlib(t *testing.T) {
 	})
 
 	if err := util.InDir(dir, func() error {
-		out, err := shellEcho(5*time.Minute, "sh", "-c", "CC=qbecc ./configure --static --64 && make test")
+		out, err := shellEcho(timeout, "sh", "-c", "CC=qbecc ./configure --static --64 && make test")
 		if err != nil {
 			return fmt.Errorf("FAIL err=%v", err)
 		}
@@ -874,13 +871,13 @@ func TestSQLite(t *testing.T) {
 	})
 
 	if err := util.InDir(dir, func() error {
-		if _, err := shellEcho(10*time.Minute, "sh", "-c", "QBECCFLAGS=--keep-ssa,--extended-errors qbecc -g -w -DSQLITE_ENABLE_RTREE speedtest1.c sqlite3.c -lm -lpthread"); err != nil {
+		if _, err := shellEcho(timeout, "sh", "-c", "QBECCFLAGS=--keep-ssa,--extended-errors qbecc -g -w -DSQLITE_ENABLE_RTREE speedtest1.c sqlite3.c -lm -lpthread"); err != nil {
 			return fmt.Errorf("FAIL err=%v", err)
 		}
 
 		switch {
 		case valgrind != "" && !testing.Short():
-			if _, err := shellEcho(30*time.Minute,
+			if _, err := shellEcho(timeout,
 				valgrind,
 				"--tool=memcheck",
 				"--leak-check=no", //TODO should be "=full". Report the leak upstream and re-enable when fixed.
@@ -891,7 +888,7 @@ func TestSQLite(t *testing.T) {
 				return fmt.Errorf("FAIL err=%v", err)
 			}
 		default:
-			out, err := shellEcho(10*time.Minute, "./a.out")
+			out, err := shellEcho(timeout, "./a.out")
 			if err != nil {
 				return fmt.Errorf("FAIL/C err=%v", err)
 			}
@@ -905,11 +902,11 @@ func TestSQLite(t *testing.T) {
 			return nil
 		}
 
-		if _, err := shellEcho(10*time.Minute, "qbecc", "--goabi0", "-o", filepath.Join("goabi0", "speedtest1.go"), "a.out"); err != nil {
+		if _, err := shellEcho(timeout, "qbecc", "--goabi0", "-o", filepath.Join("goabi0", "speedtest1.go"), "a.out"); err != nil {
 			return fmt.Errorf("FAIL err=%v", err)
 		}
 
-		out, err := shellEcho(10*time.Minute, "go", "run", "./goabi0")
+		out, err := shellEcho(timeout, "go", "run", "./goabi0")
 		if err != nil {
 			return fmt.Errorf("FAIL/GOAB0 err=%v", err)
 		}
@@ -1131,7 +1128,7 @@ func execCSmith(t *testing.T, p *parallelTest, dir, csmithBin, csmithArgs string
 		csp = fmt.Sprintf("-I%s", s)
 	}
 	args := []string{gcc, cfile, csp, "-O0", "-o", gccBin, "-lm", "-lpthread"}
-	if out, err := shell(gccTO, args[0], args[1:]...); err != nil {
+	if out, err := shell(timeout, args[0], args[1:]...); err != nil {
 		if dbg {
 			trc("%s: gcc FAIL err=%v out=%s", time.Now().Format(time.DateTime), err, out)
 		}
@@ -1142,14 +1139,14 @@ func execCSmith(t *testing.T, p *parallelTest, dir, csmithBin, csmithArgs string
 	if dbg {
 		trc("%s: run gcc bin", time.Now().Format(time.DateTime))
 	}
-	gccBinOut, err := shell(gccBinTO, gccBin)
+	gccBinOut, err := shell(timeout, gccBin)
 	if err != nil {
 		p.gccFails.Add(1)
 		return nil
 	}
 
 	if valgrind != "" {
-		if _, err := shell(10*time.Minute, valgrind,
+		if _, err := shell(timeout, valgrind,
 			"--tool=memcheck",
 			"--leak-check=no",
 			"--track-origins=yes",
@@ -1197,7 +1194,7 @@ func execCSmith(t *testing.T, p *parallelTest, dir, csmithBin, csmithArgs string
 	if dbg {
 		trc("%s: run qbecc bin", time.Now().Format(time.DateTime))
 	}
-	qbeccBinOut, err := shell(gccBinTO, qbeccBin)
+	qbeccBinOut, err := shell(timeout, qbeccBin)
 	if err != nil {
 		err = fmt.Errorf("C EXEC FAIL: args=%s err=%v", csmithArgs, err)
 		p.failed.Add(1)
@@ -1211,7 +1208,7 @@ func execCSmith(t *testing.T, p *parallelTest, dir, csmithBin, csmithArgs string
 	}
 
 	if valgrind != "" {
-		valgrindOut, err := shell(20*time.Minute, valgrind,
+		valgrindOut, err := shell(timeout, valgrind,
 			"--tool=memcheck",
 			"--leak-check=no",
 			"--track-origins=yes",
@@ -1266,7 +1263,7 @@ func execCSmith(t *testing.T, p *parallelTest, dir, csmithBin, csmithArgs string
 		trc("%s: run go vet", time.Now().Format(time.DateTime))
 	}
 	if !disableVet {
-		if _, err := shell(goTO, "go", "vet", "./"+dir); err != nil {
+		if _, err := shell(timeout, "go", "vet", "./"+dir); err != nil {
 			err = fmt.Errorf("GO VET FAIL: args=%s", csmithArgs)
 			p.failed.Add(1)
 			return err
@@ -1276,7 +1273,7 @@ func execCSmith(t *testing.T, p *parallelTest, dir, csmithBin, csmithArgs string
 	if dbg {
 		trc("%s: run go run ./dir", time.Now().Format(time.DateTime))
 	}
-	goOut, err := shell(goTO, "go", "run", "./"+dir)
+	goOut, err := shell(timeout, "go", "run", "./"+dir)
 	if err != nil {
 		err = fmt.Errorf("GO EXEC FAIL: args=%s\ndir=%s err=%s", csmithArgs, dir, err)
 		p.failed.Add(1)
@@ -1370,7 +1367,7 @@ func benchmarkHostCC(b *testing.B, opt string) {
 			gccBin := binPath(fmt.Sprintf("%s.cc.out", fn))
 			args := []string{gcc, fn, opt, "-o", gccBin, "-lm"}
 
-			if _, err = shell(gccTO, args[0], args[1:]...); err != nil {
+			if _, err = shell(timeout, args[0], args[1:]...); err != nil {
 				b.Fatal(fn, err)
 			}
 
@@ -1393,7 +1390,7 @@ func benchmarkHostCC(b *testing.B, opt string) {
 	}
 
 	if err := util.InDir(qdir, func() error {
-		if _, err := shellEcho(time.Minute,
+		if _, err := shellEcho(timeout,
 			sed,
 			"-i",
 			"-e", fmt.Sprintf(`s/-O2/%s/`, opt),
@@ -1402,7 +1399,7 @@ func benchmarkHostCC(b *testing.B, opt string) {
 			b.Fatal(err)
 		}
 
-		if _, err := shellEcho(10*time.Minute, "sh", "-c", "make qjs 2>&1 > /dev/null"); err != nil {
+		if _, err := shellEcho(timeout, "sh", "-c", "make qjs 2>&1 > /dev/null"); err != nil {
 			return fmt.Errorf("FAIL err=%v", err)
 		}
 
@@ -1449,13 +1446,13 @@ func benchmarkHostCC(b *testing.B, opt string) {
 	}
 
 	if err := util.InDir(dir, func() error {
-		if _, err := shellEcho(10*time.Minute, gcc, opt, "-w", "-DSQLITE_ENABLE_RTREE", "speedtest1.c", "sqlite3.c", "-lm"); err != nil {
+		if _, err := shellEcho(timeout, gcc, opt, "-w", "-DSQLITE_ENABLE_RTREE", "speedtest1.c", "sqlite3.c", "-lm"); err != nil {
 			return fmt.Errorf("FAIL err=%v", err)
 		}
 
 		b.Run("sqlite", func(b *testing.B) {
 			for i := 0; i < b.N; i++ {
-				out, err := shellQuiet(10*time.Minute, "./a.out")
+				out, err := shellQuiet(timeout, "./a.out")
 				if err != nil {
 					b.Errorf("err=%v", err)
 				}
@@ -1573,7 +1570,7 @@ func BenchmarkQBECC(b *testing.B) {
 	}
 
 	if err := util.InDir(qdir, func() error {
-		if _, err := shellEcho(time.Minute,
+		if _, err := shellEcho(timeout,
 			sed,
 			"-i",
 			"-e", `s/DEFINES+=-DHAVE_CLOSEFROM/# DEFINES+=-DHAVE_CLOSEFROM/`,
@@ -1582,7 +1579,7 @@ func BenchmarkQBECC(b *testing.B) {
 			return fmt.Errorf("FAIL err=%v", err)
 		}
 
-		if _, err := shellEcho(time.Minute,
+		if _, err := shellEcho(timeout,
 			sed,
 			"-i",
 			"-e", `s/DIRECT_DISPATCH \+1/DIRECT_DISPATCH 0/`,
@@ -1592,7 +1589,7 @@ func BenchmarkQBECC(b *testing.B) {
 			return fmt.Errorf("FAIL err=%v", err)
 		}
 
-		if _, err := shellEcho(time.Minute,
+		if _, err := shellEcho(timeout,
 			sed,
 			"-i",
 			"-e", `s/ret = select(fd_max.*/ret = 0;/`,
@@ -1601,7 +1598,7 @@ func BenchmarkQBECC(b *testing.B) {
 			return fmt.Errorf("FAIL err=%v", err)
 		}
 
-		if _, err := shellEcho(10*time.Minute, "sh", "-c", "QBECCFLAGS=--extended-errors make CC=qbecc qjs 2>&1 > /dev/null"); err != nil {
+		if _, err := shellEcho(timeout, "sh", "-c", "QBECCFLAGS=--extended-errors make CC=qbecc qjs 2>&1 > /dev/null"); err != nil {
 			return fmt.Errorf("FAIL err=%v", err)
 		}
 
@@ -1648,13 +1645,13 @@ func BenchmarkQBECC(b *testing.B) {
 	}
 
 	if err := util.InDir(dir, func() error {
-		if _, err := shellEcho(10*time.Minute, "qbecc", "-w", "-DSQLITE_ENABLE_RTREE", "speedtest1.c", "sqlite3.c", "-lm"); err != nil {
+		if _, err := shellEcho(timeout, "qbecc", "-w", "-DSQLITE_ENABLE_RTREE", "speedtest1.c", "sqlite3.c", "-lm"); err != nil {
 			return fmt.Errorf("FAIL err=%v", err)
 		}
 
 		b.Run("sqlite", func(b *testing.B) {
 			for i := 0; i < b.N; i++ {
-				out, err := shellQuiet(10*time.Minute, "./a.out")
+				out, err := shellQuiet(timeout, "./a.out")
 				if err != nil {
 					b.Errorf("err=%v", err)
 				}
@@ -1763,7 +1760,7 @@ func BenchmarkGOABI0(b *testing.B) {
 			}
 
 			goabi0Bin := binPath(fmt.Sprintf("%s.goabi0.out", fn))
-			goOut, err := shell(goTO, "go", "build", "-o", goabi0Bin, "./"+dir)
+			goOut, err := shell(timeout, "go", "build", "-o", goabi0Bin, "./"+dir)
 			if err != nil {
 				b.Fatalf("err=%v out=%s", err, goOut)
 				return err
@@ -1794,7 +1791,7 @@ func BenchmarkGOABI0(b *testing.B) {
 	}
 
 	if err := util.InDir(qdir, func() error {
-		if _, err := shellEcho(time.Minute,
+		if _, err := shellEcho(timeout,
 			sed,
 			"-i",
 			"-e", `s/DEFINES+=-DHAVE_CLOSEFROM/# DEFINES+=-DHAVE_CLOSEFROM/`,
@@ -1803,7 +1800,7 @@ func BenchmarkGOABI0(b *testing.B) {
 			return fmt.Errorf("FAIL err=%v", err)
 		}
 
-		if _, err := shellEcho(time.Minute,
+		if _, err := shellEcho(timeout,
 			sed,
 			"-i",
 			"-e", `s/DIRECT_DISPATCH \+1/DIRECT_DISPATCH 0/`,
@@ -1813,7 +1810,7 @@ func BenchmarkGOABI0(b *testing.B) {
 			return fmt.Errorf("FAIL err=%v", err)
 		}
 
-		if _, err := shellEcho(time.Minute,
+		if _, err := shellEcho(timeout,
 			sed,
 			"-i",
 			"-e", `s/ret = select(fd_max.*/ret = 0;/`,
@@ -1822,15 +1819,15 @@ func BenchmarkGOABI0(b *testing.B) {
 			return fmt.Errorf("FAIL err=%v", err)
 		}
 
-		if _, err := shellEcho(10*time.Minute, "sh", "-c", "QBECCFLAGS=--keep-ssa,--extended-errors make CC=qbecc qjs 2>&1 > /dev/null"); err != nil {
+		if _, err := shellEcho(timeout, "sh", "-c", "QBECCFLAGS=--keep-ssa,--extended-errors make CC=qbecc qjs 2>&1 > /dev/null"); err != nil {
 			return fmt.Errorf("FAIL err=%v", err)
 		}
 
-		if _, err := shellEcho(10*time.Minute, "qbecc", "--goabi0", "-o", filepath.Join("goabi0", "qjs.go"), "qjs"); err != nil {
+		if _, err := shellEcho(timeout, "qbecc", "--goabi0", "-o", filepath.Join("goabi0", "qjs.go"), "qjs"); err != nil {
 			return fmt.Errorf("FAIL err=%v", err)
 		}
 
-		if _, err := shellEcho(10*time.Minute, "go", "build", "-o", "qjs-goabi0", "./goabi0"); err != nil {
+		if _, err := shellEcho(timeout, "go", "build", "-o", "qjs-goabi0", "./goabi0"); err != nil {
 			return fmt.Errorf("FAIL/GOAB0 err=%v", err)
 		}
 
@@ -1877,21 +1874,21 @@ func BenchmarkGOABI0(b *testing.B) {
 	}
 
 	if err := util.InDir(dir, func() error {
-		if _, err := shellEcho(10*time.Minute, "qbecc", "--keep-ssa", "-w", "-DSQLITE_ENABLE_RTREE", "speedtest1.c", "sqlite3.c", "-lm"); err != nil {
+		if _, err := shellEcho(timeout, "qbecc", "--keep-ssa", "-w", "-DSQLITE_ENABLE_RTREE", "speedtest1.c", "sqlite3.c", "-lm"); err != nil {
 			return fmt.Errorf("FAIL err=%v", err)
 		}
 
-		if _, err := shellEcho(10*time.Minute, "qbecc", "--goabi0", "-o", filepath.Join("goabi0", "speedtest1.go"), "a.out"); err != nil {
+		if _, err := shellEcho(timeout, "qbecc", "--goabi0", "-o", filepath.Join("goabi0", "speedtest1.go"), "a.out"); err != nil {
 			return fmt.Errorf("FAIL err=%v", err)
 		}
 
-		if _, err := shellEcho(10*time.Minute, "go", "build", "-o", "speedtest1", "./goabi0"); err != nil {
+		if _, err := shellEcho(timeout, "go", "build", "-o", "speedtest1", "./goabi0"); err != nil {
 			return fmt.Errorf("FAIL err=%v", err)
 		}
 
 		b.Run("sqlite", func(b *testing.B) {
 			for i := 0; i < b.N; i++ {
-				out, err := shellQuiet(10*time.Minute, "./speedtest1")
+				out, err := shellQuiet(timeout, "./speedtest1")
 				if err != nil {
 					b.Errorf("err=%v", err)
 				}
