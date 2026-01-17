@@ -13,7 +13,7 @@ all: editor
 
 asm:
 	echo "//go:build ignore" > atomic_${GOOS}_${GOARCH}.s
-	gcc -S atomic.c -o - | sed 's/\.L/.L_/g' > atomic.s
+	cc -S atomic.c -o - | sed 's/\.L/.L_/g' > atomic.s
 	cat atomic.s >> atomic_${GOOS}_${GOARCH}.s
 	rm atomic.s
 

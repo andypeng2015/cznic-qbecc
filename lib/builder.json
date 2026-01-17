@@ -2,5 +2,5 @@
 	"autogen": "<none>",
 	"autoupdate": ".",
 	"autotag": ".",
-	"test": "freebsd/amd64|linux/(amd64|arm64)"
+	"test": "freebsd/amd64|linux/(amd64|arm64)|openbsd/amd64"
 }

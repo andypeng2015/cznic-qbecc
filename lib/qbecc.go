@@ -60,8 +60,9 @@ var (
 		"freebsd/amd64": "amd64_sysv",
 		"freebsd/arm64": "arm64",
 		"linux/amd64":   "amd64_sysv",
-		"linux/arm64":   "arm64", // Support dropped, see issue #5
+		"linux/arm64":   "arm64",
 		"linux/riscv64": "rv64",
+		"openbsd/amd64": "amd64_sysv",
 	}
 
 	//go:embed predefined.h
