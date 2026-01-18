@@ -28,7 +28,7 @@ import (
 )
 
 const (
-	assets     = "~/src/modernc.org/ccorpus2"
+	assets = "~/src/modernc.org/ccorpus2"
 )
 
 var (

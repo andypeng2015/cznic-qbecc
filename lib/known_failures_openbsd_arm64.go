@@ -6,4 +6,9 @@ package qbecc // import "modernc.org/qbecc/lib"
 
 var csmithBlacklist []string
 
-var blacklist = map[string]struct{}{}
+var blacklist = map[string]struct{}{
+	// C COMPILE FAIL
+	"pr20621-1.c": {}, // OOM
+	"pr28982b.c":  {}, // OOM
+
+}

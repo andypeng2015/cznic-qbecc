@@ -15,7 +15,6 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
-	"time"
 
 	"modernc.org/ccgo/v4/lib"
 	"modernc.org/ccorpus2"

@@ -22,7 +22,7 @@ import (
 )
 
 const (
-	timeout    = 60 * time.Minute
+	timeout = 60 * time.Minute
 )
 
 var (

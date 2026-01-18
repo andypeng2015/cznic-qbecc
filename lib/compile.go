@@ -457,7 +457,7 @@ func (c *tux) pos(n cc.Node) {
 	fn := p.Filename
 	id, ok := c.files[fn]
 	if !ok {
-		id = len(c.files)+1
+		id = len(c.files) + 1
 		c.files[fn] = id
 	}
 	c.directive(".file %v %q", id, fn)
