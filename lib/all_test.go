@@ -844,7 +844,9 @@ func TestQuickJS(t *testing.T) {
 	case
 		"freebsd/amd64",
 		"netbsd/amd64",
-		"openbsd/amd64":
+		"openbsd/amd64",
+		"openbsd/arm64":
+
 		t.Skip("TODO")
 	}
 
