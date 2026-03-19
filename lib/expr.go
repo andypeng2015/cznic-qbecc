@@ -3437,6 +3437,18 @@ func (c *tux) expr(n cc.ExpressionNode, mode mode, t cc.Type) (r any) {
 	// 	trc("%v: %T %s mode=%v t=%v->%T(%v)", n.Position(), n, cc.NodeSource(n), mode, t, r, r)
 	// }()
 
+	if v := n.Value(); v != nil && v != cc.Unknown && n.Pure() && t != nil && t.Kind() != cc.Function {
+		switch v.(type) {
+		case cc.Int64Value, cc.UInt64Value, cc.Float64Value, *cc.LongDoubleValue:
+			switch mode {
+			case rvalue, constRvalue:
+				return c.value(n, mode, t, v, false)
+			case void:
+				return nothing
+			}
+		}
+	}
+
 	switch x := n.(type) {
 	case *cc.AssignmentExpression:
 		return c.assignmentExpression(x, mode, t)

@@ -15,6 +15,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"runtime"
+	"runtime/debug"
 	"sort"
 	"strings"
 	"sync"
@@ -55,6 +56,11 @@ var (
 		"linux/amd64": true,
 	}
 )
+
+//lint:ignore U1000 debug helper
+func stack() []byte {
+	return debug.Stack()
+}
 
 func TestMain(m *testing.M) {
 	if gcc == "" {

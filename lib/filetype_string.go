@@ -24,10 +24,11 @@ const _fileType_name = "fileInvalidfileCfileELFfileGofileGoAsmfileHfileHostAsmfi
 var _fileType_index = [...]uint8{0, 11, 16, 23, 29, 38, 43, 54, 61, 71}
 
 func (i fileType) String() string {
-	if i < 0 || i >= fileType(len(_fileType_index)-1) {
+	idx := int(i) - 0
+	if i < 0 || idx >= len(_fileType_index)-1 {
 		return "fileType(" + strconv.FormatInt(int64(i), 10) + ")"
 	}
-	return _fileType_name[_fileType_index[i]:_fileType_index[i+1]]
+	return _fileType_name[_fileType_index[idx]:_fileType_index[idx+1]]
 }
 func _() {
 	// An "invalid array index" compiler error signifies that the constant values have changed.
@@ -45,10 +46,11 @@ const _symbolType_name = "symbolInvalidsymbolFunctionsymbolExportedFunctionsymbo
 var _symbolType_index = [...]uint8{0, 13, 27, 49, 59, 77}
 
 func (i symbolType) String() string {
-	if i < 0 || i >= symbolType(len(_symbolType_index)-1) {
+	idx := int(i) - 0
+	if i < 0 || idx >= len(_symbolType_index)-1 {
 		return "symbolType(" + strconv.FormatInt(int64(i), 10) + ")"
 	}
-	return _symbolType_name[_symbolType_index[i]:_symbolType_index[i+1]]
+	return _symbolType_name[_symbolType_index[idx]:_symbolType_index[idx+1]]
 }
 func _() {
 	// An "invalid array index" compiler error signifies that the constant values have changed.
@@ -67,10 +69,11 @@ const _mode_name = "voidlvaluervalueaggRvalueconstLvalueconstRvalue"
 var _mode_index = [...]uint8{0, 4, 10, 16, 25, 36, 47}
 
 func (i mode) String() string {
-	if i < 0 || i >= mode(len(_mode_index)-1) {
+	idx := int(i) - 0
+	if i < 0 || idx >= len(_mode_index)-1 {
 		return "mode(" + strconv.FormatInt(int64(i), 10) + ")"
 	}
-	return _mode_name[_mode_index[i]:_mode_index[i+1]]
+	return _mode_name[_mode_index[idx]:_mode_index[idx+1]]
 }
 func _() {
 	// An "invalid array index" compiler error signifies that the constant values have changed.
@@ -87,8 +90,9 @@ const _refType_name = "refInvalidrefFuncrefMemrefData"
 var _refType_index = [...]uint8{0, 10, 17, 23, 30}
 
 func (i refType) String() string {
-	if i < 0 || i >= refType(len(_refType_index)-1) {
+	idx := int(i) - 0
+	if i < 0 || idx >= len(_refType_index)-1 {
 		return "refType(" + strconv.FormatInt(int64(i), 10) + ")"
 	}
-	return _refType_name[_refType_index[i]:_refType_index[i+1]]
+	return _refType_name[_refType_index[idx]:_refType_index[idx+1]]
 }

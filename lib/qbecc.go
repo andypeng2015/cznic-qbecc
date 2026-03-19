@@ -194,7 +194,6 @@ func (t *Task) uuidNew() uint32 {
 }
 
 func (t *Task) err(n cc.Node, s string, args ...any) {
-	trc("%v %s", s, args)
 	t.errs.err(n, s, args...)
 }
 
