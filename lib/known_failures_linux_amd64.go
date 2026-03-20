@@ -4,9 +4,6 @@
 
 package qbecc // import "modernc.org/qbecc/lib"
 
-var csmithBlacklist = []string{
-	//TODO
-	"-s 1338573550", // 2026-03-19 https://gitlab.com/cznic/qbecc/-/work_items/9
-}
+var csmithBlacklist = []string{}
 
 var blacklist = map[string]struct{}{}

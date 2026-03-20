@@ -6,7 +6,7 @@ require (
 	github.com/google/uuid v1.6.0
 	golang.org/x/tools v0.43.0
 	modernc.org/ace v1.1.1
-	modernc.org/cc/v4 v4.27.2
+	modernc.org/cc/v4 v4.27.3
 	modernc.org/ccorpus2 v1.5.8
 	modernc.org/fileutil v1.4.0
 	modernc.org/gc/v3 v3.1.2
