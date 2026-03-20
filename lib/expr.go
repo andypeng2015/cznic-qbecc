@@ -3429,6 +3429,10 @@ func (c *tux) ConstantExpression(n *cc.ConstantExpression, mode mode, t cc.Type)
 }
 
 func (c *tux) safeValue(n cc.ExpressionNode) (v cc.Value) {
+	if !n.Pure() {
+		return nil
+	}
+
 	if x, ok := n.(*cc.UnaryExpression); ok {
 		switch x.Case {
 		case cc.UnaryExpressionAddrof, cc.UnaryExpressionDeref:
