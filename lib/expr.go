@@ -3428,6 +3428,97 @@ func (c *tux) ConstantExpression(n *cc.ConstantExpression, mode mode, t cc.Type)
 	return r
 }
 
+func (c *tux) safeValue(n cc.ExpressionNode) (v cc.Value) {
+	if x, ok := n.(*cc.UnaryExpression); ok {
+		switch x.Case {
+		case cc.UnaryExpressionAddrof, cc.UnaryExpressionDeref:
+			// Never 'safe' for IR-level folding
+			return nil
+		}
+	}
+
+	if v = n.Value(); v == cc.Unknown {
+		return nil
+	}
+
+	return v
+}
+
+func (c *tux) shiftByConst(lhs cc.ExpressionNode, rhs uint, mode mode, t cc.Type, op string) (r any) {
+	lt := lhs.Type()
+	plt := cc.IntegerPromotion(lt)
+	switch op {
+	case "shr":
+		if cc.IsSignedInteger(plt) {
+			op = "sar"
+		}
+	}
+	switch mode {
+	case rvalue:
+		defer func() { r = c.convert(lhs, t, plt, r) }()
+
+		return c.temp("%s %s %s, %v\n", c.baseType(lhs, plt), op, c.expr(lhs, rvalue, plt), rhs)
+	default:
+		c.err(lhs, "internal error: %v %s %s %v", mode, cc.NodeSource(lhs), op, rhs)
+		return r
+	}
+	return r
+}
+
+func (c *tux) bitOpWithConst(lhs cc.ExpressionNode, rhs uint64, mode mode, t cc.Type, op string) (r any) {
+	lt := lhs.Type()
+	ct := c.usualArithmeticConversions(lt, lt)
+	switch mode {
+	case rvalue:
+		defer func() { r = c.convert(lhs, t, ct, r) }()
+
+		return c.temp("%s %s %s, %v\n", c.baseType(lhs, ct), op, c.expr(lhs, rvalue, ct), rhs)
+	default:
+		c.err(lhs, "internal error: %v %s %s %v", mode, cc.NodeSource(lhs), op, rhs)
+		return r
+	}
+	return r
+}
+
+func powerOfTwo(v cc.Value) (shift uint, ok bool) {
+	var val uint64
+	switch x := v.(type) {
+	case cc.Int64Value:
+		if x <= 0 {
+			return 0, false
+		}
+		val = uint64(x)
+	case cc.UInt64Value:
+		if x == 0 {
+			return 0, false
+		}
+		val = uint64(x)
+	default:
+		return 0, false
+	}
+
+	// Check if exactly one bit is set
+	if val&(val-1) == 0 {
+		for val > 1 {
+			val >>= 1
+			shift++
+		}
+		return shift, true
+	}
+	return 0, false
+}
+
+func uint64Val(v cc.Value) (r uint64, ok bool) {
+	switch x := v.(type) {
+	case cc.Int64Value:
+		return uint64(x), true
+	case cc.UInt64Value:
+		return uint64(x), true
+	default:
+		return 0, false
+	}
+}
+
 func (c *tux) expr(n cc.ExpressionNode, mode mode, t cc.Type) (r any) {
 	if n == nil && mode == void {
 		return nothing
@@ -3437,21 +3528,10 @@ func (c *tux) expr(n cc.ExpressionNode, mode mode, t cc.Type) (r any) {
 	// 	trc("%v: %T %s mode=%v t=%v->%T(%v)", n.Position(), n, cc.NodeSource(n), mode, t, r, r)
 	// }()
 
-	//TODO again, better
-	// if v := n.Value(); v != nil && v != cc.Unknown && n.Pure() && t != nil && t.Kind() != cc.Function {
-	// 	switch v.(type) {
-	// 	case cc.Int64Value, cc.UInt64Value, cc.Float64Value, *cc.LongDoubleValue:
-	// 		switch mode {
-	// 		case rvalue, constRvalue:
-	// 			return c.value(n, mode, t, v, false)
-	// 		case void:
-	// 			return nothing
-	// 		}
-	// 	}
-	// }
-
+	// probes is a compile-time constant, it is true only when using qbecc was
+	// compile using -tags=qbecc.probes
 	if probes {
-		c.probeIncr(n)
+		c.probeIncr(n, c.safeValue(n) != nil)
 	}
 
 	switch x := n.(type) {
@@ -3462,12 +3542,95 @@ func (c *tux) expr(n cc.ExpressionNode, mode mode, t cc.Type) (r any) {
 	case *cc.PrimaryExpression:
 		return c.primaryExpression(x, mode, t)
 	case *cc.UnaryExpression:
+		if v := c.safeValue(n); v != nil {
+			return c.value(x, mode, t, v, false)
+		}
+
 		return c.unaryExpression(x, mode, t)
 	case *cc.RelationalExpression:
 		return c.relationalExpression(x, mode, t)
 	case *cc.AdditiveExpression:
+		if v := c.safeValue(n); v != nil {
+			return c.value(x, mode, t, v, false)
+		}
+
+		switch x.Case {
+		case cc.AdditiveExpressionAdd, cc.AdditiveExpressionSub:
+			lhs := x.AdditiveExpression
+			rhs := x.MultiplicativeExpression
+			// Identity Optimizations (x + 0, x - 0, 0 + x)
+			if rv := c.safeValue(rhs); rv != nil {
+				if u, ok := uint64Val(rv); ok && u == 0 {
+					// x + 0 or x - 0 is just x
+					return c.expr(lhs, mode, t)
+				}
+			}
+
+			if x.Case == cc.AdditiveExpressionAdd {
+				if lv := c.safeValue(lhs); lv != nil {
+					if u, ok := uint64Val(lv); ok && u == 0 {
+						// 0 + x is just x
+						return c.expr(rhs, mode, t)
+					}
+				}
+			}
+		}
+
 		return c.additiveExpression(x, mode, t)
 	case *cc.MultiplicativeExpression:
+		if v := c.safeValue(n); v != nil {
+			return c.value(x, mode, t, v, false)
+		}
+
+		lhs := x.MultiplicativeExpression
+		rhs := x.CastExpression
+		lv := c.safeValue(lhs)
+		rv := c.safeValue(rhs)
+		lt := x.MultiplicativeExpression.Type()
+		rt := x.CastExpression.Type()
+		switch x.Case {
+		case cc.MultiplicativeExpressionDiv:
+			if shift, ok := powerOfTwo(rv); ok && cc.IsIntegerType(lt) && !cc.IsSignedInteger(lt) {
+				// x / 2^n => x >> n
+				return c.shiftByConst(lhs, shift, mode, t, "shr")
+			}
+		case cc.MultiplicativeExpressionMod:
+			if shift, ok := powerOfTwo(rv); ok && cc.IsIntegerType(lt) && !cc.IsSignedInteger(lt) {
+				// x % 2^n => x & (2^n - 1)
+				return c.bitOpWithConst(lhs, (uint64(1)<<shift)-1, mode, t, "and")
+			}
+		case cc.MultiplicativeExpressionMul:
+			if u, ok := uint64Val(lv); ok {
+				switch u {
+				case 0:
+					// 0 * x => 0
+					return c.value(n, mode, t, cc.Int64Value(0), false)
+				case 1:
+					// 1 * x => 1
+					return c.expr(rhs, mode, t)
+				}
+			}
+
+			if u, ok := uint64Val(rv); ok {
+				switch u {
+				case 0:
+					// x * 0 => 0
+					return c.value(n, mode, t, cc.Int64Value(0), false)
+				case 1:
+					// x * 1 => 1
+					return c.expr(lhs, mode, t)
+				}
+			}
+
+			if shift, ok := powerOfTwo(lv); ok && (cc.IsIntegerType(rt) || rt.Kind() == cc.Ptr) {
+				return c.shiftByConst(rhs, shift, mode, t, "shl")
+			}
+
+			if shift, ok := powerOfTwo(rv); ok && (cc.IsIntegerType(lt) || lt.Kind() == cc.Ptr) {
+				return c.shiftByConst(lhs, shift, mode, t, "shl")
+			}
+		}
+
 		return c.multiplicativeExpression(x, mode, t)
 	case *cc.ConstantExpression:
 		return c.value(n, mode, t, n.Value(), false)
@@ -3476,16 +3639,50 @@ func (c *tux) expr(n cc.ExpressionNode, mode mode, t cc.Type) (r any) {
 	case *cc.LogicalAndExpression:
 		return c.logicalAndExpression(x, mode, t)
 	case *cc.InclusiveOrExpression:
+		if v := c.safeValue(n); v != nil {
+			return c.value(x, mode, t, v, false)
+		}
+
 		return c.inclusiveOrExpression(x, mode, t)
 	case *cc.ExclusiveOrExpression:
+		if v := c.safeValue(n); v != nil {
+			return c.value(x, mode, t, v, false)
+		}
+
 		return c.exclusiveOrExpression(x, mode, t)
 	case *cc.AndExpression:
+		if v := c.safeValue(n); v != nil {
+			return c.value(x, mode, t, v, false)
+		}
+
 		return c.andExpression(x, mode, t)
 	case *cc.EqualityExpression:
 		return c.equalityExpression(x, mode, t)
 	case *cc.ShiftExpression:
+		if v := c.safeValue(x); v != nil {
+			return c.value(x, mode, t, v, false)
+		}
+
+		// If the RHS is a constant, we can optimize the IR emission
+		if rv := c.safeValue(x.AdditiveExpression); rv != nil {
+			if count, ok := uint64Val(rv); ok {
+				switch x.Case {
+				case cc.ShiftExpressionLsh:
+					return c.shiftByConst(x.ShiftExpression, uint(count), mode, t, "shl")
+				case cc.ShiftExpressionRsh:
+					return c.shiftByConst(x.ShiftExpression, uint(count), mode, t, "shr")
+				}
+			}
+		}
+
 		return c.shiftExpression(x, mode, t)
 	case *cc.CastExpression:
+		if x.TypeName == nil || x.TypeName.Type().Kind() != cc.Ptr {
+			if v := c.safeValue(n); v != nil {
+				return c.value(x, mode, t, v, false)
+			}
+		}
+
 		return c.castExpression(x, mode, t)
 	case *cc.ConditionalExpression:
 		return c.conditionalExpression(x, mode, t)

@@ -8,6 +8,6 @@ package qbecc // import "modernc.org/qbecc/lib"
 
 const probes = false
 
-func (c *tux) probeIncr(n any) {}
+func (c *tux) probeIncr(n any, v bool) {}
 
 func dumpProbeReport() {}
