@@ -109,6 +109,7 @@ type tux struct {
 	fn               *fnx
 	inlineFns        map[*cc.Declarator]*cc.FunctionDefinition
 	int128           cc.Type
+	loopDepth        int
 	nextID           int
 	renameStatic     map[string]string
 	strings          map[string]string // value: name

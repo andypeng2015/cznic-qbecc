@@ -203,6 +203,10 @@ func (c *tux) jumpStatement(n *cc.JumpStatement) {
 }
 
 func (c *tux) statement(n *cc.Statement) {
+	c.loopDepth++
+
+	defer func() { c.loopDepth-- }()
+
 	c.pos(n)
 	switch n.Case {
 	case cc.StatementLabeled: // LabeledStatement

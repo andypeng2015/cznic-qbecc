@@ -3450,6 +3450,10 @@ func (c *tux) expr(n cc.ExpressionNode, mode mode, t cc.Type) (r any) {
 	// 	}
 	// }
 
+	if probes {
+		c.probeIncr(n)
+	}
+
 	switch x := n.(type) {
 	case *cc.AssignmentExpression:
 		return c.assignmentExpression(x, mode, t)
