@@ -2,7 +2,8 @@
 # Use of this source code is governed by a BSD-style
 # license that can be found in the LICENSE file.
 
-.PHONY:	all asm bench clean edit editor work test todo review shorttest csmith bgsmith rsync
+.PHONY:	all asm bench build_all_targets clean edit editor work test todo \
+	review shorttest csmith bgsmith rsync
 
 GOOS := $(shell go env GOOS)
 GOARCH := $(shell go env GOARCH)
@@ -19,6 +20,14 @@ asm:
 
 bench:
 	go test -timeout 24h -run @ -bench . -benchtime 5s 2>&1 | go run benchreport.go
+
+build_all_targets:
+	GOOS=freebsd GOARCH=amd64 go test -c -o /dev/null
+	GOOS=linux GOARCH=amd64 go test -c -o /dev/null
+	GOOS=linux GOARCH=arm64 go test -c -o /dev/null
+	GOOS=netbsd GOARCH=amd64 go test -c -o /dev/null
+	GOOS=openbsd GOARCH=amd64 go test -c -o /dev/null
+	GOOS=openbsd GOARCH=arm64 go test -c -o /dev/null
 
 clean:
 	rm -f log-* cpu.test mem.test *.out go.work*

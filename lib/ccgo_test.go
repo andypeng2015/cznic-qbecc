@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-//go:build !openbsd && !netbsd
+//go:build linux && (amd64 || arm64)
 
 package qbecc // import "modernc.org/qbecc/lib"
 
