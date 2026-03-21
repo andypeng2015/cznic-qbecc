@@ -1,0 +1,545 @@
+go test -timeout 24h -run @ -bench . -benchtime 5s 2>&1 | go run benchreport.go
+goos: linux
+goarch: arm64
+pkg: modernc.org/qbecc/lib
+BenchmarkHostCC_O0/cert:aes.c-4         	      28	 201854024 ns/op
+BenchmarkHostCC_O0/cert:almabench.c-4   	      15	 362869268 ns/op
+BenchmarkHostCC_O0/cert:binarytrees.c-4 	       9	 579103029 ns/op
+BenchmarkHostCC_O0/cert:bisect.c-4      	      56	 105025695 ns/op
+BenchmarkHostCC_O0/cert:chomp.c-4       	      21	 278271685 ns/op
+BenchmarkHostCC_O0/cert:fannkuch.c-4    	       8	 661414038 ns/op
+BenchmarkHostCC_O0/cert:fft.c-4         	       7	 776165495 ns/op
+BenchmarkHostCC_O0/cert:fftsp.c-4       	       9	 575508445 ns/op
+BenchmarkHostCC_O0/cert:fftw.c-4        	      19	 308986136 ns/op
+BenchmarkHostCC_O0/cert:fib.c-4         	       6	 869565710 ns/op
+BenchmarkHostCC_O0/cert:integr.c-4      	       4	1265602014 ns/op
+BenchmarkHostCC_O0/cert:knucleotide.c-4 	      24	 235866388 ns/op
+BenchmarkHostCC_O0/cert:lists.c-4       	       2	4142325843 ns/op
+BenchmarkHostCC_O0/cert:mandelbrot.c-4  	       3	1944731899 ns/op
+BenchmarkHostCC_O0/cert:nbody.c-4       	       4	1502100768 ns/op
+BenchmarkHostCC_O0/cert:nsieve.c-4      	       2	2723313176 ns/op
+BenchmarkHostCC_O0/cert:nsievebits.c-4  	       2	4415733548 ns/op
+BenchmarkHostCC_O0/cert:perlin.c-4      	      45	 130106115 ns/op
+BenchmarkHostCC_O0/cert:qsort.c-4       	       5	1224117061 ns/op
+BenchmarkHostCC_O0/cert:sha1.c-4        	      42	 141788838 ns/op
+BenchmarkHostCC_O0/cert:sha3.c-4        	      32	 185499780 ns/op
+BenchmarkHostCC_O0/cert:siphash24.c-4   	      10	 504648585 ns/op
+BenchmarkHostCC_O0/cert:spectral.c-4    	       6	 910153889 ns/op
+BenchmarkHostCC_O0/cert:vmach.c-4       	      22	 251044142 ns/op
+BenchmarkHostCC_O0/qjs:array_for.js-4   	  445639	     13204 ns/op
+BenchmarkHostCC_O0/qjs:array_for_in.js-4         	  135471	     43804 ns/op
+BenchmarkHostCC_O0/qjs:array_for_of.js-4         	  256057	     23380 ns/op
+BenchmarkHostCC_O0/qjs:array_hole_length_decr.js-4         	   12061	    495455 ns/op
+BenchmarkHostCC_O0/qjs:array_length_decr.js-4              	   17908	    337274 ns/op
+BenchmarkHostCC_O0/qjs:array_pop.js-4                      	   19454	    303281 ns/op
+BenchmarkHostCC_O0/qjs:array_prop_create.js-4              	   41917	    140130 ns/op
+BenchmarkHostCC_O0/qjs:array_push.js-4                     	   22303	    265766 ns/op
+BenchmarkHostCC_O0/qjs:array_read.js-4                     	 8080330	       737.9 ns/op
+BenchmarkHostCC_O0/qjs:array_slice.js-4                    	   56376	    105531 ns/op
+BenchmarkHostCC_O0/qjs:array_write.js-4                    	10665351	       567.2 ns/op
+BenchmarkHostCC_O0/qjs:date_now.js-4                       	16591648	       358.4 ns/op
+BenchmarkHostCC_O0/qjs:date_parse.js-4                     	  298033	     20041 ns/op
+BenchmarkHostCC_O0/qjs:empty_do_loop.js-4                  	100000000	        50.38 ns/op
+BenchmarkHostCC_O0/qjs:empty_down_loop.js-4                	100000000	        50.39 ns/op
+BenchmarkHostCC_O0/qjs:empty_down_loop2.js-4               	49968134	       118.9 ns/op
+BenchmarkHostCC_O0/qjs:empty_loop.js-4                     	121638012	        49.40 ns/op
+BenchmarkHostCC_O0/qjs:factorial10.js-4                    	       2	2823774792 ns/op
+BenchmarkHostCC_O0/qjs:float_arith.js-4                    	   44457	    133912 ns/op
+BenchmarkHostCC_O0/qjs:float_toExponential.js-4            	 2105900	      2879 ns/op
+BenchmarkHostCC_O0/qjs:float_toFixed.js-4                  	 2303520	      2626 ns/op
+BenchmarkHostCC_O0/qjs:float_toPrecision.js-4              	 2060204	      2896 ns/op
+BenchmarkHostCC_O0/qjs:float_toString.js-4                 	 1293313	      4506 ns/op
+BenchmarkHostCC_O0/qjs:float_to_string.js-4                	 1364683	      4205 ns/op
+BenchmarkHostCC_O0/qjs:func_call.js-4                      	 9668998	       619.4 ns/op
+BenchmarkHostCC_O0/qjs:func_closure_call.js-4              	 9985059	       604.3 ns/op
+BenchmarkHostCC_O0/qjs:global_destruct.js-4                	  974216	      5996 ns/op
+BenchmarkHostCC_O0/qjs:global_destruct_strict.js-4         	  979958	      5975 ns/op
+BenchmarkHostCC_O0/qjs:global_func_call.js-4               	 6094090	       969.3 ns/op
+BenchmarkHostCC_O0/qjs:global_read.js-4                    	12278313	       493.7 ns/op
+BenchmarkHostCC_O0/qjs:global_write.js-4                   	12788386	       466.4 ns/op
+BenchmarkHostCC_O0/qjs:global_write_strict.js-4            	12714609	       467.1 ns/op
+BenchmarkHostCC_O0/qjs:int_arith.js-4                      	   49762	    119603 ns/op
+BenchmarkHostCC_O0/qjs:int_toString.js-4                   	 5247508	      1158 ns/op
+BenchmarkHostCC_O0/qjs:int_to_string.js-4                  	 7098030	       841.3 ns/op
+BenchmarkHostCC_O0/qjs:int_to_string2.js-4                 	 7563003	       802.5 ns/op
+BenchmarkHostCC_O0/qjs:local_destruct.js-4                 	  370316	     15764 ns/op
+BenchmarkHostCC_O0/qjs:map_delete.js-4                     	    3050	   2053829 ns/op
+BenchmarkHostCC_O0/qjs:map_set_bigint.js-4                 	    3871	   1504763 ns/op
+BenchmarkHostCC_O0/qjs:map_set_int.js-4                    	    6219	    993462 ns/op
+BenchmarkHostCC_O0/qjs:map_set_string.js-4                 	    3267	   1836553 ns/op
+BenchmarkHostCC_O0/qjs:math_min.js-4                       	   15985	    372994 ns/op
+BenchmarkHostCC_O0/qjs:prop_clone.js-4                     	  601332	      9787 ns/op
+BenchmarkHostCC_O0/qjs:prop_create.js-4                    	  756012	      7753 ns/op
+BenchmarkHostCC_O0/qjs:prop_delete.js-4                    	  399836	     14801 ns/op
+BenchmarkHostCC_O0/qjs:prop_read.js-4                      	12844393	       484.8 ns/op
+BenchmarkHostCC_O0/qjs:prop_update.js-4                    	 6825632	       955.0 ns/op
+BenchmarkHostCC_O0/qjs:prop_write.js-4                     	16338421	       377.3 ns/op
+BenchmarkHostCC_O0/qjs:regexp_ascii.js-4                   	    1645	   3841144 ns/op
+BenchmarkHostCC_O0/qjs:regexp_utf16.js-4                   	    1513	   3748079 ns/op
+BenchmarkHostCC_O0/qjs:string_build1.js-4                  	   35792	    157914 ns/op
+BenchmarkHostCC_O0/qjs:string_build1x.js-4                 	   35769	    160439 ns/op
+BenchmarkHostCC_O0/qjs:string_build2.js-4                  	   19825	    320213 ns/op
+BenchmarkHostCC_O0/qjs:string_build2c.js-4                 	   34234	    174326 ns/op
+BenchmarkHostCC_O0/qjs:string_build3.js-4                  	   17184	    363047 ns/op
+BenchmarkHostCC_O0/qjs:string_build4.js-4                  	   18138	    333777 ns/op
+BenchmarkHostCC_O0/qjs:string_build_large1.js-4            	     711	   8232456 ns/op
+BenchmarkHostCC_O0/qjs:string_build_large2.js-4            	     704	   8623247 ns/op
+BenchmarkHostCC_O0/qjs:string_to_float.js-4                	 7223175	       803.1 ns/op
+BenchmarkHostCC_O0/qjs:string_to_int.js-4                  	 9966776	       607.6 ns/op
+BenchmarkHostCC_O0/qjs:typed_array_read.js-4               	 7994667	       770.6 ns/op
+BenchmarkHostCC_O0/qjs:typed_array_write.js-4              	10923355	       564.3 ns/op
+BenchmarkHostCC_O0/qjs:weak_map_delete.js-4                	    2107	   2820872 ns/op
+BenchmarkHostCC_O0/qjs:weak_map_set.js-4                   	    7635	    725608 ns/op
+BenchmarkHostCC_O0/sqlite-4                                	       1	13937427742 ns/op
+BenchmarkHostCC_O1/cert:aes.c-4                            	      72	  79852752 ns/op
+BenchmarkHostCC_O1/cert:almabench.c-4                      	      20	 257693784 ns/op
+BenchmarkHostCC_O1/cert:binarytrees.c-4                    	      10	 536937007 ns/op
+BenchmarkHostCC_O1/cert:bisect.c-4                         	      72	  79461862 ns/op
+BenchmarkHostCC_O1/cert:chomp.c-4                          	      32	 178992927 ns/op
+BenchmarkHostCC_O1/cert:fannkuch.c-4                       	      28	 206656383 ns/op
+BenchmarkHostCC_O1/cert:fft.c-4                            	       9	 586352486 ns/op
+BenchmarkHostCC_O1/cert:fftsp.c-4                          	      21	 243203846 ns/op
+BenchmarkHostCC_O1/cert:fftw.c-4                           	      64	  89860604 ns/op
+BenchmarkHostCC_O1/cert:fib.c-4                            	       9	 609834264 ns/op
+BenchmarkHostCC_O1/cert:integr.c-4                         	      10	 535299982 ns/op
+BenchmarkHostCC_O1/cert:knucleotide.c-4                    	      37	 153573517 ns/op
+BenchmarkHostCC_O1/cert:lists.c-4                          	       5	1134551547 ns/op
+BenchmarkHostCC_O1/cert:mandelbrot.c-4                     	       6	 951040191 ns/op
+BenchmarkHostCC_O1/cert:nbody.c-4                          	      10	 555884851 ns/op
+BenchmarkHostCC_O1/cert:nsieve.c-4                         	       4	1415254435 ns/op
+BenchmarkHostCC_O1/cert:nsievebits.c-4                     	       3	2166471500 ns/op
+BenchmarkHostCC_O1/cert:perlin.c-4                         	     169	  35375436 ns/op
+BenchmarkHostCC_O1/cert:qsort.c-4                          	       7	 747970150 ns/op
+BenchmarkHostCC_O1/cert:sha1.c-4                           	     100	  59563540 ns/op
+BenchmarkHostCC_O1/cert:sha3.c-4                           	     188	  32310471 ns/op
+BenchmarkHostCC_O1/cert:siphash24.c-4                      	      60	  97172935 ns/op
+BenchmarkHostCC_O1/cert:spectral.c-4                       	      14	 413038080 ns/op
+BenchmarkHostCC_O1/cert:vmach.c-4                          	      80	  72629069 ns/op
+BenchmarkHostCC_O1/qjs:array_for.js-4                      	 1302554	      5227 ns/op
+BenchmarkHostCC_O1/qjs:array_for_in.js-4                   	  294073	     20196 ns/op
+BenchmarkHostCC_O1/qjs:array_for_of.js-4                   	 1000000	      6138 ns/op
+BenchmarkHostCC_O1/qjs:array_hole_length_decr.js-4         	   39598	    156830 ns/op
+BenchmarkHostCC_O1/qjs:array_length_decr.js-4              	   54477	    122215 ns/op
+BenchmarkHostCC_O1/qjs:array_pop.js-4                      	   64516	     95140 ns/op
+BenchmarkHostCC_O1/qjs:array_prop_create.js-4              	  106594	     54489 ns/op
+BenchmarkHostCC_O1/qjs:array_push.js-4                     	   85251	     79742 ns/op
+BenchmarkHostCC_O1/qjs:array_read.js-4                     	21211602	       239.6 ns/op
+BenchmarkHostCC_O1/qjs:array_slice.js-4                    	  129952	     51511 ns/op
+BenchmarkHostCC_O1/qjs:array_write.js-4                    	24998557	       230.1 ns/op
+BenchmarkHostCC_O1/qjs:date_now.js-4                       	56897227	       104.6 ns/op
+BenchmarkHostCC_O1/qjs:date_parse.js-4                     	  632565	      9597 ns/op
+BenchmarkHostCC_O1/qjs:empty_do_loop.js-4                  	275600827	        21.24 ns/op
+BenchmarkHostCC_O1/qjs:empty_down_loop.js-4                	280302631	        21.52 ns/op
+BenchmarkHostCC_O1/qjs:empty_down_loop2.js-4               	149861563	        44.55 ns/op
+BenchmarkHostCC_O1/qjs:empty_loop.js-4                     	294130683	        21.74 ns/op
+BenchmarkHostCC_O1/qjs:factorial10.js-4                    	       7	 736411844 ns/op
+BenchmarkHostCC_O1/qjs:float_arith.js-4                    	  115874	     58157 ns/op
+BenchmarkHostCC_O1/qjs:float_toExponential.js-4            	 4615626	      1214 ns/op
+BenchmarkHostCC_O1/qjs:float_toFixed.js-4                  	 5043942	      1079 ns/op
+BenchmarkHostCC_O1/qjs:float_toPrecision.js-4              	 5069336	      1188 ns/op
+BenchmarkHostCC_O1/qjs:float_toString.js-4                 	 3325279	      1724 ns/op
+BenchmarkHostCC_O1/qjs:float_to_string.js-4                	 3492890	      1679 ns/op
+BenchmarkHostCC_O1/qjs:func_call.js-4                      	30258672	       206.0 ns/op
+BenchmarkHostCC_O1/qjs:func_closure_call.js-4              	29217332	       207.8 ns/op
+BenchmarkHostCC_O1/qjs:global_destruct.js-4                	 3504073	      1650 ns/op
+BenchmarkHostCC_O1/qjs:global_destruct_strict.js-4         	 3089678	      1647 ns/op
+BenchmarkHostCC_O1/qjs:global_func_call.js-4               	23718247	       251.7 ns/op
+BenchmarkHostCC_O1/qjs:global_read.js-4                    	60744102	        94.77 ns/op
+BenchmarkHostCC_O1/qjs:global_write.js-4                   	49024461	       128.5 ns/op
+BenchmarkHostCC_O1/qjs:global_write_strict.js-4            	50461490	       129.0 ns/op
+BenchmarkHostCC_O1/qjs:int_arith.js-4                      	  121839	     43873 ns/op
+BenchmarkHostCC_O1/qjs:int_toString.js-4                   	11929257	       526.4 ns/op
+BenchmarkHostCC_O1/qjs:int_to_string.js-4                  	13663516	       380.7 ns/op
+BenchmarkHostCC_O1/qjs:int_to_string2.js-4                 	10844330	       465.8 ns/op
+BenchmarkHostCC_O1/qjs:local_destruct.js-4                 	  957318	      5854 ns/op
+BenchmarkHostCC_O1/qjs:map_delete.js-4                     	    6652	    774824 ns/op
+BenchmarkHostCC_O1/qjs:map_set_bigint.js-4                 	   15262	    445243 ns/op
+BenchmarkHostCC_O1/qjs:map_set_int.js-4                    	   20720	    295264 ns/op
+BenchmarkHostCC_O1/qjs:map_set_string.js-4                 	    8911	    739324 ns/op
+BenchmarkHostCC_O1/qjs:math_min.js-4                       	   62413	     86757 ns/op
+BenchmarkHostCC_O1/qjs:prop_clone.js-4                     	 1708538	      3494 ns/op
+BenchmarkHostCC_O1/qjs:prop_create.js-4                    	 2262652	      2985 ns/op
+BenchmarkHostCC_O1/qjs:prop_delete.js-4                    	 1000000	      5204 ns/op
+BenchmarkHostCC_O1/qjs:prop_read.js-4                      	56750674	       101.8 ns/op
+BenchmarkHostCC_O1/qjs:prop_update.js-4                    	23878064	       229.0 ns/op
+BenchmarkHostCC_O1/qjs:prop_write.js-4                     	72515818	        89.38 ns/op
+BenchmarkHostCC_O1/qjs:regexp_ascii.js-4                   	    3802	   1541725 ns/op
+BenchmarkHostCC_O1/qjs:regexp_utf16.js-4                   	    3930	   1632567 ns/op
+BenchmarkHostCC_O1/qjs:string_build1.js-4                  	   93708	     63869 ns/op
+BenchmarkHostCC_O1/qjs:string_build1x.js-4                 	   93476	     67312 ns/op
+BenchmarkHostCC_O1/qjs:string_build2.js-4                  	   40992	    145390 ns/op
+BenchmarkHostCC_O1/qjs:string_build2c.js-4                 	   79526	     87848 ns/op
+BenchmarkHostCC_O1/qjs:string_build3.js-4                  	   33202	    162885 ns/op
+BenchmarkHostCC_O1/qjs:string_build4.js-4                  	   45906	    151071 ns/op
+BenchmarkHostCC_O1/qjs:string_build_large1.js-4            	    1287	   4472510 ns/op
+BenchmarkHostCC_O1/qjs:string_build_large2.js-4            	    1442	   4096556 ns/op
+BenchmarkHostCC_O1/qjs:string_to_float.js-4                	20240556	       305.2 ns/op
+BenchmarkHostCC_O1/qjs:string_to_int.js-4                  	23682722	       285.1 ns/op
+BenchmarkHostCC_O1/qjs:typed_array_read.js-4               	21365940	       252.5 ns/op
+BenchmarkHostCC_O1/qjs:typed_array_write.js-4              	21714670	       239.8 ns/op
+BenchmarkHostCC_O1/qjs:weak_map_delete.js-4                	    6740	    946266 ns/op
+BenchmarkHostCC_O1/qjs:weak_map_set.js-4                   	   24919	    219936 ns/op
+BenchmarkHostCC_O1/sqlite-4                                	       1	7234991520 ns/op
+BenchmarkHostCC_O2/cert:aes.c-4                            	      61	  86991665 ns/op
+BenchmarkHostCC_O2/cert:almabench.c-4                      	      22	 266566871 ns/op
+BenchmarkHostCC_O2/cert:binarytrees.c-4                    	      12	 500326635 ns/op
+BenchmarkHostCC_O2/cert:bisect.c-4                         	      70	  82973880 ns/op
+BenchmarkHostCC_O2/cert:chomp.c-4                          	      34	 171608538 ns/op
+BenchmarkHostCC_O2/cert:fannkuch.c-4                       	      27	 222424023 ns/op
+BenchmarkHostCC_O2/cert:fft.c-4                            	       9	 561963766 ns/op
+BenchmarkHostCC_O2/cert:fftsp.c-4                          	      20	 264545173 ns/op
+BenchmarkHostCC_O2/cert:fftw.c-4                           	      80	  74039622 ns/op
+BenchmarkHostCC_O2/cert:fib.c-4                            	      16	 329314389 ns/op
+BenchmarkHostCC_O2/cert:integr.c-4                         	      21	 269672620 ns/op
+BenchmarkHostCC_O2/cert:knucleotide.c-4                    	      38	 159442556 ns/op
+BenchmarkHostCC_O2/cert:lists.c-4                          	       5	1171030061 ns/op
+BenchmarkHostCC_O2/cert:mandelbrot.c-4                     	       6	 886054607 ns/op
+BenchmarkHostCC_O2/cert:nbody.c-4                          	      14	 419851651 ns/op
+BenchmarkHostCC_O2/cert:nsieve.c-4                         	       4	1462102355 ns/op
+BenchmarkHostCC_O2/cert:nsievebits.c-4                     	       3	2251464483 ns/op
+BenchmarkHostCC_O2/cert:perlin.c-4                         	     186	  34233668 ns/op
+BenchmarkHostCC_O2/cert:qsort.c-4                          	       7	 798963626 ns/op
+BenchmarkHostCC_O2/cert:sha1.c-4                           	      64	  90186482 ns/op
+BenchmarkHostCC_O2/cert:sha3.c-4                           	     202	  28522591 ns/op
+BenchmarkHostCC_O2/cert:siphash24.c-4                      	      76	  78572030 ns/op
+BenchmarkHostCC_O2/cert:spectral.c-4                       	      21	 305476867 ns/op
+BenchmarkHostCC_O2/cert:vmach.c-4                          	      69	  85258634 ns/op
+BenchmarkHostCC_O2/qjs:array_for.js-4                      	 1559806	      3722 ns/op
+BenchmarkHostCC_O2/qjs:array_for_in.js-4                   	  425721	     14203 ns/op
+BenchmarkHostCC_O2/qjs:array_for_of.js-4                   	 1123560	      5459 ns/op
+BenchmarkHostCC_O2/qjs:array_hole_length_decr.js-4         	   43377	    134235 ns/op
+BenchmarkHostCC_O2/qjs:array_length_decr.js-4              	   57528	     96395 ns/op
+BenchmarkHostCC_O2/qjs:array_pop.js-4                      	   76024	     81192 ns/op
+BenchmarkHostCC_O2/qjs:array_prop_create.js-4              	  143557	     43885 ns/op
+BenchmarkHostCC_O2/qjs:array_push.js-4                     	   81007	     70600 ns/op
+BenchmarkHostCC_O2/qjs:array_read.js-4                     	24582570	       219.7 ns/op
+BenchmarkHostCC_O2/qjs:array_slice.js-4                    	  141654	     45383 ns/op
+BenchmarkHostCC_O2/qjs:array_write.js-4                    	31137907	       210.4 ns/op
+BenchmarkHostCC_O2/qjs:date_now.js-4                       	54589456	       124.2 ns/op
+BenchmarkHostCC_O2/qjs:date_parse.js-4                     	  562916	      8887 ns/op
+BenchmarkHostCC_O2/qjs:empty_do_loop.js-4                  	361809481	        15.81 ns/op
+BenchmarkHostCC_O2/qjs:empty_down_loop.js-4                	365137429	        17.36 ns/op
+BenchmarkHostCC_O2/qjs:empty_down_loop2.js-4               	190538654	        32.74 ns/op
+BenchmarkHostCC_O2/qjs:empty_loop.js-4                     	360309096	        15.26 ns/op
+BenchmarkHostCC_O2/qjs:factorial10.js-4                    	       7	 857430361 ns/op
+BenchmarkHostCC_O2/qjs:float_arith.js-4                    	  167589	     37406 ns/op
+BenchmarkHostCC_O2/qjs:float_toExponential.js-4            	 5213419	      1034 ns/op
+BenchmarkHostCC_O2/qjs:float_toFixed.js-4                  	 6742348	       929.5 ns/op
+BenchmarkHostCC_O2/qjs:float_toPrecision.js-4              	 5767371	      1067 ns/op
+BenchmarkHostCC_O2/qjs:float_toString.js-4                 	 4186734	      1364 ns/op
+BenchmarkHostCC_O2/qjs:float_to_string.js-4                	 4250834	      1504 ns/op
+BenchmarkHostCC_O2/qjs:func_call.js-4                      	31389214	       223.7 ns/op
+BenchmarkHostCC_O2/qjs:func_closure_call.js-4              	25859444	       204.0 ns/op
+BenchmarkHostCC_O2/qjs:global_destruct.js-4                	 3724252	      1619 ns/op
+BenchmarkHostCC_O2/qjs:global_destruct_strict.js-4         	 4335195	      1373 ns/op
+BenchmarkHostCC_O2/qjs:global_func_call.js-4               	22317774	       246.6 ns/op
+BenchmarkHostCC_O2/qjs:global_read.js-4                    	54017684	        93.99 ns/op
+BenchmarkHostCC_O2/qjs:global_write.js-4                   	59651098	       104.0 ns/op
+BenchmarkHostCC_O2/qjs:global_write_strict.js-4            	60417138	       105.3 ns/op
+BenchmarkHostCC_O2/qjs:int_arith.js-4                      	  156846	     32995 ns/op
+BenchmarkHostCC_O2/qjs:int_toString.js-4                   	14574453	       410.9 ns/op
+BenchmarkHostCC_O2/qjs:int_to_string.js-4                  	21766965	       287.4 ns/op
+BenchmarkHostCC_O2/qjs:int_to_string2.js-4                 	16154810	       310.8 ns/op
+BenchmarkHostCC_O2/qjs:local_destruct.js-4                 	 1213376	      4988 ns/op
+BenchmarkHostCC_O2/qjs:map_delete.js-4                     	    8772	    639213 ns/op
+BenchmarkHostCC_O2/qjs:map_set_bigint.js-4                 	   15124	    375968 ns/op
+BenchmarkHostCC_O2/qjs:map_set_int.js-4                    	   21117	    317126 ns/op
+BenchmarkHostCC_O2/qjs:map_set_string.js-4                 	   10000	    583507 ns/op
+BenchmarkHostCC_O2/qjs:math_min.js-4                       	   70077	     85640 ns/op
+BenchmarkHostCC_O2/qjs:prop_clone.js-4                     	 1999387	      3008 ns/op
+BenchmarkHostCC_O2/qjs:prop_create.js-4                    	 2505540	      2260 ns/op
+BenchmarkHostCC_O2/qjs:prop_delete.js-4                    	 1265904	      4561 ns/op
+BenchmarkHostCC_O2/qjs:prop_read.js-4                      	63204369	       101.9 ns/op
+BenchmarkHostCC_O2/qjs:prop_update.js-4                    	28396884	       245.4 ns/op
+BenchmarkHostCC_O2/qjs:prop_write.js-4                     	62054203	        93.59 ns/op
+BenchmarkHostCC_O2/qjs:regexp_ascii.js-4                   	    3622	   1427798 ns/op
+BenchmarkHostCC_O2/qjs:regexp_utf16.js-4                   	    4218	   1447613 ns/op
+BenchmarkHostCC_O2/qjs:string_build1.js-4                  	  126984	     52213 ns/op
+BenchmarkHostCC_O2/qjs:string_build1x.js-4                 	  118272	     46064 ns/op
+BenchmarkHostCC_O2/qjs:string_build2.js-4                  	   49484	    117133 ns/op
+BenchmarkHostCC_O2/qjs:string_build2c.js-4                 	   98479	     66070 ns/op
+BenchmarkHostCC_O2/qjs:string_build3.js-4                  	   48442	    135610 ns/op
+BenchmarkHostCC_O2/qjs:string_build4.js-4                  	   52723	    117276 ns/op
+BenchmarkHostCC_O2/qjs:string_build_large1.js-4            	    1557	   3334188 ns/op
+BenchmarkHostCC_O2/qjs:string_build_large2.js-4            	    1903	   3660431 ns/op
+BenchmarkHostCC_O2/qjs:string_to_float.js-4                	24164109	       247.2 ns/op
+BenchmarkHostCC_O2/qjs:string_to_int.js-4                  	24272138	       216.5 ns/op
+BenchmarkHostCC_O2/qjs:typed_array_read.js-4               	29000384	       217.1 ns/op
+BenchmarkHostCC_O2/qjs:typed_array_write.js-4              	29640933	       217.4 ns/op
+BenchmarkHostCC_O2/qjs:weak_map_delete.js-4                	    7608	    906784 ns/op
+BenchmarkHostCC_O2/qjs:weak_map_set.js-4                   	   28028	    208531 ns/op
+BenchmarkHostCC_O2/sqlite-4                                	       1	6323455902 ns/op
+BenchmarkQBECC/cert:aes.c-4                                	      16	 343383571 ns/op
+BenchmarkQBECC/cert:almabench.c-4                          	      15	 394887016 ns/op
+BenchmarkQBECC/cert:binarytrees.c-4                        	       9	 630259878 ns/op
+BenchmarkQBECC/cert:bisect.c-4                             	      57	  98849473 ns/op
+BenchmarkQBECC/cert:chomp.c-4                              	      21	 286735219 ns/op
+BenchmarkQBECC/cert:fannkuch.c-4                           	      15	 371855959 ns/op
+BenchmarkQBECC/cert:fft.c-4                                	       9	 611942220 ns/op
+BenchmarkQBECC/cert:fftsp.c-4                              	      15	 378974179 ns/op
+BenchmarkQBECC/cert:fftw.c-4                               	      31	 172202992 ns/op
+BenchmarkQBECC/cert:fib.c-4                                	       6	 951592105 ns/op
+BenchmarkQBECC/cert:integr.c-4                             	       6	1011191854 ns/op
+BenchmarkQBECC/cert:knucleotide.c-4                        	      31	 203185393 ns/op
+BenchmarkQBECC/cert:lists.c-4                              	       3	1690079893 ns/op
+BenchmarkQBECC/cert:mandelbrot.c-4                         	       5	1136063143 ns/op
+BenchmarkQBECC/cert:nbody.c-4                              	       7	 807635442 ns/op
+BenchmarkQBECC/cert:nsieve.c-4                             	       4	1653320672 ns/op
+BenchmarkQBECC/cert:nsievebits.c-4                         	       2	3378880726 ns/op
+BenchmarkQBECC/cert:perlin.c-4                             	      42	 134561347 ns/op
+BenchmarkQBECC/cert:qsort.c-4                              	       5	1221288782 ns/op
+BenchmarkQBECC/cert:sha1.c-4                               	      30	 188757537 ns/op
+BenchmarkQBECC/cert:sha3.c-4                               	      32	 194297416 ns/op
+BenchmarkQBECC/cert:siphash24.c-4                          	      16	 324899120 ns/op
+BenchmarkQBECC/cert:spectral.c-4                           	       7	 863386686 ns/op
+BenchmarkQBECC/cert:vmach.c-4                              	      33	 165344556 ns/op
+BenchmarkQBECC/qjs:array_for.js-4                          	  106830	     46865 ns/op
+BenchmarkQBECC/qjs:array_for_in.js-4                       	   59607	    105264 ns/op
+BenchmarkQBECC/qjs:array_for_of.js-4                       	   99945	     57848 ns/op
+BenchmarkQBECC/qjs:array_hole_length_decr.js-4             	    4933	   1129728 ns/op
+BenchmarkQBECC/qjs:array_length_decr.js-4                  	    6585	   1029434 ns/op
+BenchmarkQBECC/qjs:array_pop.js-4                          	    7431	    824463 ns/op
+BenchmarkQBECC/qjs:array_prop_create.js-4                  	   14025	    433708 ns/op
+BenchmarkQBECC/qjs:array_push.js-4                         	    8626	    729479 ns/op
+BenchmarkQBECC/qjs:array_read.js-4                         	 2134057	      2772 ns/op
+BenchmarkQBECC/qjs:array_slice.js-4                        	   18608	    278961 ns/op
+BenchmarkQBECC/qjs:array_write.js-4                        	 2804914	      2153 ns/op
+BenchmarkQBECC/qjs:date_now.js-4                           	 6559182	       961.1 ns/op
+BenchmarkQBECC/qjs:date_parse.js-4                         	  167070	     38072 ns/op
+BenchmarkQBECC/qjs:empty_do_loop.js-4                      	23536485	       221.6 ns/op
+BenchmarkQBECC/qjs:empty_down_loop.js-4                    	24412486	       212.4 ns/op
+BenchmarkQBECC/qjs:empty_down_loop2.js-4                   	13339952	       391.2 ns/op
+BenchmarkQBECC/qjs:empty_loop.js-4                         	25563813	       201.4 ns/op
+BenchmarkQBECC/qjs:factorial10.js-4                        	       1	9752419724 ns/op
+BenchmarkQBECC/qjs:float_arith.js-4                        	   10000	    525948 ns/op
+BenchmarkQBECC/qjs:float_toExponential.js-4                	  899026	      6835 ns/op
+BenchmarkQBECC/qjs:float_toFixed.js-4                      	  808171	      6214 ns/op
+BenchmarkQBECC/qjs:float_toPrecision.js-4                  	  903242	      7133 ns/op
+BenchmarkQBECC/qjs:float_toString.js-4                     	  648890	      9026 ns/op
+BenchmarkQBECC/qjs:float_to_string.js-4                    	  774476	      7390 ns/op
+BenchmarkQBECC/qjs:func_call.js-4                          	 2103132	      2671 ns/op
+BenchmarkQBECC/qjs:func_closure_call.js-4                  	 2448728	      2470 ns/op
+BenchmarkQBECC/qjs:global_destruct.js-4                    	  435458	     12767 ns/op
+BenchmarkQBECC/qjs:global_destruct_strict.js-4             	  471085	     13347 ns/op
+BenchmarkQBECC/qjs:global_func_call.js-4                   	 2071686	      2960 ns/op
+BenchmarkQBECC/qjs:global_read.js-4                        	 5152999	      1208 ns/op
+BenchmarkQBECC/qjs:global_write.js-4                       	 4448866	      1351 ns/op
+BenchmarkQBECC/qjs:global_write_strict.js-4                	 4871113	      1197 ns/op
+BenchmarkQBECC/qjs:int_arith.js-4                          	   14245	    426771 ns/op
+BenchmarkQBECC/qjs:int_toString.js-4                       	 1951824	      3063 ns/op
+BenchmarkQBECC/qjs:int_to_string.js-4                      	 2697614	      2300 ns/op
+BenchmarkQBECC/qjs:int_to_string2.js-4                     	 3005032	      1839 ns/op
+BenchmarkQBECC/qjs:local_destruct.js-4                     	  216313	     29536 ns/op
+BenchmarkQBECC/qjs:map_delete.js-4                         	    1354	   4753923 ns/op
+BenchmarkQBECC/qjs:map_set_bigint.js-4                     	    1562	   3811118 ns/op
+BenchmarkQBECC/qjs:map_set_int.js-4                        	    2239	   2383971 ns/op
+BenchmarkQBECC/qjs:map_set_string.js-4                     	    1328	   4286650 ns/op
+BenchmarkQBECC/qjs:math_min.js-4                           	    5829	   1016471 ns/op
+BenchmarkQBECC/qjs:prop_clone.js-4                         	  311758	     16816 ns/op
+BenchmarkQBECC/qjs:prop_create.js-4                        	  418462	     15521 ns/op
+BenchmarkQBECC/qjs:prop_delete.js-4                        	  221793	     26748 ns/op
+BenchmarkQBECC/qjs:prop_read.js-4                          	 4902268	      1239 ns/op
+BenchmarkQBECC/qjs:prop_update.js-4                        	 2569353	      2482 ns/op
+BenchmarkQBECC/qjs:prop_write.js-4                         	 5649337	       916.7 ns/op
+BenchmarkQBECC/qjs:regexp_ascii.js-4                       	     753	   7919018 ns/op
+BenchmarkQBECC/qjs:regexp_utf16.js-4                       	     813	   7376101 ns/op
+BenchmarkQBECC/qjs:string_build1.js-4                      	   13875	    414949 ns/op
+BenchmarkQBECC/qjs:string_build1x.js-4                     	   14329	    437871 ns/op
+BenchmarkQBECC/qjs:string_build2.js-4                      	    8834	    694727 ns/op
+BenchmarkQBECC/qjs:string_build2c.js-4                     	   12435	    462910 ns/op
+BenchmarkQBECC/qjs:string_build3.js-4                      	    7897	    815842 ns/op
+BenchmarkQBECC/qjs:string_build4.js-4                      	    7956	    735576 ns/op
+BenchmarkQBECC/qjs:string_build_large1.js-4                	     348	  17907213 ns/op
+BenchmarkQBECC/qjs:string_build_large2.js-4                	     298	  18597114 ns/op
+BenchmarkQBECC/qjs:string_to_float.js-4                    	 3629492	      1674 ns/op
+BenchmarkQBECC/qjs:string_to_int.js-4                      	 3642350	      1522 ns/op
+BenchmarkQBECC/qjs:typed_array_read.js-4                   	 1985036	      2607 ns/op
+BenchmarkQBECC/qjs:typed_array_write.js-4                  	 2911113	      2219 ns/op
+BenchmarkQBECC/qjs:weak_map_delete.js-4                    	    1135	   5796359 ns/op
+BenchmarkQBECC/qjs:weak_map_set.js-4                       	    3109	   1793603 ns/op
+BenchmarkQBECC/sqlite-4                                    	       1	12748590193 ns/op
+BenchmarkCCGO/cert:aes.c-4                                 	      62	 102900952 ns/op
+BenchmarkCCGO/cert:almabench.c-4                           	       6	 925478050 ns/op
+BenchmarkCCGO/cert:binarytrees.c-4                         	       6	 980870663 ns/op
+BenchmarkCCGO/cert:bisect.c-4                              	      67	  87204913 ns/op
+BenchmarkCCGO/cert:chomp.c-4                               	      26	 196962399 ns/op
+BenchmarkCCGO/cert:fannkuch.c-4                            	      19	 292700061 ns/op
+BenchmarkCCGO/cert:fft.c-4                                 	       7	 768362128 ns/op
+BenchmarkCCGO/cert:fftsp.c-4                               	      12	 535758271 ns/op
+BenchmarkCCGO/cert:fftw.c-4                                	      52	 116661226 ns/op
+BenchmarkCCGO/cert:fib.c-4                                 	       7	 791838518 ns/op
+BenchmarkCCGO/cert:integr.c-4                              	       5	1216013673 ns/op
+BenchmarkCCGO/cert:knucleotide.c-4                         	      24	 234994799 ns/op
+BenchmarkCCGO/cert:lists.c-4                               	       5	1139835559 ns/op
+BenchmarkCCGO/cert:mandelbrot.c-4                          	       6	 978910044 ns/op
+BenchmarkCCGO/cert:nbody.c-4                               	       4	1494093945 ns/op
+BenchmarkCCGO/cert:nsieve.c-4                              	       4	1588999115 ns/op
+BenchmarkCCGO/cert:nsievebits.c-4                          	       2	2605213634 ns/op
+BenchmarkCCGO/cert:perlin.c-4                              	      33	 185665552 ns/op
+BenchmarkCCGO/cert:qsort.c-4                               	       5	1049390915 ns/op
+BenchmarkCCGO/cert:sha1.c-4                                	      56	 106151516 ns/op
+BenchmarkCCGO/cert:sha3.c-4                                	      68	  92474849 ns/op
+BenchmarkCCGO/cert:siphash24.c-4                           	      48	 123383561 ns/op
+BenchmarkCCGO/cert:spectral.c-4                            	      13	 471712786 ns/op
+BenchmarkCCGO/cert:vmach.c-4                               	      69	  86981518 ns/op
+BenchmarkCCGO/qjs:array_for.js-4                           	  278236	     24251 ns/op
+BenchmarkCCGO/qjs:array_for_in.js-4                        	   74623	     91509 ns/op
+BenchmarkCCGO/qjs:array_for_of.js-4                        	  130932	     46677 ns/op
+BenchmarkCCGO/qjs:array_hole_length_decr.js-4              	    8890	    741188 ns/op
+BenchmarkCCGO/qjs:array_length_decr.js-4                   	   10000	    649814 ns/op
+BenchmarkCCGO/qjs:array_pop.js-4                           	   10636	    568814 ns/op
+BenchmarkCCGO/qjs:array_prop_create.js-4                   	   36706	    164618 ns/op
+BenchmarkCCGO/qjs:array_push.js-4                          	   12835	    400436 ns/op
+BenchmarkCCGO/qjs:array_read.js-4                          	 4001610	      1496 ns/op
+BenchmarkCCGO/qjs:array_slice.js-4                         	   24140	    217456 ns/op
+BenchmarkCCGO/qjs:array_write.js-4                         	 5882482	       897.3 ns/op
+BenchmarkCCGO/qjs:date_now.js-4                            	 7431700	       821.6 ns/op
+BenchmarkCCGO/qjs:date_parse.js-4                          	  196922	     34878 ns/op
+BenchmarkCCGO/qjs:empty_do_loop.js-4                       	78236809	        77.08 ns/op
+BenchmarkCCGO/qjs:empty_down_loop.js-4                     	98184783	        57.75 ns/op
+BenchmarkCCGO/qjs:empty_down_loop2.js-4                    	35130027	       194.7 ns/op
+BenchmarkCCGO/qjs:empty_loop.js-4                          	100000000	        53.32 ns/op
+BenchmarkCCGO/qjs:factorial10.js-4                         	       2	4111735406 ns/op
+BenchmarkCCGO/qjs:float_arith.js-4                         	   32560	    194222 ns/op
+BenchmarkCCGO/qjs:float_toExponential.js-4                 	 1730452	      3522 ns/op
+BenchmarkCCGO/qjs:float_toFixed.js-4                       	 1631190	      3397 ns/op
+BenchmarkCCGO/qjs:float_toPrecision.js-4                   	 1678064	      4019 ns/op
+BenchmarkCCGO/qjs:float_toString.js-4                      	 1330858	      4268 ns/op
+BenchmarkCCGO/qjs:float_to_string.js-4                     	 1526072	      3802 ns/op
+BenchmarkCCGO/qjs:func_call.js-4                           	 5261631	      1037 ns/op
+BenchmarkCCGO/qjs:func_closure_call.js-4                   	 5198266	      1032 ns/op
+BenchmarkCCGO/qjs:global_destruct.js-4                     	  676240	      9662 ns/op
+BenchmarkCCGO/qjs:global_destruct_strict.js-4              	  683760	      9454 ns/op
+BenchmarkCCGO/qjs:global_func_call.js-4                    	 3919539	      1667 ns/op
+BenchmarkCCGO/qjs:global_read.js-4                         	 9484104	       723.2 ns/op
+BenchmarkCCGO/qjs:global_write.js-4                        	10535258	       590.4 ns/op
+BenchmarkCCGO/qjs:global_write_strict.js-4                 	 9283971	       677.8 ns/op
+BenchmarkCCGO/qjs:int_arith.js-4                           	   39180	    157146 ns/op
+BenchmarkCCGO/qjs:int_toString.js-4                        	 2650981	      2469 ns/op
+BenchmarkCCGO/qjs:int_to_string.js-4                       	 3507747	      1696 ns/op
+BenchmarkCCGO/qjs:int_to_string2.js-4                      	 3426691	      1587 ns/op
+BenchmarkCCGO/qjs:local_destruct.js-4                      	  288180	     21993 ns/op
+BenchmarkCCGO/qjs:map_delete.js-4                          	    1837	   2918782 ns/op
+BenchmarkCCGO/qjs:map_set_bigint.js-4                      	    2204	   2312584 ns/op
+BenchmarkCCGO/qjs:map_set_int.js-4                         	    4557	   1414133 ns/op
+BenchmarkCCGO/qjs:map_set_string.js-4                      	    2119	   2789844 ns/op
+BenchmarkCCGO/qjs:math_min.js-4                            	   10000	    534839 ns/op
+BenchmarkCCGO/qjs:prop_clone.js-4                          	  580539	     11040 ns/op
+BenchmarkCCGO/qjs:prop_create.js-4                         	  696536	      8409 ns/op
+BenchmarkCCGO/qjs:prop_delete.js-4                         	  362216	     17971 ns/op
+BenchmarkCCGO/qjs:prop_read.js-4                           	 8155845	       710.1 ns/op
+BenchmarkCCGO/qjs:prop_update.js-4                         	 3595126	      1525 ns/op
+BenchmarkCCGO/qjs:prop_write.js-4                          	11218129	       606.3 ns/op
+BenchmarkCCGO/qjs:regexp_ascii.js-4                        	    1225	   5260908 ns/op
+BenchmarkCCGO/qjs:regexp_utf16.js-4                        	    1136	   4940363 ns/op
+BenchmarkCCGO/qjs:string_build1.js-4                       	   32454	    192705 ns/op
+BenchmarkCCGO/qjs:string_build1x.js-4                      	   35270	    176906 ns/op
+BenchmarkCCGO/qjs:string_build2.js-4                       	   10000	    543108 ns/op
+BenchmarkCCGO/qjs:string_build2c.js-4                      	   34470	    197345 ns/op
+BenchmarkCCGO/qjs:string_build3.js-4                       	    8952	    653211 ns/op
+BenchmarkCCGO/qjs:string_build4.js-4                       	    9554	    678331 ns/op
+BenchmarkCCGO/qjs:string_build_large1.js-4                 	     435	  13766812 ns/op
+BenchmarkCCGO/qjs:string_build_large2.js-4                 	     378	  17423910 ns/op
+BenchmarkCCGO/qjs:string_to_float.js-4                     	 9133406	       658.1 ns/op
+BenchmarkCCGO/qjs:string_to_int.js-4                       	 7582882	       709.4 ns/op
+BenchmarkCCGO/qjs:typed_array_read.js-4                    	 3711844	      1607 ns/op
+BenchmarkCCGO/qjs:typed_array_write.js-4                   	 6687574	      1031 ns/op
+BenchmarkCCGO/qjs:weak_map_delete.js-4                     	    1741	   3618777 ns/op
+BenchmarkCCGO/qjs:weak_map_set.js-4                        	    5301	   1142683 ns/op
+BenchmarkCCGO/sqlite-4                                     	       1	15851793078 ns/op
+PASS
+ok  	modernc.org/qbecc/lib	3617.993s
+                                arg   HostCC_O2   HostCC_O1        CCGO       QBECC   HostCC_O0
+-----------------------------------------------------------------------------------------------
+                       cert:aes.c-4       1.000       0.918       1.183       3.947       2.320
+                 cert:almabench.c-4       1.000       0.967       3.472       1.481       1.361
+               cert:binarytrees.c-4       1.000       1.073       1.960       1.260       1.157
+                    cert:bisect.c-4       1.000       0.958       1.051       1.191       1.266
+                     cert:chomp.c-4       1.000       1.043       1.148       1.671       1.622
+                  cert:fannkuch.c-4       1.000       0.929       1.316       1.672       2.974
+                       cert:fft.c-4       1.000       1.043       1.367       1.089       1.381
+                     cert:fftsp.c-4       1.000       0.919       2.025       1.433       2.175
+                      cert:fftw.c-4       1.000       1.214       1.576       2.326       4.173
+                       cert:fib.c-4       1.000       1.852       2.405       2.890       2.641
+                    cert:integr.c-4       1.000       1.985       4.509       3.750       4.693
+               cert:knucleotide.c-4       1.000       0.963       1.474       1.274       1.479
+                     cert:lists.c-4       1.000       0.969       0.973       1.443       3.537
+                cert:mandelbrot.c-4       1.000       1.073       1.105       1.282       2.195
+                     cert:nbody.c-4       1.000       1.324       3.559       1.924       3.578
+                    cert:nsieve.c-4       1.000       0.968       1.087       1.131       1.863
+                cert:nsievebits.c-4       1.000       0.962       1.157       1.501       1.961
+                    cert:perlin.c-4       1.000       1.033       5.423       3.931       3.801
+                     cert:qsort.c-4       1.000       0.936       1.313       1.529       1.532
+                      cert:sha1.c-4       1.000       0.660       1.177       2.093       1.572
+                      cert:sha3.c-4       1.000       1.133       3.242       6.812       6.504
+                 cert:siphash24.c-4       1.000       1.237       1.570       4.135       6.423
+                  cert:spectral.c-4       1.000       1.352       1.544       2.826       2.979
+                     cert:vmach.c-4       1.000       0.852       1.020       1.939       2.945
+                 qjs:array_for.js-4       1.000       1.404       6.516      12.591       3.548
+              qjs:array_for_in.js-4       1.000       1.422       6.443       7.411       3.084
+              qjs:array_for_of.js-4       1.000       1.124       8.550      10.597       4.283
+    qjs:array_hole_length_decr.js-4       1.000       1.168       5.522       8.416       3.691
+         qjs:array_length_decr.js-4       1.000       1.268       6.741      10.679       3.499
+                 qjs:array_pop.js-4       1.000       1.172       7.006      10.154       3.735
+         qjs:array_prop_create.js-4       1.000       1.242       3.751       9.883       3.193
+                qjs:array_push.js-4       1.000       1.129       5.672      10.333       3.764
+                qjs:array_read.js-4       1.000       1.091       6.809      12.617       3.359
+               qjs:array_slice.js-4       1.000       1.135       4.792       6.147       2.325
+               qjs:array_write.js-4       1.000       1.094       4.265      10.233       2.696
+                  qjs:date_now.js-4       1.000       0.842       6.615       7.738       2.886
+                qjs:date_parse.js-4       1.000       1.080       3.925       4.284       2.255
+             qjs:empty_do_loop.js-4       1.000       1.343       4.875      14.016       3.187
+           qjs:empty_down_loop.js-4       1.000       1.240       3.327      12.235       2.903
+          qjs:empty_down_loop2.js-4       1.000       1.361       5.947      11.949       3.632
+                qjs:empty_loop.js-4       1.000       1.425       3.494      13.198       3.237
+               qjs:factorial10.js-4       1.000       0.859       4.795      11.374       3.293
+               qjs:float_arith.js-4       1.000       1.555       5.192      14.061       3.580
+       qjs:float_toExponential.js-4       1.000       1.174       3.406       6.610       2.784
+             qjs:float_toFixed.js-4       1.000       1.161       3.655       6.685       2.825
+         qjs:float_toPrecision.js-4       1.000       1.113       3.767       6.685       2.714
+            qjs:float_toString.js-4       1.000       1.264       3.129       6.617       3.304
+           qjs:float_to_string.js-4       1.000       1.116       2.528       4.914       2.796
+                 qjs:func_call.js-4       1.000       0.921       4.636      11.940       2.769
+         qjs:func_closure_call.js-4       1.000       1.019       5.059      12.108       2.962
+           qjs:global_destruct.js-4       1.000       1.019       5.968       7.886       3.704
+    qjs:global_destruct_strict.js-4       1.000       1.200       6.886       9.721       4.352
+          qjs:global_func_call.js-4       1.000       1.021       6.760      12.003       3.931
+               qjs:global_read.js-4       1.000       1.008       7.694      12.852       5.253
+              qjs:global_write.js-4       1.000       1.236       5.677      12.990       4.485
+       qjs:global_write_strict.js-4       1.000       1.225       6.437      11.368       4.436
+                 qjs:int_arith.js-4       1.000       1.330       4.763      12.934       3.625
+              qjs:int_toString.js-4       1.000       1.281       6.009       7.454       2.818
+             qjs:int_to_string.js-4       1.000       1.325       5.901       8.003       2.927
+            qjs:int_to_string2.js-4       1.000       1.499       5.106       5.917       2.582
+            qjs:local_destruct.js-4       1.000       1.174       4.409       5.921       3.160
+                qjs:map_delete.js-4       1.000       1.212       4.566       7.437       3.213
+            qjs:map_set_bigint.js-4       1.000       1.184       6.151      10.137       4.002
+               qjs:map_set_int.js-4       1.000       0.931       4.459       7.517       3.133
+            qjs:map_set_string.js-4       1.000       1.267       4.781       7.346       3.147
+                  qjs:math_min.js-4       1.000       1.013       6.245      11.869       4.355
+                qjs:prop_clone.js-4       1.000       1.162       3.670       5.590       3.254
+               qjs:prop_create.js-4       1.000       1.321       3.721       6.868       3.431
+               qjs:prop_delete.js-4       1.000       1.141       3.940       5.865       3.245
+                 qjs:prop_read.js-4       1.000       0.999       6.969      12.159       4.758
+               qjs:prop_update.js-4       1.000       0.933       6.214      10.114       3.892
+                qjs:prop_write.js-4       1.000       0.955       6.478       9.795       4.031
+              qjs:regexp_ascii.js-4       1.000       1.080       3.685       5.546       2.690
+              qjs:regexp_utf16.js-4       1.000       1.128       3.413       5.095       2.589
+             qjs:string_build1.js-4       1.000       1.223       3.691       7.947       3.024
+            qjs:string_build1x.js-4       1.000       1.461       3.840       9.506       3.483
+             qjs:string_build2.js-4       1.000       1.241       4.637       5.931       2.734
+            qjs:string_build2c.js-4       1.000       1.330       2.987       7.006       2.639
+             qjs:string_build3.js-4       1.000       1.201       4.817       6.016       2.677
+             qjs:string_build4.js-4       1.000       1.288       5.784       6.272       2.846
+       qjs:string_build_large1.js-4       1.000       1.341       4.129       5.371       2.469
+       qjs:string_build_large2.js-4       1.000       1.119       4.760       5.081       2.356
+           qjs:string_to_float.js-4       1.000       1.235       2.662       6.772       3.249
+             qjs:string_to_int.js-4       1.000       1.317       3.277       7.030       2.806
+          qjs:typed_array_read.js-4       1.000       1.163       7.402      12.008       3.550
+         qjs:typed_array_write.js-4       1.000       1.103       4.742      10.207       2.596
+           qjs:weak_map_delete.js-4       1.000       1.044       3.991       6.392       3.111
+              qjs:weak_map_set.js-4       1.000       1.055       5.480       8.601       3.480
+                           sqlite-4       1.000       1.144       2.507       2.016       2.204
+-----------------------------------------------------------------------------------------------
+                            geomean       1.000       1.141       3.623       5.644       2.978
+                                      HostCC_O2   HostCC_O1        CCGO       QBECC   HostCC_O0
