@@ -133,7 +133,7 @@ func (c *tux) convertConst(n cc.Node, dstType, srcType cc.Type, v any) (r any) {
 	case c.isIntegerType(dstType) && c.isIntegerType(srcType):
 		switch {
 		case dstSize < srcSize:
-			m := uint64(1)<<(8*(srcSize-dstSize)) - 1
+			m := uint64(1)<<(8*dstSize) - 1
 			switch x := v.(type) {
 			case int64Value:
 				return int64Value(int64(x) & int64(m))
@@ -257,28 +257,30 @@ func (c *tux) convert(n cc.Node, dstType, srcType cc.Type, v any) (r any) {
 			return v
 		}
 	case c.isIntegerType(dstType) && c.isIntegerType(srcType):
-		//	D S
-		//	u u	u
-		//	u s	s
-		//	s u	u
-		//	s s	s
 		s := "u"
 		if cc.IsSignedInteger(srcType) {
-			s = "s"
+			s = "s" // Upcasting uses source sign
 		}
 		switch {
 		case dstSize < srcSize:
+			// DOWNCASTING: The QBE register extension must respect the DESTINATION type.
+			ds := "u"
+			if cc.IsSignedInteger(dstType) {
+				ds = "s"
+			}
 			switch {
 			case dstSize < 4:
-				return c.temp("%s ext%s%s %s\n", c.baseType(n, dstType), s, c.extType(n, dstType), v)
+				return c.temp("%s ext%s%s %s\n", c.baseType(n, dstType), ds, c.extType(n, dstType), v)
 			default:
 				return v
 			}
 		case dstSize == srcSize:
 			return v
 		default:
+			// UPCASTING: The QBE register extension must respect the SOURCE type.
 			return c.temp("%s ext%s%s %s\n", c.baseType(n, dstType), s, c.extType(n, srcType), v)
 		}
+
 	case dstType.Kind() == cc.Float:
 		switch k := srcType.Kind(); {
 		case k == cc.Double || k == cc.LongDouble:
