@@ -172,6 +172,8 @@ func (c *tux) jumpStatementReturn(n *cc.JumpStatement) {
 	switch {
 	case c.fn.inlineStack != nil:
 		switch {
+		case c.fn.returns.Kind() == cc.Void:
+			// nop
 		case c.isAggType(c.fn.returns):
 			c.w("\t%s =%s copy %s\n", c.fn.inlineStack.returnVar, c.wordTag, s)
 		default:

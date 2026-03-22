@@ -41,11 +41,11 @@ const (
 )
 
 const (
-	maxInlineDepth = 3 //TODO use cost sum instead
-	maxQBEName     = nString - 1
-	nString        = 80 // qbe/all.h:43
-	maxBlit        = 32
-	ssaSection     = ".qbecc_ssa"
+	maxInlineCost = 300 // Cumulative
+	maxQBEName    = nString - 1
+	nString       = 80 // qbe/all.h:43
+	maxBlit       = 32
+	ssaSection    = ".qbecc_ssa"
 )
 
 var (

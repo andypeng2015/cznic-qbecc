@@ -1423,6 +1423,49 @@ func (c *tux) postfixExpressionCall(n *cc.PostfixExpression, mode mode, t cc.Typ
 	if len(exprs) > len(params) && (len(params) == 0 || !ct.IsVariadic()) {
 		c.err(n, "arguments in '%s' do not match signature '%s' (missing prototype?)", cc.NodeSource(n), ct)
 	}
+
+	// The Pre-flight Safety Check
+	// Verify we have 100% of the required variable registrations before committing.
+	// out:
+	switch {
+	case inline:
+		if c.fnCosts[d] < 0 { // forced inline
+			break
+		}
+
+		panic(todo("")) // We should not yet get here
+		// 		trc("%v: %q pre flight", d.Position(), d.Name())
+		// 		if rt := c.fn.returns; c.isAggType(rt) && c.fn.inlinedCallSites[n] == nil {
+		// 			// trc("nope")
+		// 			// inline = false
+		// 			// break out
+		// 		}
+		//
+		// 		for i := range exprs {
+		// 			if i == len(params) {
+		// 				trc("nope")
+		// 				inline = false
+		// 				break out
+		// 			}
+		//
+		// 			param := params[i]
+		// 			pd := param.Declarator
+		// 			if pd == nil {
+		// 				trc("nope")
+		// 				inline = false
+		// 				break out
+		// 			}
+		//
+		// 			switch _, info := c.variable(pd); info.(type) {
+		// 			case *localVar, *escapedVar:
+		// 			default:
+		// 				trc("nope")
+		// 				inline = false
+		// 				break out
+		// 			}
+		// 		}
+	}
+
 	r = nothing
 	switch {
 	case inline:

@@ -3,7 +3,7 @@
 # license that can be found in the LICENSE file.
 
 .PHONY:	all asm bench build_all_targets clean edit editor work test todo \
-	review shorttest csmith bgsmith rsync
+	review shorttest csmith bgsmith rsync shortertest
 
 GOOS := $(shell go env GOOS)
 GOARCH := $(shell go env GOARCH)
@@ -87,6 +87,9 @@ review:
 
 shorttest:
 	go test -v -timeout 24h -short -failfast -no-valgrind
+
+shortertest:
+	go test -v -timeout 24h -short -failfast -no-valgrind -skipgoabi0
 
 bgsmith:
 	GOMAXPROCS=1 go test -v -timeout 2400h -run TestCSmith -trc -csmithn 1000000 -csmith 2399h

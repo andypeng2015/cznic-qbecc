@@ -356,7 +356,7 @@ func (c *tux) newFnx(n *cc.FunctionDefinition) (r *fnx) {
 		inlinedCallSites: map[*cc.PostfixExpression]*escapedVar{},
 		jumpTables:       map[*cc.SelectionStatement]*switchCtx{},
 	}
-	r.fill(c, n, 0)
+	r.fill(c, n, 0, 0)
 	return r
 }
 
@@ -367,12 +367,7 @@ func (fn *fnx) rewindTemps() {
 	fn.tempsD.rewind()
 }
 
-func (fn *fnx) fill(c *tux, n *cc.FunctionDefinition, inlineLevel int) {
-	if inlineLevel == maxInlineDepth {
-		c.err(n, "max inline depth reached")
-		return
-	}
-
+func (fn *fnx) fill(c *tux, n *cc.FunctionDefinition, inlineLevel, inlineCostSum int) {
 	ignore := 0
 	var jumpTableOff int64
 	walk(n, func(n cc.Node, mode int) {
@@ -397,12 +392,28 @@ func (fn *fnx) fill(c *tux, n *cc.FunctionDefinition, inlineLevel int) {
 						fn.variables.register(x, fn, c, inlineLevel)
 					}
 					if d := c.funcDeclarator(x.PostfixExpression); d != nil && d.IsInline() && c.isHeader(d) {
+						cost, ok := c.fnCosts[d]
+						// trc("%v: %q cost=%v ok=%v, inlineCostSum=%v", d.Position(), d.Name(), cost, ok, inlineCostSum)
+						switch {
+						case cost < 0:
+							// forced inline
+							// trc("FORCED")
+						default:
+							inlineCostSum += cost
+						}
+						// trc("inlineCostSum=%v", inlineCostSum)
+						if !ok || inlineCostSum > maxInlineCost {
+							// trc("BREAK")
+							break
+						}
+
 						if rt := d.Type().(*cc.FunctionType).Result(); c.isAggType(rt) {
 							offset := fn.alloc(x, int64(rt.Align()), c.sizeof(x, rt))
 							esc := &escapedVar{offset: offset}
 							fn.inlinedCallSites[x] = esc
 						}
-						fn.fill(c, c.inlineFns[d], inlineLevel+1)
+						// trc("INLINE")
+						fn.fill(c, c.inlineFns[d], inlineLevel+1, inlineCostSum)
 					}
 				}
 			case *cc.PrimaryExpression:
@@ -603,6 +614,17 @@ func (c *tux) signature(l []*cc.Parameter, isVariadic bool) {
 		c.w("...")
 	}
 	c.w(")")
+}
+
+func (c *tux) estimateAstCost(n cc.Node) int {
+	cost := 0
+	walk(n, func(_ cc.Node, mode int) {
+		// Count actual AST nodes exactly once. Ignore tokens to avoid penalizing formatting.
+		if mode == walkPre {
+			cost++
+		}
+	})
+	return cost
 }
 
 // FunctionDefinition:

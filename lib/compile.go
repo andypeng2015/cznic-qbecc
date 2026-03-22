@@ -107,6 +107,7 @@ type tux struct {
 	file             *compilerFile
 	files            map[string]int // .file num path
 	fn               *fnx
+	fnCosts          map[*cc.Declarator]int // when in (0, maxInlineCost), -1: forced inline (static inline in header)
 	inlineFns        map[*cc.Declarator]*cc.FunctionDefinition
 	int128           cc.Type
 	loopDepth        int
@@ -137,6 +138,7 @@ func (t *Task) newTux(ast *cc.AST, file *compilerFile) (r *tux) {
 		directives:   map[string]int{},
 		file:         file,
 		files:        map[string]int{},
+		fnCosts:      map[*cc.Declarator]int{},
 		inlineFns:    map[*cc.Declarator]*cc.FunctionDefinition{},
 		renameStatic: map[string]string{},
 		t:            t,
@@ -188,6 +190,17 @@ func (t *Task) newTux(ast *cc.AST, file *compilerFile) (r *tux) {
 	}
 	for n := ast.TranslationUnit; n != nil; n = n.TranslationUnit {
 		switch ed := n.ExternalDeclaration; ed.Case {
+		case cc.ExternalDeclarationFuncDef:
+			d := ed.FunctionDefinition.Declarator
+			if d.IsInline() {
+				// trc("%v: %q forced", d.Position(), d.Name())
+				r.fnCosts[d] = -1
+				break
+			}
+
+			if cost := r.estimateAstCost(ed.FunctionDefinition); cost > 0 && cost <= maxInlineCost {
+				r.fnCosts[ed.FunctionDefinition.Declarator] = cost
+			}
 		case cc.ExternalDeclarationDecl: // Declaration
 			switch decl := ed.Declaration; decl.Case {
 			case cc.DeclarationDecl: // DeclarationSpecifiers InitDeclaratorList AttributeSpecifierList ';'
@@ -355,6 +368,7 @@ func (c *tux) sizeof(n cc.Node, t cc.Type) int64 {
 }
 
 func (c *tux) err(n cc.Node, s string, args ...any) {
+	// trc("%s\n%s", fmt.Sprintf(s, args...), debug.Stack())
 	c.failed = true
 	c.t.err(n, s, args...)
 }
