@@ -411,6 +411,8 @@
 // Preserve the intermediate representation (IR) in object/executable files
 // so they can be later used with `--goabi0`.
 //
+// This flag is now ignored and always assumed to be present.
+//
 // # --package-name <string>: Set Go package name
 //
 // Set the Go package name when linking with `--goabi0`. Defaults to "main".

@@ -40,7 +40,7 @@ edit:
 	@touch log
 	@if [ -f "Session.vim" ]; then gvim -S & else gvim -p Makefile ../go.mod builder.json *.h *.go & fi
 
-editor: asm
+editor: asm parser.go
 	stringer -type=fileType,symbolType,mode,refType
 	gofmt -l -s -w .
 	go test -c -o /dev/null
@@ -48,6 +48,10 @@ editor: asm
 	go build -o /dev/null logextractor.go
 	go install -v  ..
 	staticcheck 2>&1
+
+parser.go: qbe.ebnf
+	egg qbe.ebnf -o parser.go -package qbecc -type QBEParser -constprefix QBE -typeprefix QBE -varprefix QBE
+	sed -i 's/\<QBETOK_/QBE_/g' parser.go
 
 work:
 	rm -f go.work*

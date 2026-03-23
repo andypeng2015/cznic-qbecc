@@ -183,6 +183,7 @@ func NewTask(options *Options, args ...string) (r *Task, err error) {
 		goarch:      goarch,
 		goos:        goos,
 		gotarget:    target,
+		keepSSA:     true,
 		options:     options,
 		packageName: "main",
 	}, nil

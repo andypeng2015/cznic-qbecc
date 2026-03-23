@@ -15,6 +15,7 @@ require (
 	modernc.org/libqbe v0.9.0
 	modernc.org/opt v0.1.4
 	modernc.org/quickjs v0.17.1
+	modernc.org/scanner v1.3.0
 	modernc.org/token v1.1.0
 )
 
