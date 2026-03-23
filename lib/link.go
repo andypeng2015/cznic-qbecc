@@ -9,6 +9,7 @@ import (
 	"bytes"
 	"fmt"
 	"io"
+	"iter"
 	"os"
 	"path/filepath"
 	"sort"
@@ -35,6 +36,37 @@ var (
 func init() {
 	if c, err := gc.NewCache(1 << 24); err == nil {
 		gcCache = c
+	}
+}
+
+// Node represents a parse tree within the flat []int32 raw QBE AST.
+type Node struct {
+	ast []int32   // Valid if .sym != 0
+	sym QBESymbol // Valid if != 0
+	tok int32     // Valid if sym == 0
+}
+
+func it(ast []int32) iter.Seq[Node] {
+	return func(yield func(Node) bool) {
+		for len(ast) != 0 {
+			switch v := ast[0]; {
+			case v < 0:
+				// Non-Terminal: [-SymbolID, Size, Children...]
+				n := ast[1]
+				if !yield(Node{ast: ast[2 : 2+n], sym: QBESymbol(-v)}) {
+					return
+				}
+
+				ast = ast[2+n:] // Advance past the node
+			default:
+				// Terminal: Token Index
+				if !yield(Node{tok: v}) {
+					return
+				}
+
+				ast = ast[1:] // Advance past the token
+			}
+		}
 	}
 }
 
@@ -325,6 +357,21 @@ func (t *Task) link() {
 				}
 			}
 			return
+		}
+
+		var wpoInputs []*WPOInput
+		for _, lo := range t.linkerObjects {
+			cf := lo.compilerFile
+			switch cf.outType {
+			case fileELF:
+				if b, err := t.ssaFromELF(cf.name); err != nil {
+					wpoInputs = append(wpoInputs, &WPOInput{OriginFileName: cf.name, IR: b})
+				}
+			}
+		}
+		_, err := RunWPO(wpoInputs)
+		if err != nil {
+			t.err(nil, "WPO err=%v", err)
 		}
 
 		fn := t.o
