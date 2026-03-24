@@ -28,7 +28,3 @@ To get LTO working correctly, you must follow these rules:
    * *Link:* gcc \-O3 \-flto=auto \-o app main.o  
 3. **Use GCC Wrappers for Static Libraries:**  
    Standard archiving tools (ar, nm, ranlib) often don't understand LTO bytecode. If you are building static libraries (.a files) from LTO object files, you must use GCC's wrapper scripts: **gcc-ar**, **gcc-nm**, and **gcc-ranlib**.
-
----
-
-Would you like me to show you how to integrate these LTO flags into a specific build system, like CMake or a custom Makefile?
