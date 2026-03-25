@@ -306,6 +306,20 @@
 //
 // Compile or assemble the source files but do not link. Ignored with `--goabi0`.
 //
+// # -flto or -flto=<arg>
+//
+// Enable Link-Time Optimization. The argument is currently ignored.
+//
+// # -fno-fat-lto-objects
+//
+// Create "slim" object files containing *only* the QBE IR. The resulting .o
+// files cannot be linked without LTO enabled.
+//
+// # -ffat-lto-objects
+//
+// Create fat object files. Use this if you need to ship object files or static
+// libraries to someone who might not be using LTO. This is the default setting.
+//
 // # -fno-asm: Disable asm keyword
 //
 // Do not recognize `asm`, `inline`, or `typeof` as keywords.
@@ -410,8 +424,6 @@
 //
 // Preserve the intermediate representation (IR) in object/executable files
 // so they can be later used with `--goabi0`.
-//
-// This flag is now ignored and always assumed to be present.
 //
 // # --package-name <string>: Set Go package name
 //

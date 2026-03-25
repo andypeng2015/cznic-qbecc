@@ -128,12 +128,13 @@ type Task struct {
 	wordSize      int64  // 32b: 4, 64b: 8
 	wordTag       string // 32b: "w", 64b: "l"
 
-	ansi           bool   // -ansi
 	abi0Wrap       string // --asmwrap
+	ansi           bool   // -ansi
 	c              bool   // -c, compile or assemble the source files, but do not link.
 	cc             string // --cc=<string>, C compiler to use for linking.
 	dbgKeepHostAsm bool   // --dbg-keep-host-asm
 	dumpSSA        bool   // --dump-ssa
+	fatLTOObjects  bool   // -ffat-lto-objects (true by default in GCC unless configured otherwise)
 	fnoAsm         bool   // -fno-asm
 	g              bool   // -g
 	goabi0         bool   // --goabi0, produce Go asm file.
@@ -144,6 +145,8 @@ type Task struct {
 	iquote         []string // -iquote, #include "foo.h" search path
 	isystem        []string // -isystem, #include <foo.h> search path
 	keepSSA        bool     // --keep-ssa
+	lto            bool     // -flto
+	ltoMode        string   // e.g., "auto", "jobserver" (from -flto=auto)
 	o              string   // -o=<file>, Place the primary output in file <file>.
 	optD           []string // -D
 	optE           bool     // -E, stop after the preprocessing stage; do not run the compiler proper.
@@ -178,14 +181,14 @@ func NewTask(options *Options, args ...string) (r *Task, err error) {
 	}
 
 	return &Task{
-		args:        args,
-		cc:          gcc,
-		goarch:      goarch,
-		goos:        goos,
-		gotarget:    target,
-		keepSSA:     true,
-		options:     options,
-		packageName: "main",
+		args:          args,
+		cc:            gcc,
+		fatLTOObjects: true, // GCC defaults to fat objects unless told otherwise
+		goarch:        goarch,
+		goos:          goos,
+		gotarget:      target,
+		options:       options,
+		packageName:   "main",
 	}, nil
 }
 
@@ -257,6 +260,15 @@ func (t *Task) Main() (err error) {
 	set.Opt("-keep-ssa", func(string) error { t.keepSSA = true; return nil })
 	set.Opt("-unsigned-enums", func(string) error { t.unsignedEnums = true; return nil })
 	set.Opt("c", func(string) error { t.c = true; return nil })
+
+	// LTO Flags
+	set.OptionalArg("flto", func(opt, arg string) error {
+		t.lto = true
+		t.ltoMode = arg // Captures "" or "auto" or "N"
+		return nil
+	})
+	set.Opt("ffat-lto-objects", func(string) error { t.fatLTOObjects = true; return nil })
+	set.Opt("fno-fat-lto-objects", func(string) error { t.fatLTOObjects = false; return nil })
 
 	// Ignored
 	set.Arg("MF", false, func(arg, val string) error { return nil })

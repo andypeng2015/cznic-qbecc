@@ -1,24 +1,24 @@
+a_subword_type    = "sb" | "ub" | "sh" "uh" .
 base_type       = 'w' | 'l' | 's' | 'd' .
-global          = '$' ident .
+global          = '$' ( ident | string ) .
 ident           = `[a-zA-Z._][a-zA-Z0-9._]*` .
 label           = '@' ident .
 local           = '%' ident .
 number          = `[0-9]+` .
 real            = `(s|d)_[-+]?[0-9]*\.?[0-9]+([eE][-+]?[0-9]+)?` .
 string          = `"[^"]*"` .
-subword_type    = "sb" | "ub" | "sh" "uh" .
 typename        = ':' ident .
 white_space     = ` |\t|\r|\n|#.*` .
 
 Start = TopLevelDecl { TopLevelDecl } .
 
-ABIType = base_type | subword_type | typename .
+ABIType = base_type | a_subword_type | typename .
 ExtendedType = base_type | 'b' | 'h' .
 
 TopLevelDecl = TypeDef | { Linkage } ( FuncDef | DataDef ) .
 
 TypeDef = "type" typename '=' [ "align" number ] '{' ( RegularTypeBody | UnionTypeBody | OpaqueTypeBody ) '}' .
-RegularTypeBody = SubType [ number ] { ',' SubType [ number ] } .
+RegularTypeBody = SubType [ number ] { ',' SubType [ number ] } [ ',' ] .
 SubType = ExtendedType | typename .
 UnionTypeBody = '{' RegularTypeBody '}' { '{' RegularTypeBody '}' } .
 OpaqueTypeBody = number .
@@ -26,7 +26,7 @@ Linkage = "export"
 	| "thread"
 	| "section" string { string } .
 
-DataDef = "data" global '=' [ "align" number ] '{' DataItem { ',' DataItem } '}' .
+DataDef = "data" global '=' [ "align" number ] '{' DataItem { ',' DataItem } [ ',' ] '}' .
 DataItem = ExtendedType DataValue { DataValue } 
 	| 'z' number .
 DataValue = global [ '+' number ]
@@ -35,7 +35,7 @@ DataValue = global [ '+' number ]
 DataConst = [ '-' ] number
 	| real .
 
-FuncDef = "function" [ ABIType ] global '(' [ Param { ',' Param } ] ')' '{' Block { Block } '}' .
+FuncDef = "function" [ ABIType ] global '(' [ Param { ',' Param } [ ',' ] ] ')' '{' Block { Block } '}' .
 Param 	= ABIType local
 	| "env" local
 	| "..." .
@@ -53,7 +53,7 @@ Const = DataConst
 Inst =  [ local '=' ( base_type | typename ) ] Op .
 Op 	= "phi" label Value { ',' label Value } 
 	| Opcode  OpArgs
-	| "call" Value '(' [ CallArg { ',' CallArg } ] ')' .
+	| "call" Value '(' [ CallArg { ',' CallArg } [ ',' ] ] ')' .
 CallArg = ABIType Value
 	| "env" Value
 	| "..." .

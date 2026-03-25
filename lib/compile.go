@@ -88,6 +88,7 @@ type compilerFile struct {
 	name    string
 	out     any // string: disk file name
 	outType fileType
+	outSSA  []byte // Original, uncompressed SSA kept in memory for LTO
 }
 
 type complit struct {
@@ -517,12 +518,18 @@ var (
 	dlr        = []byte("$\"")
 )
 
+func (t *Task) shouldEmbedSSA() bool {
+	// Keep SSA if explicitly requested (Go ABI0) OR if we are compiling for LTO
+	return t.keepSSA || t.lto
+}
+
 func (t *Task) asmFile(in string, c *tux) (err error) {
 	ssa := bytes.TrimSpace(c.b.Bytes())
 	strippedNm := stripExtCH(in)
 	fn := strippedNm + ".ssa"
 	var asm buf
-	if t.keepSSA {
+	if t.shouldEmbedSSA() {
+		c.file.outSSA = ssa // Keep a copy in memory for the linker!
 		var enc bytes.Buffer
 		if _, _, err := ace.Compress(&enc, bytes.NewBuffer(ssa)); err != nil {
 			return err
@@ -550,16 +557,26 @@ func (t *Task) asmFile(in string, c *tux) (err error) {
 		asm.w("%s_end:\n", ssaSection)
 		asm.w("\n.set %s_size, %[1]s_end - %[1]s_start\n\n", ssaSection)
 	}
-	cb := c.b.Bytes()
-	cb = bytes.ReplaceAll(cb, __builtin_, dlr)
-	cb = bytes.ReplaceAll(cb, __qbe__, nil)
-	if err := libqbe.Main(t.target, fn, bytes.NewReader(cb), &asm.b, nil); err != nil {
-		return err
+
+	// If LTO is active and fat objects are disabled, we create a "slim" object.
+	// This means we SKIP generating actual machine code via libqbe.
+	switch {
+	case t.lto && !t.fatLTOObjects:
+		// Do nothing else! The assembly file will ONLY contain the .qbecc_ssa section.
+	default:
+		// Normal compilation or Fat LTO object
+		cb := c.b.Bytes()
+		cb = bytes.ReplaceAll(cb, __builtin_, dlr)
+		cb = bytes.ReplaceAll(cb, __qbe__, nil)
+		if err := libqbe.Main(t.target, fn, bytes.NewReader(cb), &asm.b, nil); err != nil {
+			return err
+		}
+
+		if c.needAtomics {
+			asm.w("\n%s\n", atomicAsm)
+		}
 	}
 
-	if c.needAtomics {
-		asm.w("\n%s\n", atomicAsm)
-	}
 	fn = strippedNm + ".s"
 	if len(c.directives) != 0 {
 		x := map[int]string{}

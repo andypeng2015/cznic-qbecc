@@ -50,6 +50,7 @@ editor: asm parser.go
 	staticcheck 2>&1
 
 parser.go: qbe.ebnf
+	# egg qbe.ebnf -dbg -o parser.go -package qbecc -type QBEParser -constprefix QBE -typeprefix QBE -varprefix QBE
 	egg qbe.ebnf -o parser.go -package qbecc -type QBEParser -constprefix QBE -typeprefix QBE -varprefix QBE
 	sed -i 's/\<QBETOK_/QBE_/g' parser.go
 

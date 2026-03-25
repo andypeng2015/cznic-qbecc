@@ -118,6 +118,8 @@ func (env *GlobalEnv) declareFunc(n Node, p *QBEParser) {
 	if f.Name != "" {
 		// If the function already exists, we might need to handle declaration vs definition later.
 		// For now, we assume the AST contains the full definition.
+		//
+		//TODO mimic linker "multiple definition" for external symbols.
 		env.Functions[f.Name] = f
 	}
 }

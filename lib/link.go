@@ -362,18 +362,65 @@ func (t *Task) link() {
 		var wpoInputs []*WPOInput
 		for _, lo := range t.linkerObjects {
 			cf := lo.compilerFile
-			switch cf.outType {
-			case fileELF:
-				if b, err := t.ssaFromELF(cf.name); err != nil {
+
+			// THE FAST WAY: If we just compiled it and hold the SSA in memory
+			if cf.outSSA != nil {
+				// WPOInput.IR expects [][]byte (multiple chunks), so we wrap it
+				wpoInputs = append(wpoInputs, &WPOInput{OriginFileName: cf.name, IR: [][]byte{cf.outSSA}})
+				continue
+			}
+
+			// Fallback: If it's a pre-compiled object passed directly to the linker
+			if cf.outType == fileELF {
+				if b, err := t.ssaFromELF(cf.name); err == nil {
 					wpoInputs = append(wpoInputs, &WPOInput{OriginFileName: cf.name, IR: b})
 				}
 			}
 		}
-		_, err := RunWPO(wpoInputs)
-		if err != nil {
-			t.err(nil, "WPO err=%v", err)
+
+		// Run WPO if we have LTO inputs
+		var ltoAsmFile string
+		if len(wpoInputs) > 0 && false {
+			optimizedSSA, err := RunWPO(wpoInputs)
+			if err != nil {
+				for i, v := range wpoInputs { //TODO-
+					for j, w := range v.IR { //TODO-
+						trc("==== [%v][%v]\n%s", i, j, w) //TODO-
+					} //TODO-
+				} //TODO-
+				t.err(nil, "WPO err=%v", err)
+				return
+			}
+
+			// Determine the temporary name for our monolithic assembly file
+			ltoAsmFile = t.o + ".lto.s"
+			if t.o == "" {
+				ltoAsmFile = "a.out.lto.s"
+			}
+
+			// Open file to write the LTO assembly
+			f, err := os.Create(ltoAsmFile)
+			if err != nil {
+				t.err(nil, "creating LTO asm file: %v", err)
+				return
+			}
+
+			// Compile the monolithic SSA back into assembly
+			// We pass a dummy filename like "wpo.ssa" for QBE's internal reporting
+			if err := libqbe.Main(t.target, "wpo.ssa", bytes.NewReader(optimizedSSA), f, nil); err != nil {
+				f.Close()
+				t.err(nil, "libqbe LTO compilation failed: %v", err)
+				return
+			}
+
+			f.Close() // Must close before handing off to GCC
+
+			if !t.dbgKeepHostAsm {
+				defer os.Remove(ltoAsmFile)
+			}
 		}
 
+		// Setup standard GCC arguments
 		fn := t.o
 		if fn == "" {
 			fn = "a.out"
