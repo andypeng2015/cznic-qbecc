@@ -1,4 +1,4 @@
-a_subword_type    = "sb" | "ub" | "sh" "uh" .
+a_subword_type    = "sb" | "ub" | "sh" | "uh" .
 base_type       = 'w' | 'l' | 's' | 'd' .
 global          = '$' ( ident | string ) .
 ident           = `[a-zA-Z._][a-zA-Z0-9._]*` .

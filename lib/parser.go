@@ -17,172 +17,167 @@ import (
 
 var _ = unicode.MaxRune
 
-
-
-
-
 // Symbols
 const (
-	QBE_EOF = QBESymbol(0) // EOF
-	QBE_002e002e002e = QBESymbol(1) // "..."
-	QBE_add = QBESymbol(2) // "add"
-	QBE_align = QBESymbol(3) // "align"
-	QBE_alloc16 = QBESymbol(4) // "alloc16"
-	QBE_alloc4 = QBESymbol(5) // "alloc4"
-	QBE_alloc8 = QBESymbol(6) // "alloc8"
-	QBE_and = QBESymbol(7) // "and"
-	QBE_blit = QBESymbol(8) // "blit"
-	QBE_call = QBESymbol(9) // "call"
-	QBE_cast = QBESymbol(10) // "cast"
-	QBE_ceqd = QBESymbol(11) // "ceqd"
-	QBE_ceql = QBESymbol(12) // "ceql"
-	QBE_ceqs = QBESymbol(13) // "ceqs"
-	QBE_ceqw = QBESymbol(14) // "ceqw"
-	QBE_cged = QBESymbol(15) // "cged"
-	QBE_cges = QBESymbol(16) // "cges"
-	QBE_cgtd = QBESymbol(17) // "cgtd"
-	QBE_cgts = QBESymbol(18) // "cgts"
-	QBE_cled = QBESymbol(19) // "cled"
-	QBE_cles = QBESymbol(20) // "cles"
-	QBE_cltd = QBESymbol(21) // "cltd"
-	QBE_clts = QBESymbol(22) // "clts"
-	QBE_cned = QBESymbol(23) // "cned"
-	QBE_cnel = QBESymbol(24) // "cnel"
-	QBE_cnes = QBESymbol(25) // "cnes"
-	QBE_cnew = QBESymbol(26) // "cnew"
-	QBE_cod = QBESymbol(27) // "cod"
-	QBE_copy = QBESymbol(28) // "copy"
-	QBE_cos = QBESymbol(29) // "cos"
-	QBE_csgel = QBESymbol(30) // "csgel"
-	QBE_csgew = QBESymbol(31) // "csgew"
-	QBE_csgtl = QBESymbol(32) // "csgtl"
-	QBE_csgtw = QBESymbol(33) // "csgtw"
-	QBE_cslel = QBESymbol(34) // "cslel"
-	QBE_cslew = QBESymbol(35) // "cslew"
-	QBE_csltl = QBESymbol(36) // "csltl"
-	QBE_csltw = QBESymbol(37) // "csltw"
-	QBE_cugel = QBESymbol(38) // "cugel"
-	QBE_cugew = QBESymbol(39) // "cugew"
-	QBE_cugtl = QBESymbol(40) // "cugtl"
-	QBE_cugtw = QBESymbol(41) // "cugtw"
-	QBE_culel = QBESymbol(42) // "culel"
-	QBE_culew = QBESymbol(43) // "culew"
-	QBE_cultl = QBESymbol(44) // "cultl"
-	QBE_cultw = QBESymbol(45) // "cultw"
-	QBE_cuod = QBESymbol(46) // "cuod"
-	QBE_cuos = QBESymbol(47) // "cuos"
-	QBE_data = QBESymbol(48) // "data"
-	QBE_div = QBESymbol(49) // "div"
-	QBE_dtosi = QBESymbol(50) // "dtosi"
-	QBE_dtoui = QBESymbol(51) // "dtoui"
-	QBE_env = QBESymbol(52) // "env"
-	QBE_export = QBESymbol(53) // "export"
-	QBE_exts = QBESymbol(54) // "exts"
-	QBE_extsb = QBESymbol(55) // "extsb"
-	QBE_extsh = QBESymbol(56) // "extsh"
-	QBE_extsw = QBESymbol(57) // "extsw"
-	QBE_extub = QBESymbol(58) // "extub"
-	QBE_extuh = QBESymbol(59) // "extuh"
-	QBE_extuw = QBESymbol(60) // "extuw"
-	QBE_function = QBESymbol(61) // "function"
-	QBE_hlt = QBESymbol(62) // "hlt"
-	QBE_jmp = QBESymbol(63) // "jmp"
-	QBE_jnz = QBESymbol(64) // "jnz"
-	QBE_load = QBESymbol(65) // "load"
-	QBE_loadd = QBESymbol(66) // "loadd"
-	QBE_loadl = QBESymbol(67) // "loadl"
-	QBE_loads = QBESymbol(68) // "loads"
-	QBE_loadsb = QBESymbol(69) // "loadsb"
-	QBE_loadsh = QBESymbol(70) // "loadsh"
-	QBE_loadsw = QBESymbol(71) // "loadsw"
-	QBE_loadub = QBESymbol(72) // "loadub"
-	QBE_loaduh = QBESymbol(73) // "loaduh"
-	QBE_loaduw = QBESymbol(74) // "loaduw"
-	QBE_loadw = QBESymbol(75) // "loadw"
-	QBE_mul = QBESymbol(76) // "mul"
-	QBE_neg = QBESymbol(77) // "neg"
-	QBE_or = QBESymbol(78) // "or"
-	QBE_phi = QBESymbol(79) // "phi"
-	QBE_rem = QBESymbol(80) // "rem"
-	QBE_ret = QBESymbol(81) // "ret"
-	QBE_sar = QBESymbol(82) // "sar"
-	QBE_section = QBESymbol(83) // "section"
-	QBE_shl = QBESymbol(84) // "shl"
-	QBE_shr = QBESymbol(85) // "shr"
-	QBE_sltof = QBESymbol(86) // "sltof"
-	QBE_storeb = QBESymbol(87) // "storeb"
-	QBE_stored = QBESymbol(88) // "stored"
-	QBE_storeh = QBESymbol(89) // "storeh"
-	QBE_storel = QBESymbol(90) // "storel"
-	QBE_stores = QBESymbol(91) // "stores"
-	QBE_storew = QBESymbol(92) // "storew"
-	QBE_stosi = QBESymbol(93) // "stosi"
-	QBE_stoui = QBESymbol(94) // "stoui"
-	QBE_sub = QBESymbol(95) // "sub"
-	QBE_swtof = QBESymbol(96) // "swtof"
-	QBE_thread = QBESymbol(97) // "thread"
-	QBE_truncd = QBESymbol(98) // "truncd"
-	QBE_type = QBESymbol(99) // "type"
-	QBE_udiv = QBESymbol(100) // "udiv"
-	QBE_ultof = QBESymbol(101) // "ultof"
-	QBE_urem = QBESymbol(102) // "urem"
-	QBE_uwtof = QBESymbol(103) // "uwtof"
-	QBE_vaarg = QBESymbol(104) // "vaarg"
-	QBE_vastart = QBESymbol(105) // "vastart"
-	QBE_xor = QBESymbol(106) // "xor"
-	QBE_0028 = QBESymbol(107) // '('
-	QBE_0029 = QBESymbol(108) // ')'
-	QBE_002b = QBESymbol(109) // '+'
-	QBE_002c = QBESymbol(110) // ','
-	QBE_002d = QBESymbol(111) // '-'
-	QBE_003d = QBESymbol(112) // '='
-	QBE_b = QBESymbol(113) // 'b'
-	QBE_h = QBESymbol(114) // 'h'
-	QBE_z = QBESymbol(115) // 'z'
-	QBE_007b = QBESymbol(116) // '{'
-	QBE_007d = QBESymbol(117) // '}'
-	QBEa_subword_type = QBESymbol(118) // a_subword_type
-	QBEbase_type = QBESymbol(119) // base_type
-	QBEglobal = QBESymbol(120) // global
-	QBElabel = QBESymbol(121) // label
-	QBElocal = QBESymbol(122) // local
-	QBEnumber = QBESymbol(123) // number
-	QBEreal = QBESymbol(124) // real
-	QBEstring = QBESymbol(125) // string
-	QBEtypename = QBESymbol(126) // typename
-	QBEwhite_space = QBESymbol(127) // white_space
-	QBEStart = QBESymbol(128) // Start
-	QBEABIType = QBESymbol(129) // ABIType
-	QBEExtendedType = QBESymbol(130) // ExtendedType
-	QBETopLevelDecl = QBESymbol(131) // TopLevelDecl
-	QBETypeDef = QBESymbol(132) // TypeDef
+	QBE_EOF            = QBESymbol(0)   // EOF
+	QBE_002e002e002e   = QBESymbol(1)   // "..."
+	QBE_add            = QBESymbol(2)   // "add"
+	QBE_align          = QBESymbol(3)   // "align"
+	QBE_alloc16        = QBESymbol(4)   // "alloc16"
+	QBE_alloc4         = QBESymbol(5)   // "alloc4"
+	QBE_alloc8         = QBESymbol(6)   // "alloc8"
+	QBE_and            = QBESymbol(7)   // "and"
+	QBE_blit           = QBESymbol(8)   // "blit"
+	QBE_call           = QBESymbol(9)   // "call"
+	QBE_cast           = QBESymbol(10)  // "cast"
+	QBE_ceqd           = QBESymbol(11)  // "ceqd"
+	QBE_ceql           = QBESymbol(12)  // "ceql"
+	QBE_ceqs           = QBESymbol(13)  // "ceqs"
+	QBE_ceqw           = QBESymbol(14)  // "ceqw"
+	QBE_cged           = QBESymbol(15)  // "cged"
+	QBE_cges           = QBESymbol(16)  // "cges"
+	QBE_cgtd           = QBESymbol(17)  // "cgtd"
+	QBE_cgts           = QBESymbol(18)  // "cgts"
+	QBE_cled           = QBESymbol(19)  // "cled"
+	QBE_cles           = QBESymbol(20)  // "cles"
+	QBE_cltd           = QBESymbol(21)  // "cltd"
+	QBE_clts           = QBESymbol(22)  // "clts"
+	QBE_cned           = QBESymbol(23)  // "cned"
+	QBE_cnel           = QBESymbol(24)  // "cnel"
+	QBE_cnes           = QBESymbol(25)  // "cnes"
+	QBE_cnew           = QBESymbol(26)  // "cnew"
+	QBE_cod            = QBESymbol(27)  // "cod"
+	QBE_copy           = QBESymbol(28)  // "copy"
+	QBE_cos            = QBESymbol(29)  // "cos"
+	QBE_csgel          = QBESymbol(30)  // "csgel"
+	QBE_csgew          = QBESymbol(31)  // "csgew"
+	QBE_csgtl          = QBESymbol(32)  // "csgtl"
+	QBE_csgtw          = QBESymbol(33)  // "csgtw"
+	QBE_cslel          = QBESymbol(34)  // "cslel"
+	QBE_cslew          = QBESymbol(35)  // "cslew"
+	QBE_csltl          = QBESymbol(36)  // "csltl"
+	QBE_csltw          = QBESymbol(37)  // "csltw"
+	QBE_cugel          = QBESymbol(38)  // "cugel"
+	QBE_cugew          = QBESymbol(39)  // "cugew"
+	QBE_cugtl          = QBESymbol(40)  // "cugtl"
+	QBE_cugtw          = QBESymbol(41)  // "cugtw"
+	QBE_culel          = QBESymbol(42)  // "culel"
+	QBE_culew          = QBESymbol(43)  // "culew"
+	QBE_cultl          = QBESymbol(44)  // "cultl"
+	QBE_cultw          = QBESymbol(45)  // "cultw"
+	QBE_cuod           = QBESymbol(46)  // "cuod"
+	QBE_cuos           = QBESymbol(47)  // "cuos"
+	QBE_data           = QBESymbol(48)  // "data"
+	QBE_div            = QBESymbol(49)  // "div"
+	QBE_dtosi          = QBESymbol(50)  // "dtosi"
+	QBE_dtoui          = QBESymbol(51)  // "dtoui"
+	QBE_env            = QBESymbol(52)  // "env"
+	QBE_export         = QBESymbol(53)  // "export"
+	QBE_exts           = QBESymbol(54)  // "exts"
+	QBE_extsb          = QBESymbol(55)  // "extsb"
+	QBE_extsh          = QBESymbol(56)  // "extsh"
+	QBE_extsw          = QBESymbol(57)  // "extsw"
+	QBE_extub          = QBESymbol(58)  // "extub"
+	QBE_extuh          = QBESymbol(59)  // "extuh"
+	QBE_extuw          = QBESymbol(60)  // "extuw"
+	QBE_function       = QBESymbol(61)  // "function"
+	QBE_hlt            = QBESymbol(62)  // "hlt"
+	QBE_jmp            = QBESymbol(63)  // "jmp"
+	QBE_jnz            = QBESymbol(64)  // "jnz"
+	QBE_load           = QBESymbol(65)  // "load"
+	QBE_loadd          = QBESymbol(66)  // "loadd"
+	QBE_loadl          = QBESymbol(67)  // "loadl"
+	QBE_loads          = QBESymbol(68)  // "loads"
+	QBE_loadsb         = QBESymbol(69)  // "loadsb"
+	QBE_loadsh         = QBESymbol(70)  // "loadsh"
+	QBE_loadsw         = QBESymbol(71)  // "loadsw"
+	QBE_loadub         = QBESymbol(72)  // "loadub"
+	QBE_loaduh         = QBESymbol(73)  // "loaduh"
+	QBE_loaduw         = QBESymbol(74)  // "loaduw"
+	QBE_loadw          = QBESymbol(75)  // "loadw"
+	QBE_mul            = QBESymbol(76)  // "mul"
+	QBE_neg            = QBESymbol(77)  // "neg"
+	QBE_or             = QBESymbol(78)  // "or"
+	QBE_phi            = QBESymbol(79)  // "phi"
+	QBE_rem            = QBESymbol(80)  // "rem"
+	QBE_ret            = QBESymbol(81)  // "ret"
+	QBE_sar            = QBESymbol(82)  // "sar"
+	QBE_section        = QBESymbol(83)  // "section"
+	QBE_shl            = QBESymbol(84)  // "shl"
+	QBE_shr            = QBESymbol(85)  // "shr"
+	QBE_sltof          = QBESymbol(86)  // "sltof"
+	QBE_storeb         = QBESymbol(87)  // "storeb"
+	QBE_stored         = QBESymbol(88)  // "stored"
+	QBE_storeh         = QBESymbol(89)  // "storeh"
+	QBE_storel         = QBESymbol(90)  // "storel"
+	QBE_stores         = QBESymbol(91)  // "stores"
+	QBE_storew         = QBESymbol(92)  // "storew"
+	QBE_stosi          = QBESymbol(93)  // "stosi"
+	QBE_stoui          = QBESymbol(94)  // "stoui"
+	QBE_sub            = QBESymbol(95)  // "sub"
+	QBE_swtof          = QBESymbol(96)  // "swtof"
+	QBE_thread         = QBESymbol(97)  // "thread"
+	QBE_truncd         = QBESymbol(98)  // "truncd"
+	QBE_type           = QBESymbol(99)  // "type"
+	QBE_udiv           = QBESymbol(100) // "udiv"
+	QBE_ultof          = QBESymbol(101) // "ultof"
+	QBE_urem           = QBESymbol(102) // "urem"
+	QBE_uwtof          = QBESymbol(103) // "uwtof"
+	QBE_vaarg          = QBESymbol(104) // "vaarg"
+	QBE_vastart        = QBESymbol(105) // "vastart"
+	QBE_xor            = QBESymbol(106) // "xor"
+	QBE_0028           = QBESymbol(107) // '('
+	QBE_0029           = QBESymbol(108) // ')'
+	QBE_002b           = QBESymbol(109) // '+'
+	QBE_002c           = QBESymbol(110) // ','
+	QBE_002d           = QBESymbol(111) // '-'
+	QBE_003d           = QBESymbol(112) // '='
+	QBE_b              = QBESymbol(113) // 'b'
+	QBE_h              = QBESymbol(114) // 'h'
+	QBE_z              = QBESymbol(115) // 'z'
+	QBE_007b           = QBESymbol(116) // '{'
+	QBE_007d           = QBESymbol(117) // '}'
+	QBEa_subword_type  = QBESymbol(118) // a_subword_type
+	QBEbase_type       = QBESymbol(119) // base_type
+	QBEglobal          = QBESymbol(120) // global
+	QBElabel           = QBESymbol(121) // label
+	QBElocal           = QBESymbol(122) // local
+	QBEnumber          = QBESymbol(123) // number
+	QBEreal            = QBESymbol(124) // real
+	QBEstring          = QBESymbol(125) // string
+	QBEtypename        = QBESymbol(126) // typename
+	QBEwhite_space     = QBESymbol(127) // white_space
+	QBEStart           = QBESymbol(128) // Start
+	QBEABIType         = QBESymbol(129) // ABIType
+	QBEExtendedType    = QBESymbol(130) // ExtendedType
+	QBETopLevelDecl    = QBESymbol(131) // TopLevelDecl
+	QBETypeDef         = QBESymbol(132) // TypeDef
 	QBERegularTypeBody = QBESymbol(133) // RegularTypeBody
-	QBESubType = QBESymbol(134) // SubType
-	QBEUnionTypeBody = QBESymbol(135) // UnionTypeBody
-	QBEOpaqueTypeBody = QBESymbol(136) // OpaqueTypeBody
-	QBELinkage = QBESymbol(137) // Linkage
-	QBEDataDef = QBESymbol(138) // DataDef
-	QBEDataItem = QBESymbol(139) // DataItem
-	QBEDataValue = QBESymbol(140) // DataValue
-	QBEDataConst = QBESymbol(141) // DataConst
-	QBEFuncDef = QBESymbol(142) // FuncDef
-	QBEParam = QBESymbol(143) // Param
-	QBEBlock = QBESymbol(144) // Block
-	QBEJump = QBESymbol(145) // Jump
-	QBEValue = QBESymbol(146) // Value
-	QBEDynConst = QBESymbol(147) // DynConst
-	QBEConst = QBESymbol(148) // Const
-	QBEInst = QBESymbol(149) // Inst
-	QBEOp = QBESymbol(150) // Op
-	QBECallArg = QBESymbol(151) // CallArg
-	QBEOpcode = QBESymbol(152) // Opcode
-	QBEOpArgs = QBESymbol(153) // OpArgs
+	QBESubType         = QBESymbol(134) // SubType
+	QBEUnionTypeBody   = QBESymbol(135) // UnionTypeBody
+	QBEOpaqueTypeBody  = QBESymbol(136) // OpaqueTypeBody
+	QBELinkage         = QBESymbol(137) // Linkage
+	QBEDataDef         = QBESymbol(138) // DataDef
+	QBEDataItem        = QBESymbol(139) // DataItem
+	QBEDataValue       = QBESymbol(140) // DataValue
+	QBEDataConst       = QBESymbol(141) // DataConst
+	QBEFuncDef         = QBESymbol(142) // FuncDef
+	QBEParam           = QBESymbol(143) // Param
+	QBEBlock           = QBESymbol(144) // Block
+	QBEJump            = QBESymbol(145) // Jump
+	QBEValue           = QBESymbol(146) // Value
+	QBEDynConst        = QBESymbol(147) // DynConst
+	QBEConst           = QBESymbol(148) // Const
+	QBEInst            = QBESymbol(149) // Inst
+	QBEOp              = QBESymbol(150) // Op
+	QBECallArg         = QBESymbol(151) // CallArg
+	QBEOpcode          = QBESymbol(152) // Opcode
+	QBEOpArgs          = QBESymbol(153) // OpArgs
 )
 
 const QBESymbolNames = "EOF\"...\"\"add\"\"align\"\"alloc16\"\"alloc4\"\"alloc8\"\"and\"\"blit\"\"call\"\"cast\"\"ceqd\"\"ceql\"\"ceqs\"\"ceqw\"\"cged\"\"cges\"\"cgtd\"\"cgts\"\"cled\"\"cles\"\"cltd\"\"clts\"\"cned\"\"cnel\"\"cnes\"\"cnew\"\"cod\"\"copy\"\"cos\"\"csgel\"\"csgew\"\"csgtl\"\"csgtw\"\"cslel\"\"cslew\"\"csltl\"\"csltw\"\"cugel\"\"cugew\"\"cugtl\"\"cugtw\"\"culel\"\"culew\"\"cultl\"\"cultw\"\"cuod\"\"cuos\"\"data\"\"div\"\"dtosi\"\"dtoui\"\"env\"\"export\"\"exts\"\"extsb\"\"extsh\"\"extsw\"\"extub\"\"extuh\"\"extuw\"\"function\"\"hlt\"\"jmp\"\"jnz\"\"load\"\"loadd\"\"loadl\"\"loads\"\"loadsb\"\"loadsh\"\"loadsw\"\"loadub\"\"loaduh\"\"loaduw\"\"loadw\"\"mul\"\"neg\"\"or\"\"phi\"\"rem\"\"ret\"\"sar\"\"section\"\"shl\"\"shr\"\"sltof\"\"storeb\"\"stored\"\"storeh\"\"storel\"\"stores\"\"storew\"\"stosi\"\"stoui\"\"sub\"\"swtof\"\"thread\"\"truncd\"\"type\"\"udiv\"\"ultof\"\"urem\"\"uwtof\"\"vaarg\"\"vastart\"\"xor\"'('')''+'',''-''=''b''h''z''{''}'a_subword_typebase_typegloballabellocalnumberrealstringtypenamewhite_spaceStartABITypeExtendedTypeTopLevelDeclTypeDefRegularTypeBodySubTypeUnionTypeBodyOpaqueTypeBodyLinkageDataDefDataItemDataValueDataConstFuncDefParamBlockJumpValueDynConstConstInstOpCallArgOpcodeOpArgs"
 
-var QBESymbolIndex = [...]uint16{0, 3, 8, 13, 20, 29, 37, 45, 50, 56, 62, 68, 74, 80, 86, 92, 98, 104, 110, 116, 122, 128, 134, 140, 146, 152, 158, 164, 169, 175, 180, 187, 194, 201, 208, 215, 222, 229, 236, 243, 250, 257, 264, 271, 278, 285, 292, 298, 304, 310, 315, 322, 329, 334, 342, 348, 355, 362, 369, 376, 383, 390, 400, 405, 410, 415, 421, 428, 435, 442, 450, 458, 466, 474, 482, 490, 497, 502, 507, 511, 516, 521, 526, 531, 540, 545, 550, 557, 565, 573, 581, 589, 597, 605, 612, 619, 624, 631, 639, 647, 653, 659, 666, 672, 679, 686, 695, 700, 703, 706, 709, 712, 715, 718, 721, 724, 727, 730, 733, 747, 756, 762, 767, 772, 778, 782, 788, 796, 807, 812, 819, 831, 843, 850, 865, 872, 885, 899, 906, 913, 921, 930, 939, 946, 951, 956, 960, 965, 973, 978, 982, 984, 991, 997, 1003, }
-
+var QBESymbolIndex = [...]uint16{0, 3, 8, 13, 20, 29, 37, 45, 50, 56, 62, 68, 74, 80, 86, 92, 98, 104, 110, 116, 122, 128, 134, 140, 146, 152, 158, 164, 169, 175, 180, 187, 194, 201, 208, 215, 222, 229, 236, 243, 250, 257, 264, 271, 278, 285, 292, 298, 304, 310, 315, 322, 329, 334, 342, 348, 355, 362, 369, 376, 383, 390, 400, 405, 410, 415, 421, 428, 435, 442, 450, 458, 466, 474, 482, 490, 497, 502, 507, 511, 516, 521, 526, 531, 540, 545, 550, 557, 565, 573, 581, 589, 597, 605, 612, 619, 624, 631, 639, 647, 653, 659, 666, 672, 679, 686, 695, 700, 703, 706, 709, 712, 715, 718, 721, 724, 727, 730, 733, 747, 756, 762, 767, 772, 778, 782, 788, 796, 807, 812, 819, 831, 843, 850, 865, 872, 885, 899, 906, 913, 921, 930, 939, 946, 951, 956, 960, 965, 973, 978, 982, 984, 991, 997, 1003}
 
 func (s QBESymbol) String() string {
 	idx := int(s) - 0
@@ -193,63 +188,61 @@ func (s QBESymbol) String() string {
 }
 
 var QBEerrorSets = [...][]QBESymbol{
-{},
-{QBEABIType, QBEtypename, QBEbase_type, QBEa_subword_type, QBE_0029, QBE_env, QBE_002e002e002e},
-{QBEtypename, QBEbase_type, QBEa_subword_type, QBE_env, QBE_002e002e002e},
-{QBE_0028},
-{QBE_002c, QBE_0029},
-{QBE_002b},
-{QBE_007d, QBE_002c},
-{QBEnumber, QBE_002c},
-{QBE_002c},
-{QBEDataConst, QBEstring, QBEreal, QBEnumber, QBEglobal, QBE_002d},
-{QBEstring, QBEreal, QBEnumber, QBEglobal, QBE_002d},
-{QBEreal, QBEnumber, QBEglobal, QBE_002d},
-{QBEreal, QBEnumber, QBE_002d},
-{QBE_003d},
-{QBEExtendedType, QBEbase_type, QBE_007d, QBE_z, QBE_h, QBE_b},
-{QBEExtendedType, QBEbase_type, QBE_z, QBE_h, QBE_b},
-{QBEbase_type, QBE_z, QBE_h, QBE_b},
-{QBESubType, QBEExtendedType, QBEtypename, QBEnumber, QBEbase_type, QBE_007b, QBE_h, QBE_b},
-{QBESubType, QBEExtendedType, QBEtypename, QBEbase_type, QBE_h, QBE_b},
-{QBEExtendedType, QBEtypename, QBEbase_type, QBE_h, QBE_b},
-{QBEtypename, QBEbase_type, QBE_h, QBE_b},
-{QBEbase_type, QBE_h, QBE_b},
-{QBE_007b},
-{QBElabel, QBE_007d},
-{QBE_007d},
-{QBEtypename, QBEglobal, QBEbase_type, QBEa_subword_type},
-{QBEtypename, QBEbase_type, QBEa_subword_type},
-{QBEtypename, QBEbase_type},
-{QBEglobal},
-{QBElabel},
-{QBElocal},
-{QBEnumber},
-{QBEstring},
-{QBEtypename},
-{QBE_xor, QBE_vastart, QBE_vaarg, QBE_uwtof, QBE_urem, QBE_ultof, QBE_udiv, QBE_truncd, QBE_swtof, QBE_sub, QBE_stoui, QBE_stosi, QBE_storew, QBE_stores, QBE_storel, QBE_storeh, QBE_stored, QBE_storeb, QBE_sltof, QBE_shr, QBE_shl, QBE_sar, QBE_rem, QBE_or, QBE_neg, QBE_mul, QBE_loadw, QBE_loaduw, QBE_loaduh, QBE_loadub, QBE_loadsw, QBE_loadsh, QBE_loadsb, QBE_loads, QBE_loadl, QBE_loadd, QBE_load, QBE_extuw, QBE_extuh, QBE_extub, QBE_extsw, QBE_extsh, QBE_extsb, QBE_exts, QBE_dtoui, QBE_dtosi, QBE_div, QBE_cuos, QBE_cuod, QBE_cultw, QBE_cultl, QBE_culew, QBE_culel, QBE_cugtw, QBE_cugtl, QBE_cugew, QBE_cugel, QBE_csltw, QBE_csltl, QBE_cslew, QBE_cslel, QBE_csgtw, QBE_csgtl, QBE_csgew, QBE_csgel, QBE_cos, QBE_copy, QBE_cod, QBE_cnew, QBE_cnes, QBE_cnel, QBE_cned, QBE_clts, QBE_cltd, QBE_cles, QBE_cled, QBE_cgts, QBE_cgtd, QBE_cges, QBE_cged, QBE_ceqw, QBE_ceqs, QBE_ceql, QBE_ceqd, QBE_cast, QBE_blit, QBE_and, QBE_alloc8, QBE_alloc4, QBE_alloc16, QBE_add},
-{QBEOpcode, QBEOp, QBElocal, QBE_xor, QBE_vastart, QBE_vaarg, QBE_uwtof, QBE_urem, QBE_ultof, QBE_udiv, QBE_truncd, QBE_swtof, QBE_sub, QBE_stoui, QBE_stosi, QBE_storew, QBE_stores, QBE_storel, QBE_storeh, QBE_stored, QBE_storeb, QBE_sltof, QBE_shr, QBE_shl, QBE_sar, QBE_ret, QBE_rem, QBE_phi, QBE_or, QBE_neg, QBE_mul, QBE_loadw, QBE_loaduw, QBE_loaduh, QBE_loadub, QBE_loadsw, QBE_loadsh, QBE_loadsb, QBE_loads, QBE_loadl, QBE_loadd, QBE_load, QBE_jnz, QBE_jmp, QBE_hlt, QBE_extuw, QBE_extuh, QBE_extub, QBE_extsw, QBE_extsh, QBE_extsb, QBE_exts, QBE_dtoui, QBE_dtosi, QBE_div, QBE_cuos, QBE_cuod, QBE_cultw, QBE_cultl, QBE_culew, QBE_culel, QBE_cugtw, QBE_cugtl, QBE_cugew, QBE_cugel, QBE_csltw, QBE_csltl, QBE_cslew, QBE_cslel, QBE_csgtw, QBE_csgtl, QBE_csgew, QBE_csgel, QBE_cos, QBE_copy, QBE_cod, QBE_cnew, QBE_cnes, QBE_cnel, QBE_cned, QBE_clts, QBE_cltd, QBE_cles, QBE_cled, QBE_cgts, QBE_cgtd, QBE_cges, QBE_cged, QBE_ceqw, QBE_ceqs, QBE_ceql, QBE_ceqd, QBE_cast, QBE_call, QBE_blit, QBE_and, QBE_alloc8, QBE_alloc4, QBE_alloc16, QBE_add},
-{QBEOpcode, QBElocal, QBE_xor, QBE_vastart, QBE_vaarg, QBE_uwtof, QBE_urem, QBE_ultof, QBE_udiv, QBE_truncd, QBE_swtof, QBE_sub, QBE_stoui, QBE_stosi, QBE_storew, QBE_stores, QBE_storel, QBE_storeh, QBE_stored, QBE_storeb, QBE_sltof, QBE_shr, QBE_shl, QBE_sar, QBE_rem, QBE_phi, QBE_or, QBE_neg, QBE_mul, QBE_loadw, QBE_loaduw, QBE_loaduh, QBE_loadub, QBE_loadsw, QBE_loadsh, QBE_loadsb, QBE_loads, QBE_loadl, QBE_loadd, QBE_load, QBE_extuw, QBE_extuh, QBE_extub, QBE_extsw, QBE_extsh, QBE_extsb, QBE_exts, QBE_dtoui, QBE_dtosi, QBE_div, QBE_cuos, QBE_cuod, QBE_cultw, QBE_cultl, QBE_culew, QBE_culel, QBE_cugtw, QBE_cugtl, QBE_cugew, QBE_cugel, QBE_csltw, QBE_csltl, QBE_cslew, QBE_cslel, QBE_csgtw, QBE_csgtl, QBE_csgew, QBE_csgel, QBE_cos, QBE_copy, QBE_cod, QBE_cnew, QBE_cnes, QBE_cnel, QBE_cned, QBE_clts, QBE_cltd, QBE_cles, QBE_cled, QBE_cgts, QBE_cgtd, QBE_cges, QBE_cged, QBE_ceqw, QBE_ceqs, QBE_ceql, QBE_ceqd, QBE_cast, QBE_call, QBE_blit, QBE_and, QBE_alloc8, QBE_alloc4, QBE_alloc16, QBE_add},
-{QBEOpcode, QBE_xor, QBE_vastart, QBE_vaarg, QBE_uwtof, QBE_urem, QBE_ultof, QBE_udiv, QBE_truncd, QBE_swtof, QBE_sub, QBE_stoui, QBE_stosi, QBE_storew, QBE_stores, QBE_storel, QBE_storeh, QBE_stored, QBE_storeb, QBE_sltof, QBE_shr, QBE_shl, QBE_sar, QBE_rem, QBE_phi, QBE_or, QBE_neg, QBE_mul, QBE_loadw, QBE_loaduw, QBE_loaduh, QBE_loadub, QBE_loadsw, QBE_loadsh, QBE_loadsb, QBE_loads, QBE_loadl, QBE_loadd, QBE_load, QBE_extuw, QBE_extuh, QBE_extub, QBE_extsw, QBE_extsh, QBE_extsb, QBE_exts, QBE_dtoui, QBE_dtosi, QBE_div, QBE_cuos, QBE_cuod, QBE_cultw, QBE_cultl, QBE_culew, QBE_culel, QBE_cugtw, QBE_cugtl, QBE_cugew, QBE_cugel, QBE_csltw, QBE_csltl, QBE_cslew, QBE_cslel, QBE_csgtw, QBE_csgtl, QBE_csgew, QBE_csgel, QBE_cos, QBE_copy, QBE_cod, QBE_cnew, QBE_cnes, QBE_cnel, QBE_cned, QBE_clts, QBE_cltd, QBE_cles, QBE_cled, QBE_cgts, QBE_cgtd, QBE_cges, QBE_cged, QBE_ceqw, QBE_ceqs, QBE_ceql, QBE_ceqd, QBE_cast, QBE_call, QBE_blit, QBE_and, QBE_alloc8, QBE_alloc4, QBE_alloc16, QBE_add},
-{QBE_xor, QBE_vastart, QBE_vaarg, QBE_uwtof, QBE_urem, QBE_ultof, QBE_udiv, QBE_truncd, QBE_swtof, QBE_sub, QBE_stoui, QBE_stosi, QBE_storew, QBE_stores, QBE_storel, QBE_storeh, QBE_stored, QBE_storeb, QBE_sltof, QBE_shr, QBE_shl, QBE_sar, QBE_rem, QBE_phi, QBE_or, QBE_neg, QBE_mul, QBE_loadw, QBE_loaduw, QBE_loaduh, QBE_loadub, QBE_loadsw, QBE_loadsh, QBE_loadsb, QBE_loads, QBE_loadl, QBE_loadd, QBE_load, QBE_extuw, QBE_extuh, QBE_extub, QBE_extsw, QBE_extsh, QBE_extsb, QBE_exts, QBE_dtoui, QBE_dtosi, QBE_div, QBE_cuos, QBE_cuod, QBE_cultw, QBE_cultl, QBE_culew, QBE_culel, QBE_cugtw, QBE_cugtl, QBE_cugew, QBE_cugel, QBE_csltw, QBE_csltl, QBE_cslew, QBE_cslel, QBE_csgtw, QBE_csgtl, QBE_csgew, QBE_csgel, QBE_cos, QBE_copy, QBE_cod, QBE_cnew, QBE_cnes, QBE_cnel, QBE_cned, QBE_clts, QBE_cltd, QBE_cles, QBE_cled, QBE_cgts, QBE_cgtd, QBE_cges, QBE_cged, QBE_ceqw, QBE_ceqs, QBE_ceql, QBE_ceqd, QBE_cast, QBE_call, QBE_blit, QBE_and, QBE_alloc8, QBE_alloc4, QBE_alloc16, QBE_add},
-{QBE_007b, QBE_align},
-{QBEFuncDef, QBEDataDef, QBELinkage, QBETypeDef, QBE_type, QBE_thread, QBE_section, QBE_function, QBE_export, QBE_data},
-{QBE_type, QBE_thread, QBE_section, QBE_function, QBE_export, QBE_data},
-{QBE_thread, QBE_section, QBE_function, QBE_export, QBE_data},
-{QBE_data},
-{QBE_thread, QBE_section, QBE_export},
-{QBE_function},
-{QBE_ret, QBE_jnz, QBE_jmp, QBE_hlt},
-{QBEConst, QBEDynConst, QBEValue, QBEDataConst, QBEreal, QBEnumber, QBElocal, QBEglobal, QBE_002d, QBE_thread},
-{QBEConst, QBEDynConst, QBEDataConst, QBEreal, QBEnumber, QBElocal, QBEglobal, QBE_002d, QBE_thread},
-{QBEConst, QBEDataConst, QBEreal, QBEnumber, QBElocal, QBEglobal, QBE_002d, QBE_thread},
-{QBEDataConst, QBEreal, QBEnumber, QBEglobal, QBE_002d, QBE_thread},
-{QBE_type},
+	{},
+	{QBEABIType, QBEtypename, QBEbase_type, QBEa_subword_type, QBE_0029, QBE_env, QBE_002e002e002e},
+	{QBEtypename, QBEbase_type, QBEa_subword_type, QBE_env, QBE_002e002e002e},
+	{QBE_0028},
+	{QBE_002c, QBE_0029},
+	{QBE_002b},
+	{QBE_007d, QBE_002c},
+	{QBEnumber, QBE_002c},
+	{QBE_002c},
+	{QBEDataConst, QBEstring, QBEreal, QBEnumber, QBEglobal, QBE_002d},
+	{QBEstring, QBEreal, QBEnumber, QBEglobal, QBE_002d},
+	{QBEreal, QBEnumber, QBEglobal, QBE_002d},
+	{QBEreal, QBEnumber, QBE_002d},
+	{QBE_003d},
+	{QBEExtendedType, QBEbase_type, QBE_007d, QBE_z, QBE_h, QBE_b},
+	{QBEExtendedType, QBEbase_type, QBE_z, QBE_h, QBE_b},
+	{QBEbase_type, QBE_z, QBE_h, QBE_b},
+	{QBESubType, QBEExtendedType, QBEtypename, QBEnumber, QBEbase_type, QBE_007b, QBE_h, QBE_b},
+	{QBESubType, QBEExtendedType, QBEtypename, QBEbase_type, QBE_h, QBE_b},
+	{QBEExtendedType, QBEtypename, QBEbase_type, QBE_h, QBE_b},
+	{QBEtypename, QBEbase_type, QBE_h, QBE_b},
+	{QBEbase_type, QBE_h, QBE_b},
+	{QBE_007b},
+	{QBElabel, QBE_007d},
+	{QBE_007d},
+	{QBEtypename, QBEglobal, QBEbase_type, QBEa_subword_type},
+	{QBEtypename, QBEbase_type, QBEa_subword_type},
+	{QBEtypename, QBEbase_type},
+	{QBEglobal},
+	{QBElabel},
+	{QBElocal},
+	{QBEnumber},
+	{QBEstring},
+	{QBEtypename},
+	{QBE_xor, QBE_vastart, QBE_vaarg, QBE_uwtof, QBE_urem, QBE_ultof, QBE_udiv, QBE_truncd, QBE_swtof, QBE_sub, QBE_stoui, QBE_stosi, QBE_storew, QBE_stores, QBE_storel, QBE_storeh, QBE_stored, QBE_storeb, QBE_sltof, QBE_shr, QBE_shl, QBE_sar, QBE_rem, QBE_or, QBE_neg, QBE_mul, QBE_loadw, QBE_loaduw, QBE_loaduh, QBE_loadub, QBE_loadsw, QBE_loadsh, QBE_loadsb, QBE_loads, QBE_loadl, QBE_loadd, QBE_load, QBE_extuw, QBE_extuh, QBE_extub, QBE_extsw, QBE_extsh, QBE_extsb, QBE_exts, QBE_dtoui, QBE_dtosi, QBE_div, QBE_cuos, QBE_cuod, QBE_cultw, QBE_cultl, QBE_culew, QBE_culel, QBE_cugtw, QBE_cugtl, QBE_cugew, QBE_cugel, QBE_csltw, QBE_csltl, QBE_cslew, QBE_cslel, QBE_csgtw, QBE_csgtl, QBE_csgew, QBE_csgel, QBE_cos, QBE_copy, QBE_cod, QBE_cnew, QBE_cnes, QBE_cnel, QBE_cned, QBE_clts, QBE_cltd, QBE_cles, QBE_cled, QBE_cgts, QBE_cgtd, QBE_cges, QBE_cged, QBE_ceqw, QBE_ceqs, QBE_ceql, QBE_ceqd, QBE_cast, QBE_blit, QBE_and, QBE_alloc8, QBE_alloc4, QBE_alloc16, QBE_add},
+	{QBEOpcode, QBEOp, QBElocal, QBE_xor, QBE_vastart, QBE_vaarg, QBE_uwtof, QBE_urem, QBE_ultof, QBE_udiv, QBE_truncd, QBE_swtof, QBE_sub, QBE_stoui, QBE_stosi, QBE_storew, QBE_stores, QBE_storel, QBE_storeh, QBE_stored, QBE_storeb, QBE_sltof, QBE_shr, QBE_shl, QBE_sar, QBE_ret, QBE_rem, QBE_phi, QBE_or, QBE_neg, QBE_mul, QBE_loadw, QBE_loaduw, QBE_loaduh, QBE_loadub, QBE_loadsw, QBE_loadsh, QBE_loadsb, QBE_loads, QBE_loadl, QBE_loadd, QBE_load, QBE_jnz, QBE_jmp, QBE_hlt, QBE_extuw, QBE_extuh, QBE_extub, QBE_extsw, QBE_extsh, QBE_extsb, QBE_exts, QBE_dtoui, QBE_dtosi, QBE_div, QBE_cuos, QBE_cuod, QBE_cultw, QBE_cultl, QBE_culew, QBE_culel, QBE_cugtw, QBE_cugtl, QBE_cugew, QBE_cugel, QBE_csltw, QBE_csltl, QBE_cslew, QBE_cslel, QBE_csgtw, QBE_csgtl, QBE_csgew, QBE_csgel, QBE_cos, QBE_copy, QBE_cod, QBE_cnew, QBE_cnes, QBE_cnel, QBE_cned, QBE_clts, QBE_cltd, QBE_cles, QBE_cled, QBE_cgts, QBE_cgtd, QBE_cges, QBE_cged, QBE_ceqw, QBE_ceqs, QBE_ceql, QBE_ceqd, QBE_cast, QBE_call, QBE_blit, QBE_and, QBE_alloc8, QBE_alloc4, QBE_alloc16, QBE_add},
+	{QBEOpcode, QBElocal, QBE_xor, QBE_vastart, QBE_vaarg, QBE_uwtof, QBE_urem, QBE_ultof, QBE_udiv, QBE_truncd, QBE_swtof, QBE_sub, QBE_stoui, QBE_stosi, QBE_storew, QBE_stores, QBE_storel, QBE_storeh, QBE_stored, QBE_storeb, QBE_sltof, QBE_shr, QBE_shl, QBE_sar, QBE_rem, QBE_phi, QBE_or, QBE_neg, QBE_mul, QBE_loadw, QBE_loaduw, QBE_loaduh, QBE_loadub, QBE_loadsw, QBE_loadsh, QBE_loadsb, QBE_loads, QBE_loadl, QBE_loadd, QBE_load, QBE_extuw, QBE_extuh, QBE_extub, QBE_extsw, QBE_extsh, QBE_extsb, QBE_exts, QBE_dtoui, QBE_dtosi, QBE_div, QBE_cuos, QBE_cuod, QBE_cultw, QBE_cultl, QBE_culew, QBE_culel, QBE_cugtw, QBE_cugtl, QBE_cugew, QBE_cugel, QBE_csltw, QBE_csltl, QBE_cslew, QBE_cslel, QBE_csgtw, QBE_csgtl, QBE_csgew, QBE_csgel, QBE_cos, QBE_copy, QBE_cod, QBE_cnew, QBE_cnes, QBE_cnel, QBE_cned, QBE_clts, QBE_cltd, QBE_cles, QBE_cled, QBE_cgts, QBE_cgtd, QBE_cges, QBE_cged, QBE_ceqw, QBE_ceqs, QBE_ceql, QBE_ceqd, QBE_cast, QBE_call, QBE_blit, QBE_and, QBE_alloc8, QBE_alloc4, QBE_alloc16, QBE_add},
+	{QBEOpcode, QBE_xor, QBE_vastart, QBE_vaarg, QBE_uwtof, QBE_urem, QBE_ultof, QBE_udiv, QBE_truncd, QBE_swtof, QBE_sub, QBE_stoui, QBE_stosi, QBE_storew, QBE_stores, QBE_storel, QBE_storeh, QBE_stored, QBE_storeb, QBE_sltof, QBE_shr, QBE_shl, QBE_sar, QBE_rem, QBE_phi, QBE_or, QBE_neg, QBE_mul, QBE_loadw, QBE_loaduw, QBE_loaduh, QBE_loadub, QBE_loadsw, QBE_loadsh, QBE_loadsb, QBE_loads, QBE_loadl, QBE_loadd, QBE_load, QBE_extuw, QBE_extuh, QBE_extub, QBE_extsw, QBE_extsh, QBE_extsb, QBE_exts, QBE_dtoui, QBE_dtosi, QBE_div, QBE_cuos, QBE_cuod, QBE_cultw, QBE_cultl, QBE_culew, QBE_culel, QBE_cugtw, QBE_cugtl, QBE_cugew, QBE_cugel, QBE_csltw, QBE_csltl, QBE_cslew, QBE_cslel, QBE_csgtw, QBE_csgtl, QBE_csgew, QBE_csgel, QBE_cos, QBE_copy, QBE_cod, QBE_cnew, QBE_cnes, QBE_cnel, QBE_cned, QBE_clts, QBE_cltd, QBE_cles, QBE_cled, QBE_cgts, QBE_cgtd, QBE_cges, QBE_cged, QBE_ceqw, QBE_ceqs, QBE_ceql, QBE_ceqd, QBE_cast, QBE_call, QBE_blit, QBE_and, QBE_alloc8, QBE_alloc4, QBE_alloc16, QBE_add},
+	{QBE_xor, QBE_vastart, QBE_vaarg, QBE_uwtof, QBE_urem, QBE_ultof, QBE_udiv, QBE_truncd, QBE_swtof, QBE_sub, QBE_stoui, QBE_stosi, QBE_storew, QBE_stores, QBE_storel, QBE_storeh, QBE_stored, QBE_storeb, QBE_sltof, QBE_shr, QBE_shl, QBE_sar, QBE_rem, QBE_phi, QBE_or, QBE_neg, QBE_mul, QBE_loadw, QBE_loaduw, QBE_loaduh, QBE_loadub, QBE_loadsw, QBE_loadsh, QBE_loadsb, QBE_loads, QBE_loadl, QBE_loadd, QBE_load, QBE_extuw, QBE_extuh, QBE_extub, QBE_extsw, QBE_extsh, QBE_extsb, QBE_exts, QBE_dtoui, QBE_dtosi, QBE_div, QBE_cuos, QBE_cuod, QBE_cultw, QBE_cultl, QBE_culew, QBE_culel, QBE_cugtw, QBE_cugtl, QBE_cugew, QBE_cugel, QBE_csltw, QBE_csltl, QBE_cslew, QBE_cslel, QBE_csgtw, QBE_csgtl, QBE_csgew, QBE_csgel, QBE_cos, QBE_copy, QBE_cod, QBE_cnew, QBE_cnes, QBE_cnel, QBE_cned, QBE_clts, QBE_cltd, QBE_cles, QBE_cled, QBE_cgts, QBE_cgtd, QBE_cges, QBE_cged, QBE_ceqw, QBE_ceqs, QBE_ceql, QBE_ceqd, QBE_cast, QBE_call, QBE_blit, QBE_and, QBE_alloc8, QBE_alloc4, QBE_alloc16, QBE_add},
+	{QBE_007b, QBE_align},
+	{QBEFuncDef, QBEDataDef, QBELinkage, QBETypeDef, QBE_type, QBE_thread, QBE_section, QBE_function, QBE_export, QBE_data},
+	{QBE_type, QBE_thread, QBE_section, QBE_function, QBE_export, QBE_data},
+	{QBE_thread, QBE_section, QBE_function, QBE_export, QBE_data},
+	{QBE_data},
+	{QBE_thread, QBE_section, QBE_export},
+	{QBE_function},
+	{QBE_ret, QBE_jnz, QBE_jmp, QBE_hlt},
+	{QBEConst, QBEDynConst, QBEValue, QBEDataConst, QBEreal, QBEnumber, QBElocal, QBEglobal, QBE_002d, QBE_thread},
+	{QBEConst, QBEDynConst, QBEDataConst, QBEreal, QBEnumber, QBElocal, QBEglobal, QBE_002d, QBE_thread},
+	{QBEConst, QBEDataConst, QBEreal, QBEnumber, QBElocal, QBEglobal, QBE_002d, QBE_thread},
+	{QBEDataConst, QBEreal, QBEnumber, QBEglobal, QBE_002d, QBE_thread},
+	{QBE_type},
 }
 
-
-
-type QBEParser struct{
+type QBEParser struct {
 	cache     [][]int32
 	eof       bool
 	errBudget int
@@ -257,11 +250,10 @@ type QBEParser struct{
 	sc        *scanner.RecScanner
 	src       []byte
 	tok       scanner.Token // current lookahead
-	tokIndex  int32 // For scanner.Token(tokIndex)
+	tokIndex  int32         // For scanner.Token(tokIndex)
 }
 
 type QBESymbol int32
-
 
 // scan recognizes longest UTF-8 lexemes. Lower IDs take precedence on same length.
 //
@@ -383,7 +375,7 @@ type QBESymbol int32
 //	id 115: z
 //	id 116: \{
 //	id 117: \}
-//	id 118: ((sb)|(ub)|(sh)(uh))
+//	id 118: ((sb)|(ub)|(sh)|(uh))
 //	id 119: ((w)|(l)|(s)|(d))
 //	id 120: (\$)(((([a-zA-Z._][a-zA-Z0-9._]*))|(("[^"]*"))))
 //	id 121: (@)(([a-zA-Z._][a-zA-Z0-9._]*))
@@ -404,60 +396,174 @@ func (*QBEParser) scan(s []byte) (id, length int) {
 	_ = r
 	_ = r1
 	_ = width1
-	step := func(pos int) (r rune, n int) { if pos < len(s) { c := s[pos]; if c < utf8.RuneSelf { return rune(c), 1 }; return utf8.DecodeRune(s[pos:]) }; return endOfText, 0 }
-	move := func() { pos += width; if r, width = r1, width1; r != endOfText { 	r1, width1 = step(pos+width); }; }
-	accept := func(x rune) bool { if r == x { move(); return true }; return false }
-_ = accept
-	accept2 := func(x rune) bool { if r <= x { move(); return true }; return false }
-_ = accept2
+	step := func(pos int) (r rune, n int) {
+		if pos < len(s) {
+			c := s[pos]
+			if c < utf8.RuneSelf {
+				return rune(c), 1
+			}
+			return utf8.DecodeRune(s[pos:])
+		}
+		return endOfText, 0
+	}
+	move := func() {
+		pos += width
+		if r, width = r1, width1; r != endOfText {
+			r1, width1 = step(pos + width)
+		}
+	}
+	accept := func(x rune) bool {
+		if r == x {
+			move()
+			return true
+		}
+		return false
+	}
+	_ = accept
+	accept2 := func(x rune) bool {
+		if r <= x {
+			move()
+			return true
+		}
+		return false
+	}
+	_ = accept2
 	r, r1 = endOfText, endOfText
 	width, width1 = 0, 0
-	r, width = step(pos);	if r != endOfText {
-		r1, width1 = step(pos+width); }
-	if accept('\t') { goto l85 }
-	if accept('\n') { goto l87 }
-	if accept('\r') { goto l89 }
-	if accept(' ') { goto l91 }
-	if accept('"') { goto l93 }
-	if accept('#') { goto l105 }
-	if accept('$') { goto l113 }
-	if accept('%') { goto l138 }
-	if accept('(') { goto l149 }
-	if accept(')') { goto l151 }
-	if accept('+') { goto l153 }
-	if accept(',') { goto l155 }
-	if accept('-') { goto l157 }
-	if accept('.') { goto l159 }
-	if accept(':') { goto l171 }
-	if accept('=') { goto l182 }
-	if accept('@') { goto l184 }
-	if accept('a') { goto l195 }
-	if accept('b') { goto l247 }
-	if accept('c') { goto l259 }
-	if accept('d') { goto l506 }
-	if accept('e') { goto l596 }
-	if accept('f') { goto l654 }
-	if accept('h') { goto l677 }
-	if accept('j') { goto l686 }
-	if accept('l') { goto l701 }
-	if accept('m') { goto l756 }
-	if accept('n') { goto l764 }
-	if accept('o') { goto l772 }
-	if accept('p') { goto l777 }
-	if accept('r') { goto l785 }
-	if accept('s') { goto l797 }
-	if accept('t') { goto l932 }
-	if accept('u') { goto l975 }
-	if accept('v') { goto l1026 }
-	if accept('w') { goto l1056 }
-	if accept('x') { goto l1058 }
-	if accept('z') { goto l1066 }
-	if accept('{') { goto l1068 }
-	if accept('}') { goto l1070 }
-	if r < '0' { goto l80out }
-	if accept2('9') { goto l167 }
+	r, width = step(pos)
+	if r != endOfText {
+		r1, width1 = step(pos + width)
+	}
+	if accept('\t') {
+		goto l85
+	}
+	if accept('\n') {
+		goto l87
+	}
+	if accept('\r') {
+		goto l89
+	}
+	if accept(' ') {
+		goto l91
+	}
+	if accept('"') {
+		goto l93
+	}
+	if accept('#') {
+		goto l105
+	}
+	if accept('$') {
+		goto l113
+	}
+	if accept('%') {
+		goto l138
+	}
+	if accept('(') {
+		goto l149
+	}
+	if accept(')') {
+		goto l151
+	}
+	if accept('+') {
+		goto l153
+	}
+	if accept(',') {
+		goto l155
+	}
+	if accept('-') {
+		goto l157
+	}
+	if accept('.') {
+		goto l159
+	}
+	if accept(':') {
+		goto l171
+	}
+	if accept('=') {
+		goto l182
+	}
+	if accept('@') {
+		goto l184
+	}
+	if accept('a') {
+		goto l195
+	}
+	if accept('b') {
+		goto l247
+	}
+	if accept('c') {
+		goto l259
+	}
+	if accept('d') {
+		goto l506
+	}
+	if accept('e') {
+		goto l596
+	}
+	if accept('f') {
+		goto l654
+	}
+	if accept('h') {
+		goto l677
+	}
+	if accept('j') {
+		goto l686
+	}
+	if accept('l') {
+		goto l701
+	}
+	if accept('m') {
+		goto l756
+	}
+	if accept('n') {
+		goto l764
+	}
+	if accept('o') {
+		goto l772
+	}
+	if accept('p') {
+		goto l777
+	}
+	if accept('r') {
+		goto l785
+	}
+	if accept('s') {
+		goto l797
+	}
+	if accept('t') {
+		goto l926
+	}
+	if accept('u') {
+		goto l969
+	}
+	if accept('v') {
+		goto l1024
+	}
+	if accept('w') {
+		goto l1054
+	}
+	if accept('x') {
+		goto l1056
+	}
+	if accept('z') {
+		goto l1064
+	}
+	if accept('{') {
+		goto l1066
+	}
+	if accept('}') {
+		goto l1068
+	}
+	if r < '0' {
+		goto l80out
+	}
+	if accept2('9') {
+		goto l167
+	}
 l80out:
-	if r == endOfText { goto l1072 }
+	if r == endOfText {
+		goto l1070
+	}
 	return id, length
 l85:
 	id, length = 127, pos
@@ -472,118 +578,252 @@ l91:
 	id, length = 127, pos
 	return id, length
 l93:
-	if accept('"') { goto l98 }
-	if accept2('!') { goto l100 }
-	if r < '#' { goto l95out }
-	if accept2('\U0010ffff') { goto l100 }
+	if accept('"') {
+		goto l98
+	}
+	if accept2('!') {
+		goto l100
+	}
+	if r < '#' {
+		goto l95out
+	}
+	if accept2('\U0010ffff') {
+		goto l100
+	}
 l95out:
 	return id, length
 l98:
 	id, length = 125, pos
 	return id, length
 l100:
-	if accept('"') { goto l98 }
-	if accept2('!') { goto l100 }
-	if r < '#' { goto l102out }
-	if accept2('\U0010ffff') { goto l100 }
+	if accept('"') {
+		goto l98
+	}
+	if accept2('!') {
+		goto l100
+	}
+	if r < '#' {
+		goto l102out
+	}
+	if accept2('\U0010ffff') {
+		goto l100
+	}
 l102out:
 	return id, length
 l105:
 	id, length = 127, pos
-	if accept2('\t') { goto l109 }
-	if r < '\v' { goto l106out }
-	if accept2('\U0010ffff') { goto l109 }
+	if accept2('\t') {
+		goto l109
+	}
+	if r < '\v' {
+		goto l106out
+	}
+	if accept2('\U0010ffff') {
+		goto l109
+	}
 l106out:
 	return id, length
 l109:
 	id, length = 127, pos
-	if accept2('\t') { goto l109 }
-	if r < '\v' { goto l110out }
-	if accept2('\U0010ffff') { goto l109 }
+	if accept2('\t') {
+		goto l109
+	}
+	if r < '\v' {
+		goto l110out
+	}
+	if accept2('\U0010ffff') {
+		goto l109
+	}
 l110out:
 	return id, length
 l113:
-	if accept('"') { goto l118 }
-	if accept('.') { goto l130 }
-	if r < 'A' { goto l115out }
-	if accept2('Z') { goto l130 }
-	if accept('_') { goto l130 }
-	if r < 'a' { goto l115out }
-	if accept2('z') { goto l130 }
+	if accept('"') {
+		goto l118
+	}
+	if accept('.') {
+		goto l130
+	}
+	if r < 'A' {
+		goto l115out
+	}
+	if accept2('Z') {
+		goto l130
+	}
+	if accept('_') {
+		goto l130
+	}
+	if r < 'a' {
+		goto l115out
+	}
+	if accept2('z') {
+		goto l130
+	}
 l115out:
 	return id, length
 l118:
-	if accept('"') { goto l123 }
-	if accept2('!') { goto l125 }
-	if r < '#' { goto l120out }
-	if accept2('\U0010ffff') { goto l125 }
+	if accept('"') {
+		goto l123
+	}
+	if accept2('!') {
+		goto l125
+	}
+	if r < '#' {
+		goto l120out
+	}
+	if accept2('\U0010ffff') {
+		goto l125
+	}
 l120out:
 	return id, length
 l123:
 	id, length = 120, pos
 	return id, length
 l125:
-	if accept('"') { goto l123 }
-	if accept2('!') { goto l125 }
-	if r < '#' { goto l127out }
-	if accept2('\U0010ffff') { goto l125 }
+	if accept('"') {
+		goto l123
+	}
+	if accept2('!') {
+		goto l125
+	}
+	if r < '#' {
+		goto l127out
+	}
+	if accept2('\U0010ffff') {
+		goto l125
+	}
 l127out:
 	return id, length
 l130:
 	id, length = 120, pos
-	if accept('.') { goto l134 }
-	if r < '0' { goto l131out }
-	if accept2('9') { goto l134 }
-	if r < 'A' { goto l131out }
-	if accept2('Z') { goto l134 }
-	if accept('_') { goto l134 }
-	if r < 'a' { goto l131out }
-	if accept2('z') { goto l134 }
+	if accept('.') {
+		goto l134
+	}
+	if r < '0' {
+		goto l131out
+	}
+	if accept2('9') {
+		goto l134
+	}
+	if r < 'A' {
+		goto l131out
+	}
+	if accept2('Z') {
+		goto l134
+	}
+	if accept('_') {
+		goto l134
+	}
+	if r < 'a' {
+		goto l131out
+	}
+	if accept2('z') {
+		goto l134
+	}
 l131out:
 	return id, length
 l134:
 	id, length = 120, pos
-	if accept('.') { goto l134 }
-	if r < '0' { goto l135out }
-	if accept2('9') { goto l134 }
-	if r < 'A' { goto l135out }
-	if accept2('Z') { goto l134 }
-	if accept('_') { goto l134 }
-	if r < 'a' { goto l135out }
-	if accept2('z') { goto l134 }
+	if accept('.') {
+		goto l134
+	}
+	if r < '0' {
+		goto l135out
+	}
+	if accept2('9') {
+		goto l134
+	}
+	if r < 'A' {
+		goto l135out
+	}
+	if accept2('Z') {
+		goto l134
+	}
+	if accept('_') {
+		goto l134
+	}
+	if r < 'a' {
+		goto l135out
+	}
+	if accept2('z') {
+		goto l134
+	}
 l135out:
 	return id, length
 l138:
-	if accept('.') { goto l141 }
-	if r < 'A' { goto l138out }
-	if accept2('Z') { goto l141 }
-	if accept('_') { goto l141 }
-	if r < 'a' { goto l138out }
-	if accept2('z') { goto l141 }
+	if accept('.') {
+		goto l141
+	}
+	if r < 'A' {
+		goto l138out
+	}
+	if accept2('Z') {
+		goto l141
+	}
+	if accept('_') {
+		goto l141
+	}
+	if r < 'a' {
+		goto l138out
+	}
+	if accept2('z') {
+		goto l141
+	}
 l138out:
 	return id, length
 l141:
 	id, length = 122, pos
-	if accept('.') { goto l145 }
-	if r < '0' { goto l142out }
-	if accept2('9') { goto l145 }
-	if r < 'A' { goto l142out }
-	if accept2('Z') { goto l145 }
-	if accept('_') { goto l145 }
-	if r < 'a' { goto l142out }
-	if accept2('z') { goto l145 }
+	if accept('.') {
+		goto l145
+	}
+	if r < '0' {
+		goto l142out
+	}
+	if accept2('9') {
+		goto l145
+	}
+	if r < 'A' {
+		goto l142out
+	}
+	if accept2('Z') {
+		goto l145
+	}
+	if accept('_') {
+		goto l145
+	}
+	if r < 'a' {
+		goto l142out
+	}
+	if accept2('z') {
+		goto l145
+	}
 l142out:
 	return id, length
 l145:
 	id, length = 122, pos
-	if accept('.') { goto l145 }
-	if r < '0' { goto l146out }
-	if accept2('9') { goto l145 }
-	if r < 'A' { goto l146out }
-	if accept2('Z') { goto l145 }
-	if accept('_') { goto l145 }
-	if r < 'a' { goto l146out }
-	if accept2('z') { goto l145 }
+	if accept('.') {
+		goto l145
+	}
+	if r < '0' {
+		goto l146out
+	}
+	if accept2('9') {
+		goto l145
+	}
+	if r < 'A' {
+		goto l146out
+	}
+	if accept2('Z') {
+		goto l145
+	}
+	if accept('_') {
+		goto l145
+	}
+	if r < 'a' {
+		goto l146out
+	}
+	if accept2('z') {
+		goto l145
+	}
 l146out:
 	return id, length
 l149:
@@ -602,126 +842,250 @@ l157:
 	id, length = 111, pos
 	return id, length
 l159:
-	if accept('.') { goto l162 }
+	if accept('.') {
+		goto l162
+	}
 	return id, length
 l162:
-	if accept('.') { goto l165 }
+	if accept('.') {
+		goto l165
+	}
 	return id, length
 l165:
 	id, length = 1, pos
 	return id, length
 l167:
 	id, length = 123, pos
-	if r < '0' { goto l168out }
-	if accept2('9') { goto l167 }
+	if r < '0' {
+		goto l168out
+	}
+	if accept2('9') {
+		goto l167
+	}
 l168out:
 	return id, length
 l171:
-	if accept('.') { goto l174 }
-	if r < 'A' { goto l171out }
-	if accept2('Z') { goto l174 }
-	if accept('_') { goto l174 }
-	if r < 'a' { goto l171out }
-	if accept2('z') { goto l174 }
+	if accept('.') {
+		goto l174
+	}
+	if r < 'A' {
+		goto l171out
+	}
+	if accept2('Z') {
+		goto l174
+	}
+	if accept('_') {
+		goto l174
+	}
+	if r < 'a' {
+		goto l171out
+	}
+	if accept2('z') {
+		goto l174
+	}
 l171out:
 	return id, length
 l174:
 	id, length = 126, pos
-	if accept('.') { goto l178 }
-	if r < '0' { goto l175out }
-	if accept2('9') { goto l178 }
-	if r < 'A' { goto l175out }
-	if accept2('Z') { goto l178 }
-	if accept('_') { goto l178 }
-	if r < 'a' { goto l175out }
-	if accept2('z') { goto l178 }
+	if accept('.') {
+		goto l178
+	}
+	if r < '0' {
+		goto l175out
+	}
+	if accept2('9') {
+		goto l178
+	}
+	if r < 'A' {
+		goto l175out
+	}
+	if accept2('Z') {
+		goto l178
+	}
+	if accept('_') {
+		goto l178
+	}
+	if r < 'a' {
+		goto l175out
+	}
+	if accept2('z') {
+		goto l178
+	}
 l175out:
 	return id, length
 l178:
 	id, length = 126, pos
-	if accept('.') { goto l178 }
-	if r < '0' { goto l179out }
-	if accept2('9') { goto l178 }
-	if r < 'A' { goto l179out }
-	if accept2('Z') { goto l178 }
-	if accept('_') { goto l178 }
-	if r < 'a' { goto l179out }
-	if accept2('z') { goto l178 }
+	if accept('.') {
+		goto l178
+	}
+	if r < '0' {
+		goto l179out
+	}
+	if accept2('9') {
+		goto l178
+	}
+	if r < 'A' {
+		goto l179out
+	}
+	if accept2('Z') {
+		goto l178
+	}
+	if accept('_') {
+		goto l178
+	}
+	if r < 'a' {
+		goto l179out
+	}
+	if accept2('z') {
+		goto l178
+	}
 l179out:
 	return id, length
 l182:
 	id, length = 112, pos
 	return id, length
 l184:
-	if accept('.') { goto l187 }
-	if r < 'A' { goto l184out }
-	if accept2('Z') { goto l187 }
-	if accept('_') { goto l187 }
-	if r < 'a' { goto l184out }
-	if accept2('z') { goto l187 }
+	if accept('.') {
+		goto l187
+	}
+	if r < 'A' {
+		goto l184out
+	}
+	if accept2('Z') {
+		goto l187
+	}
+	if accept('_') {
+		goto l187
+	}
+	if r < 'a' {
+		goto l184out
+	}
+	if accept2('z') {
+		goto l187
+	}
 l184out:
 	return id, length
 l187:
 	id, length = 121, pos
-	if accept('.') { goto l191 }
-	if r < '0' { goto l188out }
-	if accept2('9') { goto l191 }
-	if r < 'A' { goto l188out }
-	if accept2('Z') { goto l191 }
-	if accept('_') { goto l191 }
-	if r < 'a' { goto l188out }
-	if accept2('z') { goto l191 }
+	if accept('.') {
+		goto l191
+	}
+	if r < '0' {
+		goto l188out
+	}
+	if accept2('9') {
+		goto l191
+	}
+	if r < 'A' {
+		goto l188out
+	}
+	if accept2('Z') {
+		goto l191
+	}
+	if accept('_') {
+		goto l191
+	}
+	if r < 'a' {
+		goto l188out
+	}
+	if accept2('z') {
+		goto l191
+	}
 l188out:
 	return id, length
 l191:
 	id, length = 121, pos
-	if accept('.') { goto l191 }
-	if r < '0' { goto l192out }
-	if accept2('9') { goto l191 }
-	if r < 'A' { goto l192out }
-	if accept2('Z') { goto l191 }
-	if accept('_') { goto l191 }
-	if r < 'a' { goto l192out }
-	if accept2('z') { goto l191 }
+	if accept('.') {
+		goto l191
+	}
+	if r < '0' {
+		goto l192out
+	}
+	if accept2('9') {
+		goto l191
+	}
+	if r < 'A' {
+		goto l192out
+	}
+	if accept2('Z') {
+		goto l191
+	}
+	if accept('_') {
+		goto l191
+	}
+	if r < 'a' {
+		goto l192out
+	}
+	if accept2('z') {
+		goto l191
+	}
 l192out:
 	return id, length
 l195:
-	if accept('d') { goto l202 }
-	if accept('l') { goto l207 }
-	if accept('n') { goto l242 }
+	if accept('d') {
+		goto l202
+	}
+	if accept('l') {
+		goto l207
+	}
+	if accept('n') {
+		goto l242
+	}
 	return id, length
 l202:
-	if accept('d') { goto l205 }
+	if accept('d') {
+		goto l205
+	}
 	return id, length
 l205:
 	id, length = 2, pos
 	return id, length
 l207:
-	if accept('i') { goto l212 }
-	if accept('l') { goto l220 }
+	if accept('i') {
+		goto l212
+	}
+	if accept('l') {
+		goto l220
+	}
 	return id, length
 l212:
-	if accept('g') { goto l215 }
+	if accept('g') {
+		goto l215
+	}
 	return id, length
 l215:
-	if accept('n') { goto l218 }
+	if accept('n') {
+		goto l218
+	}
 	return id, length
 l218:
 	id, length = 3, pos
 	return id, length
 l220:
-	if accept('o') { goto l223 }
+	if accept('o') {
+		goto l223
+	}
 	return id, length
 l223:
-	if accept('c') { goto l226 }
+	if accept('c') {
+		goto l226
+	}
 	return id, length
 l226:
-	if accept('1') { goto l233 }
-	if accept('4') { goto l238 }
-	if accept('8') { goto l240 }
+	if accept('1') {
+		goto l233
+	}
+	if accept('4') {
+		goto l238
+	}
+	if accept('8') {
+		goto l240
+	}
 	return id, length
 l233:
-	if accept('6') { goto l236 }
+	if accept('6') {
+		goto l236
+	}
 	return id, length
 l236:
 	id, length = 4, pos
@@ -733,58 +1097,100 @@ l240:
 	id, length = 6, pos
 	return id, length
 l242:
-	if accept('d') { goto l245 }
+	if accept('d') {
+		goto l245
+	}
 	return id, length
 l245:
 	id, length = 7, pos
 	return id, length
 l247:
 	id, length = 113, pos
-	if accept('l') { goto l251 }
+	if accept('l') {
+		goto l251
+	}
 	return id, length
 l251:
-	if accept('i') { goto l254 }
+	if accept('i') {
+		goto l254
+	}
 	return id, length
 l254:
-	if accept('t') { goto l257 }
+	if accept('t') {
+		goto l257
+	}
 	return id, length
 l257:
 	id, length = 8, pos
 	return id, length
 l259:
-	if accept('a') { goto l276 }
-	if accept('e') { goto l291 }
-	if accept('g') { goto l311 }
-	if accept('l') { goto l334 }
-	if accept('n') { goto l357 }
-	if accept('o') { goto l377 }
-	if accept('s') { goto l393 }
-	if accept('u') { goto l444 }
+	if accept('a') {
+		goto l276
+	}
+	if accept('e') {
+		goto l291
+	}
+	if accept('g') {
+		goto l311
+	}
+	if accept('l') {
+		goto l334
+	}
+	if accept('n') {
+		goto l357
+	}
+	if accept('o') {
+		goto l377
+	}
+	if accept('s') {
+		goto l393
+	}
+	if accept('u') {
+		goto l444
+	}
 	return id, length
 l276:
-	if accept('l') { goto l281 }
-	if accept('s') { goto l286 }
+	if accept('l') {
+		goto l281
+	}
+	if accept('s') {
+		goto l286
+	}
 	return id, length
 l281:
-	if accept('l') { goto l284 }
+	if accept('l') {
+		goto l284
+	}
 	return id, length
 l284:
 	id, length = 9, pos
 	return id, length
 l286:
-	if accept('t') { goto l289 }
+	if accept('t') {
+		goto l289
+	}
 	return id, length
 l289:
 	id, length = 10, pos
 	return id, length
 l291:
-	if accept('q') { goto l294 }
+	if accept('q') {
+		goto l294
+	}
 	return id, length
 l294:
-	if accept('d') { goto l303 }
-	if accept('l') { goto l305 }
-	if accept('s') { goto l307 }
-	if accept('w') { goto l309 }
+	if accept('d') {
+		goto l303
+	}
+	if accept('l') {
+		goto l305
+	}
+	if accept('s') {
+		goto l307
+	}
+	if accept('w') {
+		goto l309
+	}
 	return id, length
 l303:
 	id, length = 11, pos
@@ -799,12 +1205,20 @@ l309:
 	id, length = 14, pos
 	return id, length
 l311:
-	if accept('e') { goto l316 }
-	if accept('t') { goto l325 }
+	if accept('e') {
+		goto l316
+	}
+	if accept('t') {
+		goto l325
+	}
 	return id, length
 l316:
-	if accept('d') { goto l321 }
-	if accept('s') { goto l323 }
+	if accept('d') {
+		goto l321
+	}
+	if accept('s') {
+		goto l323
+	}
 	return id, length
 l321:
 	id, length = 15, pos
@@ -813,8 +1227,12 @@ l323:
 	id, length = 16, pos
 	return id, length
 l325:
-	if accept('d') { goto l330 }
-	if accept('s') { goto l332 }
+	if accept('d') {
+		goto l330
+	}
+	if accept('s') {
+		goto l332
+	}
 	return id, length
 l330:
 	id, length = 17, pos
@@ -823,12 +1241,20 @@ l332:
 	id, length = 18, pos
 	return id, length
 l334:
-	if accept('e') { goto l339 }
-	if accept('t') { goto l348 }
+	if accept('e') {
+		goto l339
+	}
+	if accept('t') {
+		goto l348
+	}
 	return id, length
 l339:
-	if accept('d') { goto l344 }
-	if accept('s') { goto l346 }
+	if accept('d') {
+		goto l344
+	}
+	if accept('s') {
+		goto l346
+	}
 	return id, length
 l344:
 	id, length = 19, pos
@@ -837,8 +1263,12 @@ l346:
 	id, length = 20, pos
 	return id, length
 l348:
-	if accept('d') { goto l353 }
-	if accept('s') { goto l355 }
+	if accept('d') {
+		goto l353
+	}
+	if accept('s') {
+		goto l355
+	}
 	return id, length
 l353:
 	id, length = 21, pos
@@ -847,13 +1277,23 @@ l355:
 	id, length = 22, pos
 	return id, length
 l357:
-	if accept('e') { goto l360 }
+	if accept('e') {
+		goto l360
+	}
 	return id, length
 l360:
-	if accept('d') { goto l369 }
-	if accept('l') { goto l371 }
-	if accept('s') { goto l373 }
-	if accept('w') { goto l375 }
+	if accept('d') {
+		goto l369
+	}
+	if accept('l') {
+		goto l371
+	}
+	if accept('s') {
+		goto l373
+	}
+	if accept('w') {
+		goto l375
+	}
 	return id, length
 l369:
 	id, length = 23, pos
@@ -868,15 +1308,23 @@ l375:
 	id, length = 26, pos
 	return id, length
 l377:
-	if accept('d') { goto l384 }
-	if accept('p') { goto l386 }
-	if accept('s') { goto l391 }
+	if accept('d') {
+		goto l384
+	}
+	if accept('p') {
+		goto l386
+	}
+	if accept('s') {
+		goto l391
+	}
 	return id, length
 l384:
 	id, length = 27, pos
 	return id, length
 l386:
-	if accept('y') { goto l389 }
+	if accept('y') {
+		goto l389
+	}
 	return id, length
 l389:
 	id, length = 28, pos
@@ -885,16 +1333,28 @@ l391:
 	id, length = 29, pos
 	return id, length
 l393:
-	if accept('g') { goto l398 }
-	if accept('l') { goto l421 }
+	if accept('g') {
+		goto l398
+	}
+	if accept('l') {
+		goto l421
+	}
 	return id, length
 l398:
-	if accept('e') { goto l403 }
-	if accept('t') { goto l412 }
+	if accept('e') {
+		goto l403
+	}
+	if accept('t') {
+		goto l412
+	}
 	return id, length
 l403:
-	if accept('l') { goto l408 }
-	if accept('w') { goto l410 }
+	if accept('l') {
+		goto l408
+	}
+	if accept('w') {
+		goto l410
+	}
 	return id, length
 l408:
 	id, length = 30, pos
@@ -903,8 +1363,12 @@ l410:
 	id, length = 31, pos
 	return id, length
 l412:
-	if accept('l') { goto l417 }
-	if accept('w') { goto l419 }
+	if accept('l') {
+		goto l417
+	}
+	if accept('w') {
+		goto l419
+	}
 	return id, length
 l417:
 	id, length = 32, pos
@@ -913,12 +1377,20 @@ l419:
 	id, length = 33, pos
 	return id, length
 l421:
-	if accept('e') { goto l426 }
-	if accept('t') { goto l435 }
+	if accept('e') {
+		goto l426
+	}
+	if accept('t') {
+		goto l435
+	}
 	return id, length
 l426:
-	if accept('l') { goto l431 }
-	if accept('w') { goto l433 }
+	if accept('l') {
+		goto l431
+	}
+	if accept('w') {
+		goto l433
+	}
 	return id, length
 l431:
 	id, length = 34, pos
@@ -927,8 +1399,12 @@ l433:
 	id, length = 35, pos
 	return id, length
 l435:
-	if accept('l') { goto l440 }
-	if accept('w') { goto l442 }
+	if accept('l') {
+		goto l440
+	}
+	if accept('w') {
+		goto l442
+	}
 	return id, length
 l440:
 	id, length = 36, pos
@@ -937,17 +1413,31 @@ l442:
 	id, length = 37, pos
 	return id, length
 l444:
-	if accept('g') { goto l451 }
-	if accept('l') { goto l474 }
-	if accept('o') { goto l497 }
+	if accept('g') {
+		goto l451
+	}
+	if accept('l') {
+		goto l474
+	}
+	if accept('o') {
+		goto l497
+	}
 	return id, length
 l451:
-	if accept('e') { goto l456 }
-	if accept('t') { goto l465 }
+	if accept('e') {
+		goto l456
+	}
+	if accept('t') {
+		goto l465
+	}
 	return id, length
 l456:
-	if accept('l') { goto l461 }
-	if accept('w') { goto l463 }
+	if accept('l') {
+		goto l461
+	}
+	if accept('w') {
+		goto l463
+	}
 	return id, length
 l461:
 	id, length = 38, pos
@@ -956,8 +1446,12 @@ l463:
 	id, length = 39, pos
 	return id, length
 l465:
-	if accept('l') { goto l470 }
-	if accept('w') { goto l472 }
+	if accept('l') {
+		goto l470
+	}
+	if accept('w') {
+		goto l472
+	}
 	return id, length
 l470:
 	id, length = 40, pos
@@ -966,12 +1460,20 @@ l472:
 	id, length = 41, pos
 	return id, length
 l474:
-	if accept('e') { goto l479 }
-	if accept('t') { goto l488 }
+	if accept('e') {
+		goto l479
+	}
+	if accept('t') {
+		goto l488
+	}
 	return id, length
 l479:
-	if accept('l') { goto l484 }
-	if accept('w') { goto l486 }
+	if accept('l') {
+		goto l484
+	}
+	if accept('w') {
+		goto l486
+	}
 	return id, length
 l484:
 	id, length = 42, pos
@@ -980,8 +1482,12 @@ l486:
 	id, length = 43, pos
 	return id, length
 l488:
-	if accept('l') { goto l493 }
-	if accept('w') { goto l495 }
+	if accept('l') {
+		goto l493
+	}
+	if accept('w') {
+		goto l495
+	}
 	return id, length
 l493:
 	id, length = 44, pos
@@ -990,8 +1496,12 @@ l495:
 	id, length = 45, pos
 	return id, length
 l497:
-	if accept('d') { goto l502 }
-	if accept('s') { goto l504 }
+	if accept('d') {
+		goto l502
+	}
+	if accept('s') {
+		goto l504
+	}
 	return id, length
 l502:
 	id, length = 46, pos
@@ -1001,134 +1511,238 @@ l504:
 	return id, length
 l506:
 	id, length = 119, pos
-	if accept('_') { goto l516 }
-	if accept('a') { goto l565 }
-	if accept('i') { goto l573 }
-	if accept('t') { goto l578 }
+	if accept('_') {
+		goto l516
+	}
+	if accept('a') {
+		goto l565
+	}
+	if accept('i') {
+		goto l573
+	}
+	if accept('t') {
+		goto l578
+	}
 	return id, length
 l516:
-	if accept('+') { goto l525 }
-	if accept('-') { goto l525 }
-	if accept('.') { goto l530 }
-	if r < '0' { goto l522out }
-	if accept2('9') { goto l555 }
+	if accept('+') {
+		goto l525
+	}
+	if accept('-') {
+		goto l525
+	}
+	if accept('.') {
+		goto l530
+	}
+	if r < '0' {
+		goto l522out
+	}
+	if accept2('9') {
+		goto l555
+	}
 l522out:
 	return id, length
 l525:
-	if accept('.') { goto l530 }
-	if r < '0' { goto l527out }
-	if accept2('9') { goto l555 }
+	if accept('.') {
+		goto l530
+	}
+	if r < '0' {
+		goto l527out
+	}
+	if accept2('9') {
+		goto l555
+	}
 l527out:
 	return id, length
 l530:
-	if r < '0' { goto l530out }
-	if accept2('9') { goto l533 }
+	if r < '0' {
+		goto l530out
+	}
+	if accept2('9') {
+		goto l533
+	}
 l530out:
 	return id, length
 l533:
 	id, length = 124, pos
-	if accept('E') { goto l541 }
-	if accept('e') { goto l541 }
-	if r < '0' { goto l538out }
-	if accept2('9') { goto l533 }
+	if accept('E') {
+		goto l541
+	}
+	if accept('e') {
+		goto l541
+	}
+	if r < '0' {
+		goto l538out
+	}
+	if accept2('9') {
+		goto l533
+	}
 l538out:
 	return id, length
 l541:
-	if accept('+') { goto l548 }
-	if accept('-') { goto l548 }
-	if r < '0' { goto l545out }
-	if accept2('9') { goto l551 }
+	if accept('+') {
+		goto l548
+	}
+	if accept('-') {
+		goto l548
+	}
+	if r < '0' {
+		goto l545out
+	}
+	if accept2('9') {
+		goto l551
+	}
 l545out:
 	return id, length
 l548:
-	if r < '0' { goto l548out }
-	if accept2('9') { goto l551 }
+	if r < '0' {
+		goto l548out
+	}
+	if accept2('9') {
+		goto l551
+	}
 l548out:
 	return id, length
 l551:
 	id, length = 124, pos
-	if r < '0' { goto l552out }
-	if accept2('9') { goto l551 }
+	if r < '0' {
+		goto l552out
+	}
+	if accept2('9') {
+		goto l551
+	}
 l552out:
 	return id, length
 l555:
 	id, length = 124, pos
-	if accept('.') { goto l530 }
-	if accept('E') { goto l541 }
-	if accept('e') { goto l541 }
-	if r < '0' { goto l562out }
-	if accept2('9') { goto l555 }
+	if accept('.') {
+		goto l530
+	}
+	if accept('E') {
+		goto l541
+	}
+	if accept('e') {
+		goto l541
+	}
+	if r < '0' {
+		goto l562out
+	}
+	if accept2('9') {
+		goto l555
+	}
 l562out:
 	return id, length
 l565:
-	if accept('t') { goto l568 }
+	if accept('t') {
+		goto l568
+	}
 	return id, length
 l568:
-	if accept('a') { goto l571 }
+	if accept('a') {
+		goto l571
+	}
 	return id, length
 l571:
 	id, length = 48, pos
 	return id, length
 l573:
-	if accept('v') { goto l576 }
+	if accept('v') {
+		goto l576
+	}
 	return id, length
 l576:
 	id, length = 49, pos
 	return id, length
 l578:
-	if accept('o') { goto l581 }
+	if accept('o') {
+		goto l581
+	}
 	return id, length
 l581:
-	if accept('s') { goto l586 }
-	if accept('u') { goto l591 }
+	if accept('s') {
+		goto l586
+	}
+	if accept('u') {
+		goto l591
+	}
 	return id, length
 l586:
-	if accept('i') { goto l589 }
+	if accept('i') {
+		goto l589
+	}
 	return id, length
 l589:
 	id, length = 50, pos
 	return id, length
 l591:
-	if accept('i') { goto l594 }
+	if accept('i') {
+		goto l594
+	}
 	return id, length
 l594:
 	id, length = 51, pos
 	return id, length
 l596:
-	if accept('n') { goto l601 }
-	if accept('x') { goto l606 }
+	if accept('n') {
+		goto l601
+	}
+	if accept('x') {
+		goto l606
+	}
 	return id, length
 l601:
-	if accept('v') { goto l604 }
+	if accept('v') {
+		goto l604
+	}
 	return id, length
 l604:
 	id, length = 52, pos
 	return id, length
 l606:
-	if accept('p') { goto l611 }
-	if accept('t') { goto l622 }
+	if accept('p') {
+		goto l611
+	}
+	if accept('t') {
+		goto l622
+	}
 	return id, length
 l611:
-	if accept('o') { goto l614 }
+	if accept('o') {
+		goto l614
+	}
 	return id, length
 l614:
-	if accept('r') { goto l617 }
+	if accept('r') {
+		goto l617
+	}
 	return id, length
 l617:
-	if accept('t') { goto l620 }
+	if accept('t') {
+		goto l620
+	}
 	return id, length
 l620:
 	id, length = 53, pos
 	return id, length
 l622:
-	if accept('s') { goto l627 }
-	if accept('u') { goto l641 }
+	if accept('s') {
+		goto l627
+	}
+	if accept('u') {
+		goto l641
+	}
 	return id, length
 l627:
 	id, length = 54, pos
-	if accept('b') { goto l635 }
-	if accept('h') { goto l637 }
-	if accept('w') { goto l639 }
+	if accept('b') {
+		goto l635
+	}
+	if accept('h') {
+		goto l637
+	}
+	if accept('w') {
+		goto l639
+	}
 	return id, length
 l635:
 	id, length = 55, pos
@@ -1140,9 +1754,15 @@ l639:
 	id, length = 57, pos
 	return id, length
 l641:
-	if accept('b') { goto l648 }
-	if accept('h') { goto l650 }
-	if accept('w') { goto l652 }
+	if accept('b') {
+		goto l648
+	}
+	if accept('h') {
+		goto l650
+	}
+	if accept('w') {
+		goto l652
+	}
 	return id, length
 l648:
 	id, length = 58, pos
@@ -1154,72 +1774,114 @@ l652:
 	id, length = 60, pos
 	return id, length
 l654:
-	if accept('u') { goto l657 }
+	if accept('u') {
+		goto l657
+	}
 	return id, length
 l657:
-	if accept('n') { goto l660 }
+	if accept('n') {
+		goto l660
+	}
 	return id, length
 l660:
-	if accept('c') { goto l663 }
+	if accept('c') {
+		goto l663
+	}
 	return id, length
 l663:
-	if accept('t') { goto l666 }
+	if accept('t') {
+		goto l666
+	}
 	return id, length
 l666:
-	if accept('i') { goto l669 }
+	if accept('i') {
+		goto l669
+	}
 	return id, length
 l669:
-	if accept('o') { goto l672 }
+	if accept('o') {
+		goto l672
+	}
 	return id, length
 l672:
-	if accept('n') { goto l675 }
+	if accept('n') {
+		goto l675
+	}
 	return id, length
 l675:
 	id, length = 61, pos
 	return id, length
 l677:
 	id, length = 114, pos
-	if accept('l') { goto l681 }
+	if accept('l') {
+		goto l681
+	}
 	return id, length
 l681:
-	if accept('t') { goto l684 }
+	if accept('t') {
+		goto l684
+	}
 	return id, length
 l684:
 	id, length = 62, pos
 	return id, length
 l686:
-	if accept('m') { goto l691 }
-	if accept('n') { goto l696 }
+	if accept('m') {
+		goto l691
+	}
+	if accept('n') {
+		goto l696
+	}
 	return id, length
 l691:
-	if accept('p') { goto l694 }
+	if accept('p') {
+		goto l694
+	}
 	return id, length
 l694:
 	id, length = 63, pos
 	return id, length
 l696:
-	if accept('z') { goto l699 }
+	if accept('z') {
+		goto l699
+	}
 	return id, length
 l699:
 	id, length = 64, pos
 	return id, length
 l701:
 	id, length = 119, pos
-	if accept('o') { goto l705 }
+	if accept('o') {
+		goto l705
+	}
 	return id, length
 l705:
-	if accept('a') { goto l708 }
+	if accept('a') {
+		goto l708
+	}
 	return id, length
 l708:
-	if accept('d') { goto l711 }
+	if accept('d') {
+		goto l711
+	}
 	return id, length
 l711:
 	id, length = 65, pos
-	if accept('d') { goto l723 }
-	if accept('l') { goto l725 }
-	if accept('s') { goto l727 }
-	if accept('u') { goto l741 }
-	if accept('w') { goto l754 }
+	if accept('d') {
+		goto l723
+	}
+	if accept('l') {
+		goto l725
+	}
+	if accept('s') {
+		goto l727
+	}
+	if accept('u') {
+		goto l741
+	}
+	if accept('w') {
+		goto l754
+	}
 	return id, length
 l723:
 	id, length = 66, pos
@@ -1229,9 +1891,15 @@ l725:
 	return id, length
 l727:
 	id, length = 68, pos
-	if accept('b') { goto l735 }
-	if accept('h') { goto l737 }
-	if accept('w') { goto l739 }
+	if accept('b') {
+		goto l735
+	}
+	if accept('h') {
+		goto l737
+	}
+	if accept('w') {
+		goto l739
+	}
 	return id, length
 l735:
 	id, length = 69, pos
@@ -1243,9 +1911,15 @@ l739:
 	id, length = 71, pos
 	return id, length
 l741:
-	if accept('b') { goto l748 }
-	if accept('h') { goto l750 }
-	if accept('w') { goto l752 }
+	if accept('b') {
+		goto l748
+	}
+	if accept('h') {
+		goto l750
+	}
+	if accept('w') {
+		goto l752
+	}
 	return id, length
 l748:
 	id, length = 72, pos
@@ -1260,44 +1934,64 @@ l754:
 	id, length = 75, pos
 	return id, length
 l756:
-	if accept('u') { goto l759 }
+	if accept('u') {
+		goto l759
+	}
 	return id, length
 l759:
-	if accept('l') { goto l762 }
+	if accept('l') {
+		goto l762
+	}
 	return id, length
 l762:
 	id, length = 76, pos
 	return id, length
 l764:
-	if accept('e') { goto l767 }
+	if accept('e') {
+		goto l767
+	}
 	return id, length
 l767:
-	if accept('g') { goto l770 }
+	if accept('g') {
+		goto l770
+	}
 	return id, length
 l770:
 	id, length = 77, pos
 	return id, length
 l772:
-	if accept('r') { goto l775 }
+	if accept('r') {
+		goto l775
+	}
 	return id, length
 l775:
 	id, length = 78, pos
 	return id, length
 l777:
-	if accept('h') { goto l780 }
+	if accept('h') {
+		goto l780
+	}
 	return id, length
 l780:
-	if accept('i') { goto l783 }
+	if accept('i') {
+		goto l783
+	}
 	return id, length
 l783:
 	id, length = 79, pos
 	return id, length
 l785:
-	if accept('e') { goto l788 }
+	if accept('e') {
+		goto l788
+	}
 	return id, length
 l788:
-	if accept('m') { goto l793 }
-	if accept('t') { goto l795 }
+	if accept('m') {
+		goto l793
+	}
+	if accept('t') {
+		goto l795
+	}
 	return id, length
 l793:
 	id, length = 80, pos
@@ -1307,18 +2001,38 @@ l795:
 	return id, length
 l797:
 	id, length = 119, pos
-	if accept('_') { goto l516 }
-	if accept('a') { goto l817 }
-	if accept('b') { goto l822 }
-	if accept('e') { goto l824 }
-	if accept('h') { goto l841 }
-	if accept('l') { goto l857 }
-	if accept('t') { goto l868 }
-	if accept('u') { goto l916 }
-	if accept('w') { goto l921 }
+	if accept('_') {
+		goto l516
+	}
+	if accept('a') {
+		goto l817
+	}
+	if accept('b') {
+		goto l822
+	}
+	if accept('e') {
+		goto l824
+	}
+	if accept('h') {
+		goto l841
+	}
+	if accept('l') {
+		goto l851
+	}
+	if accept('t') {
+		goto l862
+	}
+	if accept('u') {
+		goto l910
+	}
+	if accept('w') {
+		goto l915
+	}
 	return id, length
 l817:
-	if accept('r') { goto l820 }
+	if accept('r') {
+		goto l820
+	}
 	return id, length
 l820:
 	id, length = 82, pos
@@ -1327,276 +2041,407 @@ l822:
 	id, length = 118, pos
 	return id, length
 l824:
-	if accept('c') { goto l827 }
+	if accept('c') {
+		goto l827
+	}
 	return id, length
 l827:
-	if accept('t') { goto l830 }
+	if accept('t') {
+		goto l830
+	}
 	return id, length
 l830:
-	if accept('i') { goto l833 }
+	if accept('i') {
+		goto l833
+	}
 	return id, length
 l833:
-	if accept('o') { goto l836 }
+	if accept('o') {
+		goto l836
+	}
 	return id, length
 l836:
-	if accept('n') { goto l839 }
+	if accept('n') {
+		goto l839
+	}
 	return id, length
 l839:
 	id, length = 83, pos
 	return id, length
 l841:
-	if accept('l') { goto l848 }
-	if accept('r') { goto l850 }
-	if accept('u') { goto l852 }
+	id, length = 118, pos
+	if accept('l') {
+		goto l847
+	}
+	if accept('r') {
+		goto l849
+	}
 	return id, length
-l848:
+l847:
 	id, length = 84, pos
 	return id, length
-l850:
+l849:
 	id, length = 85, pos
 	return id, length
-l852:
-	if accept('h') { goto l855 }
+l851:
+	if accept('t') {
+		goto l854
+	}
 	return id, length
-l855:
-	id, length = 118, pos
+l854:
+	if accept('o') {
+		goto l857
+	}
 	return id, length
 l857:
-	if accept('t') { goto l860 }
+	if accept('f') {
+		goto l860
+	}
 	return id, length
 l860:
-	if accept('o') { goto l863 }
-	return id, length
-l863:
-	if accept('f') { goto l866 }
-	return id, length
-l866:
 	id, length = 86, pos
 	return id, length
-l868:
-	if accept('o') { goto l871 }
+l862:
+	if accept('o') {
+		goto l865
+	}
 	return id, length
-l871:
-	if accept('r') { goto l878 }
-	if accept('s') { goto l906 }
-	if accept('u') { goto l911 }
+l865:
+	if accept('r') {
+		goto l872
+	}
+	if accept('s') {
+		goto l900
+	}
+	if accept('u') {
+		goto l905
+	}
 	return id, length
-l878:
-	if accept('e') { goto l881 }
+l872:
+	if accept('e') {
+		goto l875
+	}
 	return id, length
-l881:
-	if accept('b') { goto l894 }
-	if accept('d') { goto l896 }
-	if accept('h') { goto l898 }
-	if accept('l') { goto l900 }
-	if accept('s') { goto l902 }
-	if accept('w') { goto l904 }
+l875:
+	if accept('b') {
+		goto l888
+	}
+	if accept('d') {
+		goto l890
+	}
+	if accept('h') {
+		goto l892
+	}
+	if accept('l') {
+		goto l894
+	}
+	if accept('s') {
+		goto l896
+	}
+	if accept('w') {
+		goto l898
+	}
 	return id, length
-l894:
+l888:
 	id, length = 87, pos
 	return id, length
-l896:
+l890:
 	id, length = 88, pos
 	return id, length
-l898:
+l892:
 	id, length = 89, pos
 	return id, length
-l900:
+l894:
 	id, length = 90, pos
 	return id, length
-l902:
+l896:
 	id, length = 91, pos
 	return id, length
-l904:
+l898:
 	id, length = 92, pos
 	return id, length
-l906:
-	if accept('i') { goto l909 }
+l900:
+	if accept('i') {
+		goto l903
+	}
 	return id, length
-l909:
+l903:
 	id, length = 93, pos
 	return id, length
-l911:
-	if accept('i') { goto l914 }
+l905:
+	if accept('i') {
+		goto l908
+	}
 	return id, length
-l914:
+l908:
 	id, length = 94, pos
 	return id, length
-l916:
-	if accept('b') { goto l919 }
+l910:
+	if accept('b') {
+		goto l913
+	}
 	return id, length
-l919:
+l913:
 	id, length = 95, pos
 	return id, length
+l915:
+	if accept('t') {
+		goto l918
+	}
+	return id, length
+l918:
+	if accept('o') {
+		goto l921
+	}
+	return id, length
 l921:
-	if accept('t') { goto l924 }
+	if accept('f') {
+		goto l924
+	}
 	return id, length
 l924:
-	if accept('o') { goto l927 }
-	return id, length
-l927:
-	if accept('f') { goto l930 }
-	return id, length
-l930:
 	id, length = 96, pos
 	return id, length
-l932:
-	if accept('h') { goto l939 }
-	if accept('r') { goto l953 }
-	if accept('y') { goto l967 }
+l926:
+	if accept('h') {
+		goto l933
+	}
+	if accept('r') {
+		goto l947
+	}
+	if accept('y') {
+		goto l961
+	}
+	return id, length
+l933:
+	if accept('r') {
+		goto l936
+	}
+	return id, length
+l936:
+	if accept('e') {
+		goto l939
+	}
 	return id, length
 l939:
-	if accept('r') { goto l942 }
+	if accept('a') {
+		goto l942
+	}
 	return id, length
 l942:
-	if accept('e') { goto l945 }
+	if accept('d') {
+		goto l945
+	}
 	return id, length
 l945:
-	if accept('a') { goto l948 }
-	return id, length
-l948:
-	if accept('d') { goto l951 }
-	return id, length
-l951:
 	id, length = 97, pos
 	return id, length
+l947:
+	if accept('u') {
+		goto l950
+	}
+	return id, length
+l950:
+	if accept('n') {
+		goto l953
+	}
+	return id, length
 l953:
-	if accept('u') { goto l956 }
+	if accept('c') {
+		goto l956
+	}
 	return id, length
 l956:
-	if accept('n') { goto l959 }
+	if accept('d') {
+		goto l959
+	}
 	return id, length
 l959:
-	if accept('c') { goto l962 }
-	return id, length
-l962:
-	if accept('d') { goto l965 }
-	return id, length
-l965:
 	id, length = 98, pos
 	return id, length
+l961:
+	if accept('p') {
+		goto l964
+	}
+	return id, length
+l964:
+	if accept('e') {
+		goto l967
+	}
+	return id, length
 l967:
-	if accept('p') { goto l970 }
-	return id, length
-l970:
-	if accept('e') { goto l973 }
-	return id, length
-l973:
 	id, length = 99, pos
 	return id, length
-l975:
-	if accept('b') { goto l986 }
-	if accept('d') { goto l988 }
-	if accept('l') { goto l996 }
-	if accept('r') { goto l1007 }
-	if accept('w') { goto l1015 }
+l969:
+	if accept('b') {
+		goto l982
+	}
+	if accept('d') {
+		goto l984
+	}
+	if accept('h') {
+		goto l992
+	}
+	if accept('l') {
+		goto l994
+	}
+	if accept('r') {
+		goto l1005
+	}
+	if accept('w') {
+		goto l1013
+	}
 	return id, length
-l986:
+l982:
 	id, length = 118, pos
 	return id, length
-l988:
-	if accept('i') { goto l991 }
+l984:
+	if accept('i') {
+		goto l987
+	}
 	return id, length
-l991:
-	if accept('v') { goto l994 }
+l987:
+	if accept('v') {
+		goto l990
+	}
 	return id, length
-l994:
+l990:
 	id, length = 100, pos
 	return id, length
-l996:
-	if accept('t') { goto l999 }
+l992:
+	id, length = 118, pos
 	return id, length
-l999:
-	if accept('o') { goto l1002 }
+l994:
+	if accept('t') {
+		goto l997
+	}
 	return id, length
-l1002:
-	if accept('f') { goto l1005 }
+l997:
+	if accept('o') {
+		goto l1000
+	}
 	return id, length
-l1005:
+l1000:
+	if accept('f') {
+		goto l1003
+	}
+	return id, length
+l1003:
 	id, length = 101, pos
 	return id, length
-l1007:
-	if accept('e') { goto l1010 }
+l1005:
+	if accept('e') {
+		goto l1008
+	}
 	return id, length
-l1010:
-	if accept('m') { goto l1013 }
+l1008:
+	if accept('m') {
+		goto l1011
+	}
 	return id, length
-l1013:
+l1011:
 	id, length = 102, pos
 	return id, length
-l1015:
-	if accept('t') { goto l1018 }
+l1013:
+	if accept('t') {
+		goto l1016
+	}
 	return id, length
-l1018:
-	if accept('o') { goto l1021 }
+l1016:
+	if accept('o') {
+		goto l1019
+	}
 	return id, length
-l1021:
-	if accept('f') { goto l1024 }
+l1019:
+	if accept('f') {
+		goto l1022
+	}
 	return id, length
-l1024:
+l1022:
 	id, length = 103, pos
 	return id, length
-l1026:
-	if accept('a') { goto l1029 }
+l1024:
+	if accept('a') {
+		goto l1027
+	}
 	return id, length
-l1029:
-	if accept('a') { goto l1034 }
-	if accept('s') { goto l1042 }
+l1027:
+	if accept('a') {
+		goto l1032
+	}
+	if accept('s') {
+		goto l1040
+	}
 	return id, length
-l1034:
-	if accept('r') { goto l1037 }
+l1032:
+	if accept('r') {
+		goto l1035
+	}
 	return id, length
-l1037:
-	if accept('g') { goto l1040 }
+l1035:
+	if accept('g') {
+		goto l1038
+	}
 	return id, length
-l1040:
+l1038:
 	id, length = 104, pos
 	return id, length
-l1042:
-	if accept('t') { goto l1045 }
+l1040:
+	if accept('t') {
+		goto l1043
+	}
 	return id, length
-l1045:
-	if accept('a') { goto l1048 }
+l1043:
+	if accept('a') {
+		goto l1046
+	}
 	return id, length
-l1048:
-	if accept('r') { goto l1051 }
+l1046:
+	if accept('r') {
+		goto l1049
+	}
 	return id, length
-l1051:
-	if accept('t') { goto l1054 }
+l1049:
+	if accept('t') {
+		goto l1052
+	}
 	return id, length
-l1054:
+l1052:
 	id, length = 105, pos
 	return id, length
-l1056:
+l1054:
 	id, length = 119, pos
 	return id, length
-l1058:
-	if accept('o') { goto l1061 }
+l1056:
+	if accept('o') {
+		goto l1059
+	}
 	return id, length
-l1061:
-	if accept('r') { goto l1064 }
+l1059:
+	if accept('r') {
+		goto l1062
+	}
 	return id, length
-l1064:
+l1062:
 	id, length = 106, pos
 	return id, length
-l1066:
+l1064:
 	id, length = 115, pos
 	return id, length
-l1068:
+l1066:
 	id, length = 116, pos
 	return id, length
-l1070:
+l1068:
 	id, length = 117, pos
 	return id, length
-l1072:
+l1070:
 	id, length = 0, pos
 	return id, length
 }
 
-
 // Scan is used internally from Parse.
-func(p *QBEParser) Scan() (r scanner.Token) {
-		return p.sc.Scan()
+func (p *QBEParser) Scan() (r scanner.Token) {
+	return p.sc.Scan()
 }
 
 // init initalizes 'p' with content in 'src', assuming it comes from 'name'.
@@ -1613,12 +2458,8 @@ func (p *QBEParser) init(name string, src []byte) (err error) {
 	return nil
 }
 
-
-
 // ABIType grammar:
 //
-//	
-//	
 //	ABIType = base_type | a_subword_type | typename .
 //
 //	State 0
@@ -1626,27 +2467,26 @@ func (p *QBEParser) init(name string, src []byte) (err error) {
 //			shift and goto state 1
 //	State 1
 //		Accept
+//
 // ABIType is used internally from Parse.
 func (p *QBEParser) ABIType() (r []int32) {
-		accept, errorSet := false, 0
-		r = append(p.get(), -int32(QBEABIType), 0)
-// state0:
-accept, errorSet = false, 26
-switch QBESymbol(p.tok.Ch) {
-	case  QBEa_subword_type, QBEbase_type, QBEtypename:
-r = append(r, p.shift())
-goto state1
-}
-return p.stop(r, accept, errorSet)
+	accept, errorSet := false, 0
+	r = append(p.get(), -int32(QBEABIType), 0)
+	// state0:
+	accept, errorSet = false, 26
+	switch QBESymbol(p.tok.Ch) {
+	case QBEa_subword_type, QBEbase_type, QBEtypename:
+		r = append(r, p.shift())
+		goto state1
+	}
+	return p.stop(r, accept, errorSet)
 state1:
-accept, errorSet = true, 0
-return p.stop(r, accept, errorSet)
+	accept, errorSet = true, 0
+	return p.stop(r, accept, errorSet)
 }
-
 
 // Block grammar:
 //
-//	
 //	Block = label { Inst } [ Jump ] .
 //
 //	State 0
@@ -1660,38 +2500,37 @@ return p.stop(r, accept, errorSet)
 //			call Inst and goto state 1
 //	State 2
 //		Accept
+//
 // Block is used internally from Parse.
 func (p *QBEParser) Block() (r []int32) {
-		accept, errorSet := false, 0
-		r = append(p.get(), -int32(QBEBlock), 0)
-// state0:
-accept, errorSet = false, 29
-switch QBESymbol(p.tok.Ch) {
-	case  QBElabel:
-r = append(r, p.shift())
-goto state1
-}
-return p.stop(r, accept, errorSet)
+	accept, errorSet := false, 0
+	r = append(p.get(), -int32(QBEBlock), 0)
+	// state0:
+	accept, errorSet = false, 29
+	switch QBESymbol(p.tok.Ch) {
+	case QBElabel:
+		r = append(r, p.shift())
+		goto state1
+	}
+	return p.stop(r, accept, errorSet)
 state1:
-accept, errorSet = true, 35
-switch QBESymbol(p.tok.Ch) {
-	case  QBE_hlt, QBE_jmp, QBE_jnz, QBE_ret:
-r = p.add(r, p.Jump())
-goto state2
-	case  QBE_add, QBE_alloc16, QBE_alloc4, QBE_alloc8, QBE_and, QBE_blit, QBE_call, QBE_cast, QBE_ceqd, QBE_ceql, QBE_ceqs, QBE_ceqw, QBE_cged, QBE_cges, QBE_cgtd, QBE_cgts, QBE_cled, QBE_cles, QBE_cltd, QBE_clts, QBE_cned, QBE_cnel, QBE_cnes, QBE_cnew, QBE_cod, QBE_copy, QBE_cos, QBE_csgel, QBE_csgew, QBE_csgtl, QBE_csgtw, QBE_cslel, QBE_cslew, QBE_csltl, QBE_csltw, QBE_cugel, QBE_cugew, QBE_cugtl, QBE_cugtw, QBE_culel, QBE_culew, QBE_cultl, QBE_cultw, QBE_cuod, QBE_cuos, QBE_div, QBE_dtosi, QBE_dtoui, QBE_exts, QBE_extsb, QBE_extsh, QBE_extsw, QBE_extub, QBE_extuh, QBE_extuw, QBE_load, QBE_loadd, QBE_loadl, QBE_loads, QBE_loadsb, QBE_loadsh, QBE_loadsw, QBE_loadub, QBE_loaduh, QBE_loaduw, QBE_loadw, QBE_mul, QBE_neg, QBE_or, QBE_phi, QBE_rem, QBE_sar, QBE_shl, QBE_shr, QBE_sltof, QBE_storeb, QBE_stored, QBE_storeh, QBE_storel, QBE_stores, QBE_storew, QBE_stosi, QBE_stoui, QBE_sub, QBE_swtof, QBE_truncd, QBE_udiv, QBE_ultof, QBE_urem, QBE_uwtof, QBE_vaarg, QBE_vastart, QBE_xor, QBElocal:
-r = p.add(r, p.Inst())
-goto state1
-}
-return p.stop(r, accept, errorSet)
+	accept, errorSet = true, 35
+	switch QBESymbol(p.tok.Ch) {
+	case QBE_hlt, QBE_jmp, QBE_jnz, QBE_ret:
+		r = p.add(r, p.Jump())
+		goto state2
+	case QBE_add, QBE_alloc16, QBE_alloc4, QBE_alloc8, QBE_and, QBE_blit, QBE_call, QBE_cast, QBE_ceqd, QBE_ceql, QBE_ceqs, QBE_ceqw, QBE_cged, QBE_cges, QBE_cgtd, QBE_cgts, QBE_cled, QBE_cles, QBE_cltd, QBE_clts, QBE_cned, QBE_cnel, QBE_cnes, QBE_cnew, QBE_cod, QBE_copy, QBE_cos, QBE_csgel, QBE_csgew, QBE_csgtl, QBE_csgtw, QBE_cslel, QBE_cslew, QBE_csltl, QBE_csltw, QBE_cugel, QBE_cugew, QBE_cugtl, QBE_cugtw, QBE_culel, QBE_culew, QBE_cultl, QBE_cultw, QBE_cuod, QBE_cuos, QBE_div, QBE_dtosi, QBE_dtoui, QBE_exts, QBE_extsb, QBE_extsh, QBE_extsw, QBE_extub, QBE_extuh, QBE_extuw, QBE_load, QBE_loadd, QBE_loadl, QBE_loads, QBE_loadsb, QBE_loadsh, QBE_loadsw, QBE_loadub, QBE_loaduh, QBE_loaduw, QBE_loadw, QBE_mul, QBE_neg, QBE_or, QBE_phi, QBE_rem, QBE_sar, QBE_shl, QBE_shr, QBE_sltof, QBE_storeb, QBE_stored, QBE_storeh, QBE_storel, QBE_stores, QBE_storew, QBE_stosi, QBE_stoui, QBE_sub, QBE_swtof, QBE_truncd, QBE_udiv, QBE_ultof, QBE_urem, QBE_uwtof, QBE_vaarg, QBE_vastart, QBE_xor, QBElocal:
+		r = p.add(r, p.Inst())
+		goto state1
+	}
+	return p.stop(r, accept, errorSet)
 state2:
-accept, errorSet = true, 0
-return p.stop(r, accept, errorSet)
+	accept, errorSet = true, 0
+	return p.stop(r, accept, errorSet)
 }
-
 
 // CallArg grammar:
 //
-//	
 //	CallArg = ABIType Value
 //		| "env" Value
 //		| "..." .
@@ -1708,42 +2547,41 @@ return p.stop(r, accept, errorSet)
 //	State 2
 //		on  "thread", '-', global, local, number, real
 //			call Value and goto state 1
+//
 // CallArg is used internally from Parse.
 func (p *QBEParser) CallArg() (r []int32) {
-		accept, errorSet := false, 0
-		r = append(p.get(), -int32(QBECallArg), 0)
-// state0:
-accept, errorSet = false, 2
-switch QBESymbol(p.tok.Ch) {
-	case  QBE_002e002e002e:
-r = append(r, p.shift())
-goto state1
-	case  QBE_env:
-r = append(r, p.shift())
-goto state2
-	case  QBEa_subword_type, QBEbase_type, QBEtypename:
-r = p.add(r, p.ABIType())
-goto state2
-}
-return p.stop(r, accept, errorSet)
+	accept, errorSet := false, 0
+	r = append(p.get(), -int32(QBECallArg), 0)
+	// state0:
+	accept, errorSet = false, 2
+	switch QBESymbol(p.tok.Ch) {
+	case QBE_002e002e002e:
+		r = append(r, p.shift())
+		goto state1
+	case QBE_env:
+		r = append(r, p.shift())
+		goto state2
+	case QBEa_subword_type, QBEbase_type, QBEtypename:
+		r = p.add(r, p.ABIType())
+		goto state2
+	}
+	return p.stop(r, accept, errorSet)
 state1:
-accept, errorSet = true, 0
-return p.stop(r, accept, errorSet)
+	accept, errorSet = true, 0
+	return p.stop(r, accept, errorSet)
 state2:
-accept, errorSet = false, 48
-switch QBESymbol(p.tok.Ch) {
-	case  QBE_thread, QBE_002d, QBEglobal, QBElocal, QBEnumber, QBEreal:
-r = p.add(r, p.Value())
-goto state1
+	accept, errorSet = false, 48
+	switch QBESymbol(p.tok.Ch) {
+	case QBE_thread, QBE_002d, QBEglobal, QBElocal, QBEnumber, QBEreal:
+		r = p.add(r, p.Value())
+		goto state1
+	}
+	return p.stop(r, accept, errorSet)
 }
-return p.stop(r, accept, errorSet)
-}
-
 
 // Const grammar:
 //
-//	
-//	Const = DataConst 
+//	Const = DataConst
 //		| global .
 //
 //	State 0
@@ -1753,30 +2591,29 @@ return p.stop(r, accept, errorSet)
 //			call DataConst and goto state 1
 //	State 1
 //		Accept
+//
 // Const is used internally from Parse.
 func (p *QBEParser) Const() (r []int32) {
-		accept, errorSet := false, 0
-		r = append(p.get(), -int32(QBEConst), 0)
-// state0:
-accept, errorSet = false, 11
-switch QBESymbol(p.tok.Ch) {
-	case  QBEglobal:
-r = append(r, p.shift())
-goto state1
-	case  QBE_002d, QBEnumber, QBEreal:
-r = p.add(r, p.DataConst())
-goto state1
-}
-return p.stop(r, accept, errorSet)
+	accept, errorSet := false, 0
+	r = append(p.get(), -int32(QBEConst), 0)
+	// state0:
+	accept, errorSet = false, 11
+	switch QBESymbol(p.tok.Ch) {
+	case QBEglobal:
+		r = append(r, p.shift())
+		goto state1
+	case QBE_002d, QBEnumber, QBEreal:
+		r = p.add(r, p.DataConst())
+		goto state1
+	}
+	return p.stop(r, accept, errorSet)
 state1:
-accept, errorSet = true, 0
-return p.stop(r, accept, errorSet)
+	accept, errorSet = true, 0
+	return p.stop(r, accept, errorSet)
 }
-
 
 // DataConst grammar:
 //
-//	
 //	DataConst = [ '-' ] number
 //		| real .
 //
@@ -1790,39 +2627,37 @@ return p.stop(r, accept, errorSet)
 //			shift and goto state 2
 //	State 2
 //		Accept
+//
 // DataConst is used internally from Parse.
 func (p *QBEParser) DataConst() (r []int32) {
-		accept, errorSet := false, 0
-		r = append(p.get(), -int32(QBEDataConst), 0)
-// state0:
-accept, errorSet = false, 12
-switch QBESymbol(p.tok.Ch) {
-	case  QBE_002d:
-r = append(r, p.shift())
-goto state1
-	case  QBEnumber, QBEreal:
-r = append(r, p.shift())
-goto state2
-}
-return p.stop(r, accept, errorSet)
+	accept, errorSet := false, 0
+	r = append(p.get(), -int32(QBEDataConst), 0)
+	// state0:
+	accept, errorSet = false, 12
+	switch QBESymbol(p.tok.Ch) {
+	case QBE_002d:
+		r = append(r, p.shift())
+		goto state1
+	case QBEnumber, QBEreal:
+		r = append(r, p.shift())
+		goto state2
+	}
+	return p.stop(r, accept, errorSet)
 state1:
-accept, errorSet = false, 31
-switch QBESymbol(p.tok.Ch) {
-	case  QBEnumber:
-r = append(r, p.shift())
-goto state2
-}
-return p.stop(r, accept, errorSet)
+	accept, errorSet = false, 31
+	switch QBESymbol(p.tok.Ch) {
+	case QBEnumber:
+		r = append(r, p.shift())
+		goto state2
+	}
+	return p.stop(r, accept, errorSet)
 state2:
-accept, errorSet = true, 0
-return p.stop(r, accept, errorSet)
+	accept, errorSet = true, 0
+	return p.stop(r, accept, errorSet)
 }
-
 
 // DataDef grammar:
 //
-//	
-//	
 //	DataDef = "data" global '=' [ "align" number ] '{' DataItem { ',' DataItem } [ ',' ] '}' .
 //
 //	State 0
@@ -1860,101 +2695,100 @@ return p.stop(r, accept, errorSet)
 //			call DataItem and goto state 7
 //	State 9
 //		Accept
+//
 // DataDef is used internally from Parse.
 func (p *QBEParser) DataDef() (r []int32) {
-		accept, errorSet := false, 0
-		r = append(p.get(), -int32(QBEDataDef), 0)
-// state0:
-accept, errorSet = false, 43
-switch QBESymbol(p.tok.Ch) {
-	case  QBE_data:
-r = append(r, p.shift())
-goto state1
-}
-return p.stop(r, accept, errorSet)
+	accept, errorSet := false, 0
+	r = append(p.get(), -int32(QBEDataDef), 0)
+	// state0:
+	accept, errorSet = false, 43
+	switch QBESymbol(p.tok.Ch) {
+	case QBE_data:
+		r = append(r, p.shift())
+		goto state1
+	}
+	return p.stop(r, accept, errorSet)
 state1:
-accept, errorSet = false, 28
-switch QBESymbol(p.tok.Ch) {
-	case  QBEglobal:
-r = append(r, p.shift())
-goto state2
-}
-return p.stop(r, accept, errorSet)
+	accept, errorSet = false, 28
+	switch QBESymbol(p.tok.Ch) {
+	case QBEglobal:
+		r = append(r, p.shift())
+		goto state2
+	}
+	return p.stop(r, accept, errorSet)
 state2:
-accept, errorSet = false, 13
-switch QBESymbol(p.tok.Ch) {
-	case  QBE_003d:
-r = append(r, p.shift())
-goto state3
-}
-return p.stop(r, accept, errorSet)
+	accept, errorSet = false, 13
+	switch QBESymbol(p.tok.Ch) {
+	case QBE_003d:
+		r = append(r, p.shift())
+		goto state3
+	}
+	return p.stop(r, accept, errorSet)
 state3:
-accept, errorSet = false, 39
-switch QBESymbol(p.tok.Ch) {
-	case  QBE_align:
-r = append(r, p.shift())
-goto state4
-	case  QBE_007b:
-r = append(r, p.shift())
-goto state6
-}
-return p.stop(r, accept, errorSet)
+	accept, errorSet = false, 39
+	switch QBESymbol(p.tok.Ch) {
+	case QBE_align:
+		r = append(r, p.shift())
+		goto state4
+	case QBE_007b:
+		r = append(r, p.shift())
+		goto state6
+	}
+	return p.stop(r, accept, errorSet)
 state4:
-accept, errorSet = false, 31
-switch QBESymbol(p.tok.Ch) {
-	case  QBEnumber:
-r = append(r, p.shift())
-goto state5
-}
-return p.stop(r, accept, errorSet)
+	accept, errorSet = false, 31
+	switch QBESymbol(p.tok.Ch) {
+	case QBEnumber:
+		r = append(r, p.shift())
+		goto state5
+	}
+	return p.stop(r, accept, errorSet)
 state5:
-accept, errorSet = false, 22
-switch QBESymbol(p.tok.Ch) {
-	case  QBE_007b:
-r = append(r, p.shift())
-goto state6
-}
-return p.stop(r, accept, errorSet)
+	accept, errorSet = false, 22
+	switch QBESymbol(p.tok.Ch) {
+	case QBE_007b:
+		r = append(r, p.shift())
+		goto state6
+	}
+	return p.stop(r, accept, errorSet)
 state6:
-accept, errorSet = false, 15
-switch QBESymbol(p.tok.Ch) {
-	case  QBE_b, QBE_h, QBE_z, QBEbase_type:
-r = p.add(r, p.DataItem())
-goto state7
-}
-return p.stop(r, accept, errorSet)
+	accept, errorSet = false, 15
+	switch QBESymbol(p.tok.Ch) {
+	case QBE_b, QBE_h, QBE_z, QBEbase_type:
+		r = p.add(r, p.DataItem())
+		goto state7
+	}
+	return p.stop(r, accept, errorSet)
 state7:
-accept, errorSet = false, 6
-switch QBESymbol(p.tok.Ch) {
-	case  QBE_002c:
-r = append(r, p.shift())
-goto state8
-	case  QBE_007d:
-r = append(r, p.shift())
-goto state9
-}
-return p.stop(r, accept, errorSet)
+	accept, errorSet = false, 6
+	switch QBESymbol(p.tok.Ch) {
+	case QBE_002c:
+		r = append(r, p.shift())
+		goto state8
+	case QBE_007d:
+		r = append(r, p.shift())
+		goto state9
+	}
+	return p.stop(r, accept, errorSet)
 state8:
-accept, errorSet = false, 14
-switch QBESymbol(p.tok.Ch) {
-	case  QBE_007d:
-r = append(r, p.shift())
-goto state9
-	case  QBE_b, QBE_h, QBE_z, QBEbase_type:
-r = p.add(r, p.DataItem())
-goto state7
-}
-return p.stop(r, accept, errorSet)
+	accept, errorSet = false, 14
+	switch QBESymbol(p.tok.Ch) {
+	case QBE_007d:
+		r = append(r, p.shift())
+		goto state9
+	case QBE_b, QBE_h, QBE_z, QBEbase_type:
+		r = p.add(r, p.DataItem())
+		goto state7
+	}
+	return p.stop(r, accept, errorSet)
 state9:
-accept, errorSet = true, 0
-return p.stop(r, accept, errorSet)
+	accept, errorSet = true, 0
+	return p.stop(r, accept, errorSet)
 }
-
 
 // DataItem grammar:
 //
-//	
-//	DataItem = ExtendedType DataValue { DataValue } 
+//	DataItem = ExtendedType DataValue { DataValue }
 //		| 'z' number .
 //
 //	State 0
@@ -1974,54 +2808,53 @@ return p.stop(r, accept, errorSet)
 //		Accept
 //		on  '-', global, number, real, string
 //			call DataValue and goto state 4
+//
 // DataItem is used internally from Parse.
 func (p *QBEParser) DataItem() (r []int32) {
-		accept, errorSet := false, 0
-		r = append(p.get(), -int32(QBEDataItem), 0)
-// state0:
-accept, errorSet = false, 16
-switch QBESymbol(p.tok.Ch) {
-	case  QBE_z:
-r = append(r, p.shift())
-goto state1
-	case  QBE_b, QBE_h, QBEbase_type:
-r = p.add(r, p.ExtendedType())
-goto state3
-}
-return p.stop(r, accept, errorSet)
+	accept, errorSet := false, 0
+	r = append(p.get(), -int32(QBEDataItem), 0)
+	// state0:
+	accept, errorSet = false, 16
+	switch QBESymbol(p.tok.Ch) {
+	case QBE_z:
+		r = append(r, p.shift())
+		goto state1
+	case QBE_b, QBE_h, QBEbase_type:
+		r = p.add(r, p.ExtendedType())
+		goto state3
+	}
+	return p.stop(r, accept, errorSet)
 state1:
-accept, errorSet = false, 31
-switch QBESymbol(p.tok.Ch) {
-	case  QBEnumber:
-r = append(r, p.shift())
-goto state2
-}
-return p.stop(r, accept, errorSet)
+	accept, errorSet = false, 31
+	switch QBESymbol(p.tok.Ch) {
+	case QBEnumber:
+		r = append(r, p.shift())
+		goto state2
+	}
+	return p.stop(r, accept, errorSet)
 state2:
-accept, errorSet = true, 0
-return p.stop(r, accept, errorSet)
+	accept, errorSet = true, 0
+	return p.stop(r, accept, errorSet)
 state3:
-accept, errorSet = false, 9
-switch QBESymbol(p.tok.Ch) {
-	case  QBE_002d, QBEglobal, QBEnumber, QBEreal, QBEstring:
-r = p.add(r, p.DataValue())
-goto state4
-}
-return p.stop(r, accept, errorSet)
+	accept, errorSet = false, 9
+	switch QBESymbol(p.tok.Ch) {
+	case QBE_002d, QBEglobal, QBEnumber, QBEreal, QBEstring:
+		r = p.add(r, p.DataValue())
+		goto state4
+	}
+	return p.stop(r, accept, errorSet)
 state4:
-accept, errorSet = true, 9
-switch QBESymbol(p.tok.Ch) {
-	case  QBE_002d, QBEglobal, QBEnumber, QBEreal, QBEstring:
-r = p.add(r, p.DataValue())
-goto state4
+	accept, errorSet = true, 9
+	switch QBESymbol(p.tok.Ch) {
+	case QBE_002d, QBEglobal, QBEnumber, QBEreal, QBEstring:
+		r = p.add(r, p.DataValue())
+		goto state4
+	}
+	return p.stop(r, accept, errorSet)
 }
-return p.stop(r, accept, errorSet)
-}
-
 
 // DataValue grammar:
 //
-//	
 //	DataValue = global [ '+' number ]
 //		| string
 //		| DataConst .
@@ -2042,49 +2875,48 @@ return p.stop(r, accept, errorSet)
 //			shift and goto state 3
 //	State 3
 //		Accept
+//
 // DataValue is used internally from Parse.
 func (p *QBEParser) DataValue() (r []int32) {
-		accept, errorSet := false, 0
-		r = append(p.get(), -int32(QBEDataValue), 0)
-// state0:
-accept, errorSet = false, 10
-switch QBESymbol(p.tok.Ch) {
-	case  QBEglobal:
-r = append(r, p.shift())
-goto state1
-	case  QBEstring:
-r = append(r, p.shift())
-goto state3
-	case  QBE_002d, QBEnumber, QBEreal:
-r = p.add(r, p.DataConst())
-goto state3
-}
-return p.stop(r, accept, errorSet)
+	accept, errorSet := false, 0
+	r = append(p.get(), -int32(QBEDataValue), 0)
+	// state0:
+	accept, errorSet = false, 10
+	switch QBESymbol(p.tok.Ch) {
+	case QBEglobal:
+		r = append(r, p.shift())
+		goto state1
+	case QBEstring:
+		r = append(r, p.shift())
+		goto state3
+	case QBE_002d, QBEnumber, QBEreal:
+		r = p.add(r, p.DataConst())
+		goto state3
+	}
+	return p.stop(r, accept, errorSet)
 state1:
-accept, errorSet = true, 5
-switch QBESymbol(p.tok.Ch) {
-	case  QBE_002b:
-r = append(r, p.shift())
-goto state2
-}
-return p.stop(r, accept, errorSet)
+	accept, errorSet = true, 5
+	switch QBESymbol(p.tok.Ch) {
+	case QBE_002b:
+		r = append(r, p.shift())
+		goto state2
+	}
+	return p.stop(r, accept, errorSet)
 state2:
-accept, errorSet = false, 31
-switch QBESymbol(p.tok.Ch) {
-	case  QBEnumber:
-r = append(r, p.shift())
-goto state3
-}
-return p.stop(r, accept, errorSet)
+	accept, errorSet = false, 31
+	switch QBESymbol(p.tok.Ch) {
+	case QBEnumber:
+		r = append(r, p.shift())
+		goto state3
+	}
+	return p.stop(r, accept, errorSet)
 state3:
-accept, errorSet = true, 0
-return p.stop(r, accept, errorSet)
+	accept, errorSet = true, 0
+	return p.stop(r, accept, errorSet)
 }
-
 
 // DynConst grammar:
 //
-//	
 //	DynConst = Const
 //		| "thread" global .
 //
@@ -2098,38 +2930,37 @@ return p.stop(r, accept, errorSet)
 //			shift and goto state 2
 //	State 2
 //		Accept
+//
 // DynConst is used internally from Parse.
 func (p *QBEParser) DynConst() (r []int32) {
-		accept, errorSet := false, 0
-		r = append(p.get(), -int32(QBEDynConst), 0)
-// state0:
-accept, errorSet = false, 50
-switch QBESymbol(p.tok.Ch) {
-	case  QBE_thread:
-r = append(r, p.shift())
-goto state1
-	case  QBE_002d, QBEglobal, QBEnumber, QBEreal:
-r = p.add(r, p.Const())
-goto state2
-}
-return p.stop(r, accept, errorSet)
+	accept, errorSet := false, 0
+	r = append(p.get(), -int32(QBEDynConst), 0)
+	// state0:
+	accept, errorSet = false, 50
+	switch QBESymbol(p.tok.Ch) {
+	case QBE_thread:
+		r = append(r, p.shift())
+		goto state1
+	case QBE_002d, QBEglobal, QBEnumber, QBEreal:
+		r = p.add(r, p.Const())
+		goto state2
+	}
+	return p.stop(r, accept, errorSet)
 state1:
-accept, errorSet = false, 28
-switch QBESymbol(p.tok.Ch) {
-	case  QBEglobal:
-r = append(r, p.shift())
-goto state2
-}
-return p.stop(r, accept, errorSet)
+	accept, errorSet = false, 28
+	switch QBESymbol(p.tok.Ch) {
+	case QBEglobal:
+		r = append(r, p.shift())
+		goto state2
+	}
+	return p.stop(r, accept, errorSet)
 state2:
-accept, errorSet = true, 0
-return p.stop(r, accept, errorSet)
+	accept, errorSet = true, 0
+	return p.stop(r, accept, errorSet)
 }
-
 
 // ExtendedType grammar:
 //
-//	
 //	ExtendedType = base_type | 'b' | 'h' .
 //
 //	State 0
@@ -2137,28 +2968,26 @@ return p.stop(r, accept, errorSet)
 //			shift and goto state 1
 //	State 1
 //		Accept
+//
 // ExtendedType is used internally from Parse.
 func (p *QBEParser) ExtendedType() (r []int32) {
-		accept, errorSet := false, 0
-		r = append(p.get(), -int32(QBEExtendedType), 0)
-// state0:
-accept, errorSet = false, 21
-switch QBESymbol(p.tok.Ch) {
-	case  QBE_b, QBE_h, QBEbase_type:
-r = append(r, p.shift())
-goto state1
-}
-return p.stop(r, accept, errorSet)
+	accept, errorSet := false, 0
+	r = append(p.get(), -int32(QBEExtendedType), 0)
+	// state0:
+	accept, errorSet = false, 21
+	switch QBESymbol(p.tok.Ch) {
+	case QBE_b, QBE_h, QBEbase_type:
+		r = append(r, p.shift())
+		goto state1
+	}
+	return p.stop(r, accept, errorSet)
 state1:
-accept, errorSet = true, 0
-return p.stop(r, accept, errorSet)
+	accept, errorSet = true, 0
+	return p.stop(r, accept, errorSet)
 }
-
 
 // FuncDef grammar:
 //
-//	
-//	
 //	FuncDef = "function" [ ABIType ] global '(' [ Param { ',' Param } [ ',' ] ] ')' '{' Block { Block } '}' .
 //
 //	State 0
@@ -2198,103 +3027,102 @@ return p.stop(r, accept, errorSet)
 //	State 9
 //		on  global
 //			shift and goto state 2
+//
 // FuncDef is used internally from Parse.
 func (p *QBEParser) FuncDef() (r []int32) {
-		accept, errorSet := false, 0
-		r = append(p.get(), -int32(QBEFuncDef), 0)
-// state0:
-accept, errorSet = false, 45
-switch QBESymbol(p.tok.Ch) {
-	case  QBE_function:
-r = append(r, p.shift())
-goto state1
-}
-return p.stop(r, accept, errorSet)
+	accept, errorSet := false, 0
+	r = append(p.get(), -int32(QBEFuncDef), 0)
+	// state0:
+	accept, errorSet = false, 45
+	switch QBESymbol(p.tok.Ch) {
+	case QBE_function:
+		r = append(r, p.shift())
+		goto state1
+	}
+	return p.stop(r, accept, errorSet)
 state1:
-accept, errorSet = false, 25
-switch QBESymbol(p.tok.Ch) {
-	case  QBEglobal:
-r = append(r, p.shift())
-goto state2
-	case  QBEa_subword_type, QBEbase_type, QBEtypename:
-r = p.add(r, p.ABIType())
-goto state9
-}
-return p.stop(r, accept, errorSet)
+	accept, errorSet = false, 25
+	switch QBESymbol(p.tok.Ch) {
+	case QBEglobal:
+		r = append(r, p.shift())
+		goto state2
+	case QBEa_subword_type, QBEbase_type, QBEtypename:
+		r = p.add(r, p.ABIType())
+		goto state9
+	}
+	return p.stop(r, accept, errorSet)
 state2:
-accept, errorSet = false, 3
-switch QBESymbol(p.tok.Ch) {
-	case  QBE_0028:
-r = append(r, p.shift())
-goto state3
-}
-return p.stop(r, accept, errorSet)
+	accept, errorSet = false, 3
+	switch QBESymbol(p.tok.Ch) {
+	case QBE_0028:
+		r = append(r, p.shift())
+		goto state3
+	}
+	return p.stop(r, accept, errorSet)
 state3:
-accept, errorSet = false, 1
-switch QBESymbol(p.tok.Ch) {
-	case  QBE_0029:
-r = append(r, p.shift())
-goto state4
-	case  QBE_002e002e002e, QBE_env, QBEa_subword_type, QBEbase_type, QBEtypename:
-r = p.add(r, p.Param())
-goto state8
-}
-return p.stop(r, accept, errorSet)
+	accept, errorSet = false, 1
+	switch QBESymbol(p.tok.Ch) {
+	case QBE_0029:
+		r = append(r, p.shift())
+		goto state4
+	case QBE_002e002e002e, QBE_env, QBEa_subword_type, QBEbase_type, QBEtypename:
+		r = p.add(r, p.Param())
+		goto state8
+	}
+	return p.stop(r, accept, errorSet)
 state4:
-accept, errorSet = false, 22
-switch QBESymbol(p.tok.Ch) {
-	case  QBE_007b:
-r = append(r, p.shift())
-goto state5
-}
-return p.stop(r, accept, errorSet)
+	accept, errorSet = false, 22
+	switch QBESymbol(p.tok.Ch) {
+	case QBE_007b:
+		r = append(r, p.shift())
+		goto state5
+	}
+	return p.stop(r, accept, errorSet)
 state5:
-accept, errorSet = false, 29
-switch QBESymbol(p.tok.Ch) {
-	case  QBElabel:
-r = p.add(r, p.Block())
-goto state6
-}
-return p.stop(r, accept, errorSet)
+	accept, errorSet = false, 29
+	switch QBESymbol(p.tok.Ch) {
+	case QBElabel:
+		r = p.add(r, p.Block())
+		goto state6
+	}
+	return p.stop(r, accept, errorSet)
 state6:
-accept, errorSet = false, 23
-switch QBESymbol(p.tok.Ch) {
-	case  QBE_007d:
-r = append(r, p.shift())
-goto state7
-	case  QBElabel:
-r = p.add(r, p.Block())
-goto state6
-}
-return p.stop(r, accept, errorSet)
+	accept, errorSet = false, 23
+	switch QBESymbol(p.tok.Ch) {
+	case QBE_007d:
+		r = append(r, p.shift())
+		goto state7
+	case QBElabel:
+		r = p.add(r, p.Block())
+		goto state6
+	}
+	return p.stop(r, accept, errorSet)
 state7:
-accept, errorSet = true, 0
-return p.stop(r, accept, errorSet)
+	accept, errorSet = true, 0
+	return p.stop(r, accept, errorSet)
 state8:
-accept, errorSet = false, 4
-switch QBESymbol(p.tok.Ch) {
-	case  QBE_002c:
-r = append(r, p.shift())
-goto state3
-	case  QBE_0029:
-r = append(r, p.shift())
-goto state4
-}
-return p.stop(r, accept, errorSet)
+	accept, errorSet = false, 4
+	switch QBESymbol(p.tok.Ch) {
+	case QBE_002c:
+		r = append(r, p.shift())
+		goto state3
+	case QBE_0029:
+		r = append(r, p.shift())
+		goto state4
+	}
+	return p.stop(r, accept, errorSet)
 state9:
-accept, errorSet = false, 28
-switch QBESymbol(p.tok.Ch) {
-	case  QBEglobal:
-r = append(r, p.shift())
-goto state2
+	accept, errorSet = false, 28
+	switch QBESymbol(p.tok.Ch) {
+	case QBEglobal:
+		r = append(r, p.shift())
+		goto state2
+	}
+	return p.stop(r, accept, errorSet)
 }
-return p.stop(r, accept, errorSet)
-}
-
 
 // Inst grammar:
 //
-//	
 //	Inst =  [ local '=' ( base_type | typename ) ] Op .
 //
 //	State 0
@@ -2313,56 +3141,55 @@ return p.stop(r, accept, errorSet)
 //			call Op and goto state 4
 //	State 4
 //		Accept
+//
 // Inst is used internally from Parse.
 func (p *QBEParser) Inst() (r []int32) {
-		accept, errorSet := false, 0
-		r = append(p.get(), -int32(QBEInst), 0)
-// state0:
-accept, errorSet = false, 36
-switch QBESymbol(p.tok.Ch) {
-	case  QBElocal:
-r = append(r, p.shift())
-goto state1
-	case  QBE_add, QBE_alloc16, QBE_alloc4, QBE_alloc8, QBE_and, QBE_blit, QBE_call, QBE_cast, QBE_ceqd, QBE_ceql, QBE_ceqs, QBE_ceqw, QBE_cged, QBE_cges, QBE_cgtd, QBE_cgts, QBE_cled, QBE_cles, QBE_cltd, QBE_clts, QBE_cned, QBE_cnel, QBE_cnes, QBE_cnew, QBE_cod, QBE_copy, QBE_cos, QBE_csgel, QBE_csgew, QBE_csgtl, QBE_csgtw, QBE_cslel, QBE_cslew, QBE_csltl, QBE_csltw, QBE_cugel, QBE_cugew, QBE_cugtl, QBE_cugtw, QBE_culel, QBE_culew, QBE_cultl, QBE_cultw, QBE_cuod, QBE_cuos, QBE_div, QBE_dtosi, QBE_dtoui, QBE_exts, QBE_extsb, QBE_extsh, QBE_extsw, QBE_extub, QBE_extuh, QBE_extuw, QBE_load, QBE_loadd, QBE_loadl, QBE_loads, QBE_loadsb, QBE_loadsh, QBE_loadsw, QBE_loadub, QBE_loaduh, QBE_loaduw, QBE_loadw, QBE_mul, QBE_neg, QBE_or, QBE_phi, QBE_rem, QBE_sar, QBE_shl, QBE_shr, QBE_sltof, QBE_storeb, QBE_stored, QBE_storeh, QBE_storel, QBE_stores, QBE_storew, QBE_stosi, QBE_stoui, QBE_sub, QBE_swtof, QBE_truncd, QBE_udiv, QBE_ultof, QBE_urem, QBE_uwtof, QBE_vaarg, QBE_vastart, QBE_xor:
-r = p.add(r, p.Op())
-goto state4
-}
-return p.stop(r, accept, errorSet)
+	accept, errorSet := false, 0
+	r = append(p.get(), -int32(QBEInst), 0)
+	// state0:
+	accept, errorSet = false, 36
+	switch QBESymbol(p.tok.Ch) {
+	case QBElocal:
+		r = append(r, p.shift())
+		goto state1
+	case QBE_add, QBE_alloc16, QBE_alloc4, QBE_alloc8, QBE_and, QBE_blit, QBE_call, QBE_cast, QBE_ceqd, QBE_ceql, QBE_ceqs, QBE_ceqw, QBE_cged, QBE_cges, QBE_cgtd, QBE_cgts, QBE_cled, QBE_cles, QBE_cltd, QBE_clts, QBE_cned, QBE_cnel, QBE_cnes, QBE_cnew, QBE_cod, QBE_copy, QBE_cos, QBE_csgel, QBE_csgew, QBE_csgtl, QBE_csgtw, QBE_cslel, QBE_cslew, QBE_csltl, QBE_csltw, QBE_cugel, QBE_cugew, QBE_cugtl, QBE_cugtw, QBE_culel, QBE_culew, QBE_cultl, QBE_cultw, QBE_cuod, QBE_cuos, QBE_div, QBE_dtosi, QBE_dtoui, QBE_exts, QBE_extsb, QBE_extsh, QBE_extsw, QBE_extub, QBE_extuh, QBE_extuw, QBE_load, QBE_loadd, QBE_loadl, QBE_loads, QBE_loadsb, QBE_loadsh, QBE_loadsw, QBE_loadub, QBE_loaduh, QBE_loaduw, QBE_loadw, QBE_mul, QBE_neg, QBE_or, QBE_phi, QBE_rem, QBE_sar, QBE_shl, QBE_shr, QBE_sltof, QBE_storeb, QBE_stored, QBE_storeh, QBE_storel, QBE_stores, QBE_storew, QBE_stosi, QBE_stoui, QBE_sub, QBE_swtof, QBE_truncd, QBE_udiv, QBE_ultof, QBE_urem, QBE_uwtof, QBE_vaarg, QBE_vastart, QBE_xor:
+		r = p.add(r, p.Op())
+		goto state4
+	}
+	return p.stop(r, accept, errorSet)
 state1:
-accept, errorSet = false, 13
-switch QBESymbol(p.tok.Ch) {
-	case  QBE_003d:
-r = append(r, p.shift())
-goto state2
-}
-return p.stop(r, accept, errorSet)
+	accept, errorSet = false, 13
+	switch QBESymbol(p.tok.Ch) {
+	case QBE_003d:
+		r = append(r, p.shift())
+		goto state2
+	}
+	return p.stop(r, accept, errorSet)
 state2:
-accept, errorSet = false, 27
-switch QBESymbol(p.tok.Ch) {
-	case  QBEbase_type, QBEtypename:
-r = append(r, p.shift())
-goto state3
-}
-return p.stop(r, accept, errorSet)
+	accept, errorSet = false, 27
+	switch QBESymbol(p.tok.Ch) {
+	case QBEbase_type, QBEtypename:
+		r = append(r, p.shift())
+		goto state3
+	}
+	return p.stop(r, accept, errorSet)
 state3:
-accept, errorSet = false, 37
-switch QBESymbol(p.tok.Ch) {
-	case  QBE_add, QBE_alloc16, QBE_alloc4, QBE_alloc8, QBE_and, QBE_blit, QBE_call, QBE_cast, QBE_ceqd, QBE_ceql, QBE_ceqs, QBE_ceqw, QBE_cged, QBE_cges, QBE_cgtd, QBE_cgts, QBE_cled, QBE_cles, QBE_cltd, QBE_clts, QBE_cned, QBE_cnel, QBE_cnes, QBE_cnew, QBE_cod, QBE_copy, QBE_cos, QBE_csgel, QBE_csgew, QBE_csgtl, QBE_csgtw, QBE_cslel, QBE_cslew, QBE_csltl, QBE_csltw, QBE_cugel, QBE_cugew, QBE_cugtl, QBE_cugtw, QBE_culel, QBE_culew, QBE_cultl, QBE_cultw, QBE_cuod, QBE_cuos, QBE_div, QBE_dtosi, QBE_dtoui, QBE_exts, QBE_extsb, QBE_extsh, QBE_extsw, QBE_extub, QBE_extuh, QBE_extuw, QBE_load, QBE_loadd, QBE_loadl, QBE_loads, QBE_loadsb, QBE_loadsh, QBE_loadsw, QBE_loadub, QBE_loaduh, QBE_loaduw, QBE_loadw, QBE_mul, QBE_neg, QBE_or, QBE_phi, QBE_rem, QBE_sar, QBE_shl, QBE_shr, QBE_sltof, QBE_storeb, QBE_stored, QBE_storeh, QBE_storel, QBE_stores, QBE_storew, QBE_stosi, QBE_stoui, QBE_sub, QBE_swtof, QBE_truncd, QBE_udiv, QBE_ultof, QBE_urem, QBE_uwtof, QBE_vaarg, QBE_vastart, QBE_xor:
-r = p.add(r, p.Op())
-goto state4
-}
-return p.stop(r, accept, errorSet)
+	accept, errorSet = false, 37
+	switch QBESymbol(p.tok.Ch) {
+	case QBE_add, QBE_alloc16, QBE_alloc4, QBE_alloc8, QBE_and, QBE_blit, QBE_call, QBE_cast, QBE_ceqd, QBE_ceql, QBE_ceqs, QBE_ceqw, QBE_cged, QBE_cges, QBE_cgtd, QBE_cgts, QBE_cled, QBE_cles, QBE_cltd, QBE_clts, QBE_cned, QBE_cnel, QBE_cnes, QBE_cnew, QBE_cod, QBE_copy, QBE_cos, QBE_csgel, QBE_csgew, QBE_csgtl, QBE_csgtw, QBE_cslel, QBE_cslew, QBE_csltl, QBE_csltw, QBE_cugel, QBE_cugew, QBE_cugtl, QBE_cugtw, QBE_culel, QBE_culew, QBE_cultl, QBE_cultw, QBE_cuod, QBE_cuos, QBE_div, QBE_dtosi, QBE_dtoui, QBE_exts, QBE_extsb, QBE_extsh, QBE_extsw, QBE_extub, QBE_extuh, QBE_extuw, QBE_load, QBE_loadd, QBE_loadl, QBE_loads, QBE_loadsb, QBE_loadsh, QBE_loadsw, QBE_loadub, QBE_loaduh, QBE_loaduw, QBE_loadw, QBE_mul, QBE_neg, QBE_or, QBE_phi, QBE_rem, QBE_sar, QBE_shl, QBE_shr, QBE_sltof, QBE_storeb, QBE_stored, QBE_storeh, QBE_storel, QBE_stores, QBE_storew, QBE_stosi, QBE_stoui, QBE_sub, QBE_swtof, QBE_truncd, QBE_udiv, QBE_ultof, QBE_urem, QBE_uwtof, QBE_vaarg, QBE_vastart, QBE_xor:
+		r = p.add(r, p.Op())
+		goto state4
+	}
+	return p.stop(r, accept, errorSet)
 state4:
-accept, errorSet = true, 0
-return p.stop(r, accept, errorSet)
+	accept, errorSet = true, 0
+	return p.stop(r, accept, errorSet)
 }
-
 
 // Jump grammar:
 //
-//	
 //	Jump 	= "jmp" label
-//		| "jnz" Value ',' label ',' label 
+//		| "jnz" Value ',' label ',' label
 //		| "ret" [ Value ]
 //		| "hlt" .
 //
@@ -2396,84 +3223,83 @@ return p.stop(r, accept, errorSet)
 //		Accept
 //		on  "thread", '-', global, local, number, real
 //			call Value and goto state 1
+//
 // Jump is used internally from Parse.
 func (p *QBEParser) Jump() (r []int32) {
-		accept, errorSet := false, 0
-		r = append(p.get(), -int32(QBEJump), 0)
-// state0:
-accept, errorSet = false, 46
-switch QBESymbol(p.tok.Ch) {
-	case  QBE_hlt:
-r = append(r, p.shift())
-goto state1
-	case  QBE_jmp:
-r = append(r, p.shift())
-goto state2
-	case  QBE_jnz:
-r = append(r, p.shift())
-goto state3
-	case  QBE_ret:
-r = append(r, p.shift())
-goto state7
-}
-return p.stop(r, accept, errorSet)
+	accept, errorSet := false, 0
+	r = append(p.get(), -int32(QBEJump), 0)
+	// state0:
+	accept, errorSet = false, 46
+	switch QBESymbol(p.tok.Ch) {
+	case QBE_hlt:
+		r = append(r, p.shift())
+		goto state1
+	case QBE_jmp:
+		r = append(r, p.shift())
+		goto state2
+	case QBE_jnz:
+		r = append(r, p.shift())
+		goto state3
+	case QBE_ret:
+		r = append(r, p.shift())
+		goto state7
+	}
+	return p.stop(r, accept, errorSet)
 state1:
-accept, errorSet = true, 0
-return p.stop(r, accept, errorSet)
+	accept, errorSet = true, 0
+	return p.stop(r, accept, errorSet)
 state2:
-accept, errorSet = false, 29
-switch QBESymbol(p.tok.Ch) {
-	case  QBElabel:
-r = append(r, p.shift())
-goto state1
-}
-return p.stop(r, accept, errorSet)
+	accept, errorSet = false, 29
+	switch QBESymbol(p.tok.Ch) {
+	case QBElabel:
+		r = append(r, p.shift())
+		goto state1
+	}
+	return p.stop(r, accept, errorSet)
 state3:
-accept, errorSet = false, 48
-switch QBESymbol(p.tok.Ch) {
-	case  QBE_thread, QBE_002d, QBEglobal, QBElocal, QBEnumber, QBEreal:
-r = p.add(r, p.Value())
-goto state4
-}
-return p.stop(r, accept, errorSet)
+	accept, errorSet = false, 48
+	switch QBESymbol(p.tok.Ch) {
+	case QBE_thread, QBE_002d, QBEglobal, QBElocal, QBEnumber, QBEreal:
+		r = p.add(r, p.Value())
+		goto state4
+	}
+	return p.stop(r, accept, errorSet)
 state4:
-accept, errorSet = false, 8
-switch QBESymbol(p.tok.Ch) {
-	case  QBE_002c:
-r = append(r, p.shift())
-goto state5
-}
-return p.stop(r, accept, errorSet)
+	accept, errorSet = false, 8
+	switch QBESymbol(p.tok.Ch) {
+	case QBE_002c:
+		r = append(r, p.shift())
+		goto state5
+	}
+	return p.stop(r, accept, errorSet)
 state5:
-accept, errorSet = false, 29
-switch QBESymbol(p.tok.Ch) {
-	case  QBElabel:
-r = append(r, p.shift())
-goto state6
-}
-return p.stop(r, accept, errorSet)
+	accept, errorSet = false, 29
+	switch QBESymbol(p.tok.Ch) {
+	case QBElabel:
+		r = append(r, p.shift())
+		goto state6
+	}
+	return p.stop(r, accept, errorSet)
 state6:
-accept, errorSet = false, 8
-switch QBESymbol(p.tok.Ch) {
-	case  QBE_002c:
-r = append(r, p.shift())
-goto state2
-}
-return p.stop(r, accept, errorSet)
+	accept, errorSet = false, 8
+	switch QBESymbol(p.tok.Ch) {
+	case QBE_002c:
+		r = append(r, p.shift())
+		goto state2
+	}
+	return p.stop(r, accept, errorSet)
 state7:
-accept, errorSet = true, 48
-switch QBESymbol(p.tok.Ch) {
-	case  QBE_thread, QBE_002d, QBEglobal, QBElocal, QBEnumber, QBEreal:
-r = p.add(r, p.Value())
-goto state1
+	accept, errorSet = true, 48
+	switch QBESymbol(p.tok.Ch) {
+	case QBE_thread, QBE_002d, QBEglobal, QBElocal, QBEnumber, QBEreal:
+		r = p.add(r, p.Value())
+		goto state1
+	}
+	return p.stop(r, accept, errorSet)
 }
-return p.stop(r, accept, errorSet)
-}
-
 
 // Linkage grammar:
 //
-//	
 //	Linkage = "export"
 //		| "thread"
 //		| "section" string { string } .
@@ -2492,47 +3318,46 @@ return p.stop(r, accept, errorSet)
 //		Accept
 //		on  string
 //			shift and goto state 3
+//
 // Linkage is used internally from Parse.
 func (p *QBEParser) Linkage() (r []int32) {
-		accept, errorSet := false, 0
-		r = append(p.get(), -int32(QBELinkage), 0)
-// state0:
-accept, errorSet = false, 44
-switch QBESymbol(p.tok.Ch) {
-	case  QBE_export, QBE_thread:
-r = append(r, p.shift())
-goto state1
-	case  QBE_section:
-r = append(r, p.shift())
-goto state2
-}
-return p.stop(r, accept, errorSet)
+	accept, errorSet := false, 0
+	r = append(p.get(), -int32(QBELinkage), 0)
+	// state0:
+	accept, errorSet = false, 44
+	switch QBESymbol(p.tok.Ch) {
+	case QBE_export, QBE_thread:
+		r = append(r, p.shift())
+		goto state1
+	case QBE_section:
+		r = append(r, p.shift())
+		goto state2
+	}
+	return p.stop(r, accept, errorSet)
 state1:
-accept, errorSet = true, 0
-return p.stop(r, accept, errorSet)
+	accept, errorSet = true, 0
+	return p.stop(r, accept, errorSet)
 state2:
-accept, errorSet = false, 32
-switch QBESymbol(p.tok.Ch) {
-	case  QBEstring:
-r = append(r, p.shift())
-goto state3
-}
-return p.stop(r, accept, errorSet)
+	accept, errorSet = false, 32
+	switch QBESymbol(p.tok.Ch) {
+	case QBEstring:
+		r = append(r, p.shift())
+		goto state3
+	}
+	return p.stop(r, accept, errorSet)
 state3:
-accept, errorSet = true, 32
-switch QBESymbol(p.tok.Ch) {
-	case  QBEstring:
-r = append(r, p.shift())
-goto state3
+	accept, errorSet = true, 32
+	switch QBESymbol(p.tok.Ch) {
+	case QBEstring:
+		r = append(r, p.shift())
+		goto state3
+	}
+	return p.stop(r, accept, errorSet)
 }
-return p.stop(r, accept, errorSet)
-}
-
 
 // Op grammar:
 //
-//	
-//	Op 	= "phi" label Value { ',' label Value } 
+//	Op 	= "phi" label Value { ',' label Value }
 //		| Opcode  OpArgs
 //		| "call" Value '(' [ CallArg { ',' CallArg } [ ',' ] ] ')' .
 //
@@ -2574,103 +3399,102 @@ return p.stop(r, accept, errorSet)
 //	State 9
 //		on  "thread", '-', global, local, number, real
 //			call OpArgs and goto state 4
+//
 // Op is used internally from Parse.
 func (p *QBEParser) Op() (r []int32) {
-		accept, errorSet := false, 0
-		r = append(p.get(), -int32(QBEOp), 0)
-// state0:
-accept, errorSet = false, 38
-switch QBESymbol(p.tok.Ch) {
-	case  QBE_call:
-r = append(r, p.shift())
-goto state1
-	case  QBE_phi:
-r = append(r, p.shift())
-goto state6
-	case  QBE_add, QBE_alloc16, QBE_alloc4, QBE_alloc8, QBE_and, QBE_blit, QBE_cast, QBE_ceqd, QBE_ceql, QBE_ceqs, QBE_ceqw, QBE_cged, QBE_cges, QBE_cgtd, QBE_cgts, QBE_cled, QBE_cles, QBE_cltd, QBE_clts, QBE_cned, QBE_cnel, QBE_cnes, QBE_cnew, QBE_cod, QBE_copy, QBE_cos, QBE_csgel, QBE_csgew, QBE_csgtl, QBE_csgtw, QBE_cslel, QBE_cslew, QBE_csltl, QBE_csltw, QBE_cugel, QBE_cugew, QBE_cugtl, QBE_cugtw, QBE_culel, QBE_culew, QBE_cultl, QBE_cultw, QBE_cuod, QBE_cuos, QBE_div, QBE_dtosi, QBE_dtoui, QBE_exts, QBE_extsb, QBE_extsh, QBE_extsw, QBE_extub, QBE_extuh, QBE_extuw, QBE_load, QBE_loadd, QBE_loadl, QBE_loads, QBE_loadsb, QBE_loadsh, QBE_loadsw, QBE_loadub, QBE_loaduh, QBE_loaduw, QBE_loadw, QBE_mul, QBE_neg, QBE_or, QBE_rem, QBE_sar, QBE_shl, QBE_shr, QBE_sltof, QBE_storeb, QBE_stored, QBE_storeh, QBE_storel, QBE_stores, QBE_storew, QBE_stosi, QBE_stoui, QBE_sub, QBE_swtof, QBE_truncd, QBE_udiv, QBE_ultof, QBE_urem, QBE_uwtof, QBE_vaarg, QBE_vastart, QBE_xor:
-r = p.add(r, p.Opcode())
-goto state9
-}
-return p.stop(r, accept, errorSet)
+	accept, errorSet := false, 0
+	r = append(p.get(), -int32(QBEOp), 0)
+	// state0:
+	accept, errorSet = false, 38
+	switch QBESymbol(p.tok.Ch) {
+	case QBE_call:
+		r = append(r, p.shift())
+		goto state1
+	case QBE_phi:
+		r = append(r, p.shift())
+		goto state6
+	case QBE_add, QBE_alloc16, QBE_alloc4, QBE_alloc8, QBE_and, QBE_blit, QBE_cast, QBE_ceqd, QBE_ceql, QBE_ceqs, QBE_ceqw, QBE_cged, QBE_cges, QBE_cgtd, QBE_cgts, QBE_cled, QBE_cles, QBE_cltd, QBE_clts, QBE_cned, QBE_cnel, QBE_cnes, QBE_cnew, QBE_cod, QBE_copy, QBE_cos, QBE_csgel, QBE_csgew, QBE_csgtl, QBE_csgtw, QBE_cslel, QBE_cslew, QBE_csltl, QBE_csltw, QBE_cugel, QBE_cugew, QBE_cugtl, QBE_cugtw, QBE_culel, QBE_culew, QBE_cultl, QBE_cultw, QBE_cuod, QBE_cuos, QBE_div, QBE_dtosi, QBE_dtoui, QBE_exts, QBE_extsb, QBE_extsh, QBE_extsw, QBE_extub, QBE_extuh, QBE_extuw, QBE_load, QBE_loadd, QBE_loadl, QBE_loads, QBE_loadsb, QBE_loadsh, QBE_loadsw, QBE_loadub, QBE_loaduh, QBE_loaduw, QBE_loadw, QBE_mul, QBE_neg, QBE_or, QBE_rem, QBE_sar, QBE_shl, QBE_shr, QBE_sltof, QBE_storeb, QBE_stored, QBE_storeh, QBE_storel, QBE_stores, QBE_storew, QBE_stosi, QBE_stoui, QBE_sub, QBE_swtof, QBE_truncd, QBE_udiv, QBE_ultof, QBE_urem, QBE_uwtof, QBE_vaarg, QBE_vastart, QBE_xor:
+		r = p.add(r, p.Opcode())
+		goto state9
+	}
+	return p.stop(r, accept, errorSet)
 state1:
-accept, errorSet = false, 48
-switch QBESymbol(p.tok.Ch) {
-	case  QBE_thread, QBE_002d, QBEglobal, QBElocal, QBEnumber, QBEreal:
-r = p.add(r, p.Value())
-goto state2
-}
-return p.stop(r, accept, errorSet)
+	accept, errorSet = false, 48
+	switch QBESymbol(p.tok.Ch) {
+	case QBE_thread, QBE_002d, QBEglobal, QBElocal, QBEnumber, QBEreal:
+		r = p.add(r, p.Value())
+		goto state2
+	}
+	return p.stop(r, accept, errorSet)
 state2:
-accept, errorSet = false, 3
-switch QBESymbol(p.tok.Ch) {
-	case  QBE_0028:
-r = append(r, p.shift())
-goto state3
-}
-return p.stop(r, accept, errorSet)
+	accept, errorSet = false, 3
+	switch QBESymbol(p.tok.Ch) {
+	case QBE_0028:
+		r = append(r, p.shift())
+		goto state3
+	}
+	return p.stop(r, accept, errorSet)
 state3:
-accept, errorSet = false, 1
-switch QBESymbol(p.tok.Ch) {
-	case  QBE_0029:
-r = append(r, p.shift())
-goto state4
-	case  QBE_002e002e002e, QBE_env, QBEa_subword_type, QBEbase_type, QBEtypename:
-r = p.add(r, p.CallArg())
-goto state5
-}
-return p.stop(r, accept, errorSet)
+	accept, errorSet = false, 1
+	switch QBESymbol(p.tok.Ch) {
+	case QBE_0029:
+		r = append(r, p.shift())
+		goto state4
+	case QBE_002e002e002e, QBE_env, QBEa_subword_type, QBEbase_type, QBEtypename:
+		r = p.add(r, p.CallArg())
+		goto state5
+	}
+	return p.stop(r, accept, errorSet)
 state4:
-accept, errorSet = true, 0
-return p.stop(r, accept, errorSet)
+	accept, errorSet = true, 0
+	return p.stop(r, accept, errorSet)
 state5:
-accept, errorSet = false, 4
-switch QBESymbol(p.tok.Ch) {
-	case  QBE_002c:
-r = append(r, p.shift())
-goto state3
-	case  QBE_0029:
-r = append(r, p.shift())
-goto state4
-}
-return p.stop(r, accept, errorSet)
+	accept, errorSet = false, 4
+	switch QBESymbol(p.tok.Ch) {
+	case QBE_002c:
+		r = append(r, p.shift())
+		goto state3
+	case QBE_0029:
+		r = append(r, p.shift())
+		goto state4
+	}
+	return p.stop(r, accept, errorSet)
 state6:
-accept, errorSet = false, 29
-switch QBESymbol(p.tok.Ch) {
-	case  QBElabel:
-r = append(r, p.shift())
-goto state7
-}
-return p.stop(r, accept, errorSet)
+	accept, errorSet = false, 29
+	switch QBESymbol(p.tok.Ch) {
+	case QBElabel:
+		r = append(r, p.shift())
+		goto state7
+	}
+	return p.stop(r, accept, errorSet)
 state7:
-accept, errorSet = false, 48
-switch QBESymbol(p.tok.Ch) {
-	case  QBE_thread, QBE_002d, QBEglobal, QBElocal, QBEnumber, QBEreal:
-r = p.add(r, p.Value())
-goto state8
-}
-return p.stop(r, accept, errorSet)
+	accept, errorSet = false, 48
+	switch QBESymbol(p.tok.Ch) {
+	case QBE_thread, QBE_002d, QBEglobal, QBElocal, QBEnumber, QBEreal:
+		r = p.add(r, p.Value())
+		goto state8
+	}
+	return p.stop(r, accept, errorSet)
 state8:
-accept, errorSet = true, 8
-switch QBESymbol(p.tok.Ch) {
-	case  QBE_002c:
-r = append(r, p.shift())
-goto state6
-}
-return p.stop(r, accept, errorSet)
+	accept, errorSet = true, 8
+	switch QBESymbol(p.tok.Ch) {
+	case QBE_002c:
+		r = append(r, p.shift())
+		goto state6
+	}
+	return p.stop(r, accept, errorSet)
 state9:
-accept, errorSet = false, 47
-switch QBESymbol(p.tok.Ch) {
-	case  QBE_thread, QBE_002d, QBEglobal, QBElocal, QBEnumber, QBEreal:
-r = p.add(r, p.OpArgs())
-goto state4
+	accept, errorSet = false, 47
+	switch QBESymbol(p.tok.Ch) {
+	case QBE_thread, QBE_002d, QBEglobal, QBElocal, QBEnumber, QBEreal:
+		r = p.add(r, p.OpArgs())
+		goto state4
+	}
+	return p.stop(r, accept, errorSet)
 }
-return p.stop(r, accept, errorSet)
-}
-
 
 // OpArgs grammar:
 //
-//	
 //	OpArgs = Value { ',' Value } .
 //
 //	State 0
@@ -2680,32 +3504,31 @@ return p.stop(r, accept, errorSet)
 //		Accept
 //		on  ','
 //			shift and goto state 0
+//
 // OpArgs is used internally from Parse.
 func (p *QBEParser) OpArgs() (r []int32) {
-		accept, errorSet := false, 0
-		r = append(p.get(), -int32(QBEOpArgs), 0)
+	accept, errorSet := false, 0
+	r = append(p.get(), -int32(QBEOpArgs), 0)
 state0:
-accept, errorSet = false, 48
-switch QBESymbol(p.tok.Ch) {
-	case  QBE_thread, QBE_002d, QBEglobal, QBElocal, QBEnumber, QBEreal:
-r = p.add(r, p.Value())
-goto state1
-}
-return p.stop(r, accept, errorSet)
+	accept, errorSet = false, 48
+	switch QBESymbol(p.tok.Ch) {
+	case QBE_thread, QBE_002d, QBEglobal, QBElocal, QBEnumber, QBEreal:
+		r = p.add(r, p.Value())
+		goto state1
+	}
+	return p.stop(r, accept, errorSet)
 state1:
-accept, errorSet = true, 8
-switch QBESymbol(p.tok.Ch) {
-	case  QBE_002c:
-r = append(r, p.shift())
-goto state0
+	accept, errorSet = true, 8
+	switch QBESymbol(p.tok.Ch) {
+	case QBE_002c:
+		r = append(r, p.shift())
+		goto state0
+	}
+	return p.stop(r, accept, errorSet)
 }
-return p.stop(r, accept, errorSet)
-}
-
 
 // OpaqueTypeBody grammar:
 //
-//	
 //	OpaqueTypeBody = number .
 //
 //	State 0
@@ -2713,27 +3536,26 @@ return p.stop(r, accept, errorSet)
 //			shift and goto state 1
 //	State 1
 //		Accept
+//
 // OpaqueTypeBody is used internally from Parse.
 func (p *QBEParser) OpaqueTypeBody() (r []int32) {
-		accept, errorSet := false, 0
-		r = append(p.get(), -int32(QBEOpaqueTypeBody), 0)
-// state0:
-accept, errorSet = false, 31
-switch QBESymbol(p.tok.Ch) {
-	case  QBEnumber:
-r = append(r, p.shift())
-goto state1
-}
-return p.stop(r, accept, errorSet)
+	accept, errorSet := false, 0
+	r = append(p.get(), -int32(QBEOpaqueTypeBody), 0)
+	// state0:
+	accept, errorSet = false, 31
+	switch QBESymbol(p.tok.Ch) {
+	case QBEnumber:
+		r = append(r, p.shift())
+		goto state1
+	}
+	return p.stop(r, accept, errorSet)
 state1:
-accept, errorSet = true, 0
-return p.stop(r, accept, errorSet)
+	accept, errorSet = true, 0
+	return p.stop(r, accept, errorSet)
 }
-
 
 // Opcode grammar:
 //
-//	
 //	Opcode  = "add"
 //		| "alloc16"
 //		| "alloc4"
@@ -2832,27 +3654,26 @@ return p.stop(r, accept, errorSet)
 //			shift and goto state 1
 //	State 1
 //		Accept
+//
 // Opcode is used internally from Parse.
 func (p *QBEParser) Opcode() (r []int32) {
-		accept, errorSet := false, 0
-		r = append(p.get(), -int32(QBEOpcode), 0)
-// state0:
-accept, errorSet = false, 34
-switch QBESymbol(p.tok.Ch) {
-	case  QBE_add, QBE_alloc16, QBE_alloc4, QBE_alloc8, QBE_and, QBE_blit, QBE_cast, QBE_ceqd, QBE_ceql, QBE_ceqs, QBE_ceqw, QBE_cged, QBE_cges, QBE_cgtd, QBE_cgts, QBE_cled, QBE_cles, QBE_cltd, QBE_clts, QBE_cned, QBE_cnel, QBE_cnes, QBE_cnew, QBE_cod, QBE_copy, QBE_cos, QBE_csgel, QBE_csgew, QBE_csgtl, QBE_csgtw, QBE_cslel, QBE_cslew, QBE_csltl, QBE_csltw, QBE_cugel, QBE_cugew, QBE_cugtl, QBE_cugtw, QBE_culel, QBE_culew, QBE_cultl, QBE_cultw, QBE_cuod, QBE_cuos, QBE_div, QBE_dtosi, QBE_dtoui, QBE_exts, QBE_extsb, QBE_extsh, QBE_extsw, QBE_extub, QBE_extuh, QBE_extuw, QBE_load, QBE_loadd, QBE_loadl, QBE_loads, QBE_loadsb, QBE_loadsh, QBE_loadsw, QBE_loadub, QBE_loaduh, QBE_loaduw, QBE_loadw, QBE_mul, QBE_neg, QBE_or, QBE_rem, QBE_sar, QBE_shl, QBE_shr, QBE_sltof, QBE_storeb, QBE_stored, QBE_storeh, QBE_storel, QBE_stores, QBE_storew, QBE_stosi, QBE_stoui, QBE_sub, QBE_swtof, QBE_truncd, QBE_udiv, QBE_ultof, QBE_urem, QBE_uwtof, QBE_vaarg, QBE_vastart, QBE_xor:
-r = append(r, p.shift())
-goto state1
-}
-return p.stop(r, accept, errorSet)
+	accept, errorSet := false, 0
+	r = append(p.get(), -int32(QBEOpcode), 0)
+	// state0:
+	accept, errorSet = false, 34
+	switch QBESymbol(p.tok.Ch) {
+	case QBE_add, QBE_alloc16, QBE_alloc4, QBE_alloc8, QBE_and, QBE_blit, QBE_cast, QBE_ceqd, QBE_ceql, QBE_ceqs, QBE_ceqw, QBE_cged, QBE_cges, QBE_cgtd, QBE_cgts, QBE_cled, QBE_cles, QBE_cltd, QBE_clts, QBE_cned, QBE_cnel, QBE_cnes, QBE_cnew, QBE_cod, QBE_copy, QBE_cos, QBE_csgel, QBE_csgew, QBE_csgtl, QBE_csgtw, QBE_cslel, QBE_cslew, QBE_csltl, QBE_csltw, QBE_cugel, QBE_cugew, QBE_cugtl, QBE_cugtw, QBE_culel, QBE_culew, QBE_cultl, QBE_cultw, QBE_cuod, QBE_cuos, QBE_div, QBE_dtosi, QBE_dtoui, QBE_exts, QBE_extsb, QBE_extsh, QBE_extsw, QBE_extub, QBE_extuh, QBE_extuw, QBE_load, QBE_loadd, QBE_loadl, QBE_loads, QBE_loadsb, QBE_loadsh, QBE_loadsw, QBE_loadub, QBE_loaduh, QBE_loaduw, QBE_loadw, QBE_mul, QBE_neg, QBE_or, QBE_rem, QBE_sar, QBE_shl, QBE_shr, QBE_sltof, QBE_storeb, QBE_stored, QBE_storeh, QBE_storel, QBE_stores, QBE_storew, QBE_stosi, QBE_stoui, QBE_sub, QBE_swtof, QBE_truncd, QBE_udiv, QBE_ultof, QBE_urem, QBE_uwtof, QBE_vaarg, QBE_vastart, QBE_xor:
+		r = append(r, p.shift())
+		goto state1
+	}
+	return p.stop(r, accept, errorSet)
 state1:
-accept, errorSet = true, 0
-return p.stop(r, accept, errorSet)
+	accept, errorSet = true, 0
+	return p.stop(r, accept, errorSet)
 }
-
 
 // Param grammar:
 //
-//	
 //	Param 	= ABIType local
 //		| "env" local
 //		| "..." .
@@ -2869,41 +3690,40 @@ return p.stop(r, accept, errorSet)
 //	State 2
 //		on  local
 //			shift and goto state 1
+//
 // Param is used internally from Parse.
 func (p *QBEParser) Param() (r []int32) {
-		accept, errorSet := false, 0
-		r = append(p.get(), -int32(QBEParam), 0)
-// state0:
-accept, errorSet = false, 2
-switch QBESymbol(p.tok.Ch) {
-	case  QBE_002e002e002e:
-r = append(r, p.shift())
-goto state1
-	case  QBE_env:
-r = append(r, p.shift())
-goto state2
-	case  QBEa_subword_type, QBEbase_type, QBEtypename:
-r = p.add(r, p.ABIType())
-goto state2
-}
-return p.stop(r, accept, errorSet)
+	accept, errorSet := false, 0
+	r = append(p.get(), -int32(QBEParam), 0)
+	// state0:
+	accept, errorSet = false, 2
+	switch QBESymbol(p.tok.Ch) {
+	case QBE_002e002e002e:
+		r = append(r, p.shift())
+		goto state1
+	case QBE_env:
+		r = append(r, p.shift())
+		goto state2
+	case QBEa_subword_type, QBEbase_type, QBEtypename:
+		r = p.add(r, p.ABIType())
+		goto state2
+	}
+	return p.stop(r, accept, errorSet)
 state1:
-accept, errorSet = true, 0
-return p.stop(r, accept, errorSet)
+	accept, errorSet = true, 0
+	return p.stop(r, accept, errorSet)
 state2:
-accept, errorSet = false, 30
-switch QBESymbol(p.tok.Ch) {
-	case  QBElocal:
-r = append(r, p.shift())
-goto state1
+	accept, errorSet = false, 30
+	switch QBESymbol(p.tok.Ch) {
+	case QBElocal:
+		r = append(r, p.shift())
+		goto state1
+	}
+	return p.stop(r, accept, errorSet)
 }
-return p.stop(r, accept, errorSet)
-}
-
 
 // RegularTypeBody grammar:
 //
-//	
 //	RegularTypeBody = SubType [ number ] { ',' SubType [ number ] } [ ',' ] .
 //
 //	State 0
@@ -2923,52 +3743,50 @@ return p.stop(r, accept, errorSet)
 //		Accept
 //		on  ','
 //			shift and goto state 2
+//
 // RegularTypeBody is used internally from Parse.
 func (p *QBEParser) RegularTypeBody() (r []int32) {
-		accept, errorSet := false, 0
-		r = append(p.get(), -int32(QBERegularTypeBody), 0)
-// state0:
-accept, errorSet = false, 19
-switch QBESymbol(p.tok.Ch) {
-	case  QBE_b, QBE_h, QBEbase_type, QBEtypename:
-r = p.add(r, p.SubType())
-goto state1
-}
-return p.stop(r, accept, errorSet)
+	accept, errorSet := false, 0
+	r = append(p.get(), -int32(QBERegularTypeBody), 0)
+	// state0:
+	accept, errorSet = false, 19
+	switch QBESymbol(p.tok.Ch) {
+	case QBE_b, QBE_h, QBEbase_type, QBEtypename:
+		r = p.add(r, p.SubType())
+		goto state1
+	}
+	return p.stop(r, accept, errorSet)
 state1:
-accept, errorSet = true, 7
-switch QBESymbol(p.tok.Ch) {
-	case  QBE_002c:
-r = append(r, p.shift())
-goto state2
-	case  QBEnumber:
-r = append(r, p.shift())
-goto state3
-}
-return p.stop(r, accept, errorSet)
+	accept, errorSet = true, 7
+	switch QBESymbol(p.tok.Ch) {
+	case QBE_002c:
+		r = append(r, p.shift())
+		goto state2
+	case QBEnumber:
+		r = append(r, p.shift())
+		goto state3
+	}
+	return p.stop(r, accept, errorSet)
 state2:
-accept, errorSet = true, 19
-switch QBESymbol(p.tok.Ch) {
-	case  QBE_b, QBE_h, QBEbase_type, QBEtypename:
-r = p.add(r, p.SubType())
-goto state1
-}
-return p.stop(r, accept, errorSet)
+	accept, errorSet = true, 19
+	switch QBESymbol(p.tok.Ch) {
+	case QBE_b, QBE_h, QBEbase_type, QBEtypename:
+		r = p.add(r, p.SubType())
+		goto state1
+	}
+	return p.stop(r, accept, errorSet)
 state3:
-accept, errorSet = true, 8
-switch QBESymbol(p.tok.Ch) {
-	case  QBE_002c:
-r = append(r, p.shift())
-goto state2
+	accept, errorSet = true, 8
+	switch QBESymbol(p.tok.Ch) {
+	case QBE_002c:
+		r = append(r, p.shift())
+		goto state2
+	}
+	return p.stop(r, accept, errorSet)
 }
-return p.stop(r, accept, errorSet)
-}
-
 
 // Start grammar:
 //
-//	
-//	
 //	Start = TopLevelDecl { TopLevelDecl } .
 //
 //	State 0
@@ -2978,39 +3796,38 @@ return p.stop(r, accept, errorSet)
 //		Accept
 //		on  "data", "export", "function", "section", "thread", "type"
 //			call TopLevelDecl and goto state 1
+//
 // Start is used internally from Parse.
 func (p *QBEParser) Start() (r []int32) {
-		accept, errorSet := false, 0
-		r = append(p.get(), -int32(QBEStart), 0)
-// state0:
-accept, errorSet = false, 40
-switch QBESymbol(p.tok.Ch) {
-	case  QBE_data, QBE_export, QBE_function, QBE_section, QBE_thread, QBE_type:
-r = p.add(r, p.TopLevelDecl())
-goto state1
-}
-return p.stop(r, accept, errorSet)
+	accept, errorSet := false, 0
+	r = append(p.get(), -int32(QBEStart), 0)
+	// state0:
+	accept, errorSet = false, 40
+	switch QBESymbol(p.tok.Ch) {
+	case QBE_data, QBE_export, QBE_function, QBE_section, QBE_thread, QBE_type:
+		r = p.add(r, p.TopLevelDecl())
+		goto state1
+	}
+	return p.stop(r, accept, errorSet)
 state1:
-accept, errorSet = true, 40
-switch QBESymbol(p.tok.Ch) {
-	case  QBE_data, QBE_export, QBE_function, QBE_section, QBE_thread, QBE_type:
-r = p.add(r, p.TopLevelDecl())
-goto state1
-}
+	accept, errorSet = true, 40
+	switch QBESymbol(p.tok.Ch) {
+	case QBE_data, QBE_export, QBE_function, QBE_section, QBE_thread, QBE_type:
+		r = p.add(r, p.TopLevelDecl())
+		goto state1
+	}
 	if accept = accept && p.eof; accept {
- 			r = append(r, p.shift())
- 		}
- 	r[1] = int32(len(r)-2)
- 	if !accept {
- 	p.err(p.tok.Position(), "%q [%s]: expected %v", p.tok.Src(), QBESymbol(p.tok.Ch), QBEerrorSets[errorSet])
- }
-return r
+		r = append(r, p.shift())
+	}
+	r[1] = int32(len(r) - 2)
+	if !accept {
+		p.err(p.tok.Position(), "%q [%s]: expected %v", p.tok.Src(), QBESymbol(p.tok.Ch), QBEerrorSets[errorSet])
+	}
+	return r
 }
-
 
 // SubType grammar:
 //
-//	
 //	SubType = ExtendedType | typename .
 //
 //	State 0
@@ -3020,31 +3837,29 @@ return r
 //			call ExtendedType and goto state 1
 //	State 1
 //		Accept
+//
 // SubType is used internally from Parse.
 func (p *QBEParser) SubType() (r []int32) {
-		accept, errorSet := false, 0
-		r = append(p.get(), -int32(QBESubType), 0)
-// state0:
-accept, errorSet = false, 20
-switch QBESymbol(p.tok.Ch) {
-	case  QBEtypename:
-r = append(r, p.shift())
-goto state1
-	case  QBE_b, QBE_h, QBEbase_type:
-r = p.add(r, p.ExtendedType())
-goto state1
-}
-return p.stop(r, accept, errorSet)
+	accept, errorSet := false, 0
+	r = append(p.get(), -int32(QBESubType), 0)
+	// state0:
+	accept, errorSet = false, 20
+	switch QBESymbol(p.tok.Ch) {
+	case QBEtypename:
+		r = append(r, p.shift())
+		goto state1
+	case QBE_b, QBE_h, QBEbase_type:
+		r = p.add(r, p.ExtendedType())
+		goto state1
+	}
+	return p.stop(r, accept, errorSet)
 state1:
-accept, errorSet = true, 0
-return p.stop(r, accept, errorSet)
+	accept, errorSet = true, 0
+	return p.stop(r, accept, errorSet)
 }
-
 
 // TopLevelDecl grammar:
 //
-//	
-//	
 //	TopLevelDecl = TypeDef | { Linkage } ( FuncDef | DataDef ) .
 //
 //	State 0
@@ -3065,51 +3880,49 @@ return p.stop(r, accept, errorSet)
 //			call DataDef and goto state 1
 //		on  "function"
 //			call FuncDef and goto state 1
+//
 // TopLevelDecl is used internally from Parse.
 func (p *QBEParser) TopLevelDecl() (r []int32) {
-		accept, errorSet := false, 0
-		r = append(p.get(), -int32(QBETopLevelDecl), 0)
-// state0:
-accept, errorSet = false, 41
-switch QBESymbol(p.tok.Ch) {
-	case  QBE_type:
-r = p.add(r, p.TypeDef())
-goto state1
-	case  QBE_export, QBE_section, QBE_thread:
-r = p.add(r, p.Linkage())
-goto state2
-	case  QBE_data:
-r = p.add(r, p.DataDef())
-goto state1
-	case  QBE_function:
-r = p.add(r, p.FuncDef())
-goto state1
-}
-return p.stop(r, accept, errorSet)
+	accept, errorSet := false, 0
+	r = append(p.get(), -int32(QBETopLevelDecl), 0)
+	// state0:
+	accept, errorSet = false, 41
+	switch QBESymbol(p.tok.Ch) {
+	case QBE_type:
+		r = p.add(r, p.TypeDef())
+		goto state1
+	case QBE_export, QBE_section, QBE_thread:
+		r = p.add(r, p.Linkage())
+		goto state2
+	case QBE_data:
+		r = p.add(r, p.DataDef())
+		goto state1
+	case QBE_function:
+		r = p.add(r, p.FuncDef())
+		goto state1
+	}
+	return p.stop(r, accept, errorSet)
 state1:
-accept, errorSet = true, 0
-return p.stop(r, accept, errorSet)
+	accept, errorSet = true, 0
+	return p.stop(r, accept, errorSet)
 state2:
-accept, errorSet = false, 42
-switch QBESymbol(p.tok.Ch) {
-	case  QBE_export, QBE_section, QBE_thread:
-r = p.add(r, p.Linkage())
-goto state2
-	case  QBE_data:
-r = p.add(r, p.DataDef())
-goto state1
-	case  QBE_function:
-r = p.add(r, p.FuncDef())
-goto state1
+	accept, errorSet = false, 42
+	switch QBESymbol(p.tok.Ch) {
+	case QBE_export, QBE_section, QBE_thread:
+		r = p.add(r, p.Linkage())
+		goto state2
+	case QBE_data:
+		r = p.add(r, p.DataDef())
+		goto state1
+	case QBE_function:
+		r = p.add(r, p.FuncDef())
+		goto state1
+	}
+	return p.stop(r, accept, errorSet)
 }
-return p.stop(r, accept, errorSet)
-}
-
 
 // TypeDef grammar:
 //
-//	
-//	
 //	TypeDef = "type" typename '=' [ "align" number ] '{' ( RegularTypeBody | UnionTypeBody | OpaqueTypeBody ) '}' .
 //
 //	State 0
@@ -3144,92 +3957,91 @@ return p.stop(r, accept, errorSet)
 //			shift and goto state 8
 //	State 8
 //		Accept
+//
 // TypeDef is used internally from Parse.
 func (p *QBEParser) TypeDef() (r []int32) {
-		accept, errorSet := false, 0
-		r = append(p.get(), -int32(QBETypeDef), 0)
-// state0:
-accept, errorSet = false, 51
-switch QBESymbol(p.tok.Ch) {
-	case  QBE_type:
-r = append(r, p.shift())
-goto state1
-}
-return p.stop(r, accept, errorSet)
+	accept, errorSet := false, 0
+	r = append(p.get(), -int32(QBETypeDef), 0)
+	// state0:
+	accept, errorSet = false, 51
+	switch QBESymbol(p.tok.Ch) {
+	case QBE_type:
+		r = append(r, p.shift())
+		goto state1
+	}
+	return p.stop(r, accept, errorSet)
 state1:
-accept, errorSet = false, 33
-switch QBESymbol(p.tok.Ch) {
-	case  QBEtypename:
-r = append(r, p.shift())
-goto state2
-}
-return p.stop(r, accept, errorSet)
+	accept, errorSet = false, 33
+	switch QBESymbol(p.tok.Ch) {
+	case QBEtypename:
+		r = append(r, p.shift())
+		goto state2
+	}
+	return p.stop(r, accept, errorSet)
 state2:
-accept, errorSet = false, 13
-switch QBESymbol(p.tok.Ch) {
-	case  QBE_003d:
-r = append(r, p.shift())
-goto state3
-}
-return p.stop(r, accept, errorSet)
+	accept, errorSet = false, 13
+	switch QBESymbol(p.tok.Ch) {
+	case QBE_003d:
+		r = append(r, p.shift())
+		goto state3
+	}
+	return p.stop(r, accept, errorSet)
 state3:
-accept, errorSet = false, 39
-switch QBESymbol(p.tok.Ch) {
-	case  QBE_align:
-r = append(r, p.shift())
-goto state4
-	case  QBE_007b:
-r = append(r, p.shift())
-goto state6
-}
-return p.stop(r, accept, errorSet)
+	accept, errorSet = false, 39
+	switch QBESymbol(p.tok.Ch) {
+	case QBE_align:
+		r = append(r, p.shift())
+		goto state4
+	case QBE_007b:
+		r = append(r, p.shift())
+		goto state6
+	}
+	return p.stop(r, accept, errorSet)
 state4:
-accept, errorSet = false, 31
-switch QBESymbol(p.tok.Ch) {
-	case  QBEnumber:
-r = append(r, p.shift())
-goto state5
-}
-return p.stop(r, accept, errorSet)
+	accept, errorSet = false, 31
+	switch QBESymbol(p.tok.Ch) {
+	case QBEnumber:
+		r = append(r, p.shift())
+		goto state5
+	}
+	return p.stop(r, accept, errorSet)
 state5:
-accept, errorSet = false, 22
-switch QBESymbol(p.tok.Ch) {
-	case  QBE_007b:
-r = append(r, p.shift())
-goto state6
-}
-return p.stop(r, accept, errorSet)
+	accept, errorSet = false, 22
+	switch QBESymbol(p.tok.Ch) {
+	case QBE_007b:
+		r = append(r, p.shift())
+		goto state6
+	}
+	return p.stop(r, accept, errorSet)
 state6:
-accept, errorSet = false, 17
-switch QBESymbol(p.tok.Ch) {
-	case  QBE_b, QBE_h, QBEbase_type, QBEtypename:
-r = p.add(r, p.RegularTypeBody())
-goto state7
-	case  QBE_007b:
-r = p.add(r, p.UnionTypeBody())
-goto state7
-	case  QBEnumber:
-r = p.add(r, p.OpaqueTypeBody())
-goto state7
-}
-return p.stop(r, accept, errorSet)
+	accept, errorSet = false, 17
+	switch QBESymbol(p.tok.Ch) {
+	case QBE_b, QBE_h, QBEbase_type, QBEtypename:
+		r = p.add(r, p.RegularTypeBody())
+		goto state7
+	case QBE_007b:
+		r = p.add(r, p.UnionTypeBody())
+		goto state7
+	case QBEnumber:
+		r = p.add(r, p.OpaqueTypeBody())
+		goto state7
+	}
+	return p.stop(r, accept, errorSet)
 state7:
-accept, errorSet = false, 24
-switch QBESymbol(p.tok.Ch) {
-	case  QBE_007d:
-r = append(r, p.shift())
-goto state8
-}
-return p.stop(r, accept, errorSet)
+	accept, errorSet = false, 24
+	switch QBESymbol(p.tok.Ch) {
+	case QBE_007d:
+		r = append(r, p.shift())
+		goto state8
+	}
+	return p.stop(r, accept, errorSet)
 state8:
-accept, errorSet = true, 0
-return p.stop(r, accept, errorSet)
+	accept, errorSet = true, 0
+	return p.stop(r, accept, errorSet)
 }
-
 
 // UnionTypeBody grammar:
 //
-//	
 //	UnionTypeBody = '{' RegularTypeBody '}' { '{' RegularTypeBody '}' } .
 //
 //	State 0
@@ -3245,48 +4057,47 @@ return p.stop(r, accept, errorSet)
 //		Accept
 //		on  '{'
 //			shift and goto state 1
+//
 // UnionTypeBody is used internally from Parse.
 func (p *QBEParser) UnionTypeBody() (r []int32) {
-		accept, errorSet := false, 0
-		r = append(p.get(), -int32(QBEUnionTypeBody), 0)
-// state0:
-accept, errorSet = false, 22
-switch QBESymbol(p.tok.Ch) {
-	case  QBE_007b:
-r = append(r, p.shift())
-goto state1
-}
-return p.stop(r, accept, errorSet)
+	accept, errorSet := false, 0
+	r = append(p.get(), -int32(QBEUnionTypeBody), 0)
+	// state0:
+	accept, errorSet = false, 22
+	switch QBESymbol(p.tok.Ch) {
+	case QBE_007b:
+		r = append(r, p.shift())
+		goto state1
+	}
+	return p.stop(r, accept, errorSet)
 state1:
-accept, errorSet = false, 18
-switch QBESymbol(p.tok.Ch) {
-	case  QBE_b, QBE_h, QBEbase_type, QBEtypename:
-r = p.add(r, p.RegularTypeBody())
-goto state2
-}
-return p.stop(r, accept, errorSet)
+	accept, errorSet = false, 18
+	switch QBESymbol(p.tok.Ch) {
+	case QBE_b, QBE_h, QBEbase_type, QBEtypename:
+		r = p.add(r, p.RegularTypeBody())
+		goto state2
+	}
+	return p.stop(r, accept, errorSet)
 state2:
-accept, errorSet = false, 24
-switch QBESymbol(p.tok.Ch) {
-	case  QBE_007d:
-r = append(r, p.shift())
-goto state3
-}
-return p.stop(r, accept, errorSet)
+	accept, errorSet = false, 24
+	switch QBESymbol(p.tok.Ch) {
+	case QBE_007d:
+		r = append(r, p.shift())
+		goto state3
+	}
+	return p.stop(r, accept, errorSet)
 state3:
-accept, errorSet = true, 22
-switch QBESymbol(p.tok.Ch) {
-	case  QBE_007b:
-r = append(r, p.shift())
-goto state1
+	accept, errorSet = true, 22
+	switch QBESymbol(p.tok.Ch) {
+	case QBE_007b:
+		r = append(r, p.shift())
+		goto state1
+	}
+	return p.stop(r, accept, errorSet)
 }
-return p.stop(r, accept, errorSet)
-}
-
 
 // Value grammar:
 //
-//	
 //	Value 	= DynConst
 //		| local .
 //
@@ -3297,26 +4108,26 @@ return p.stop(r, accept, errorSet)
 //			call DynConst and goto state 1
 //	State 1
 //		Accept
+//
 // Value is used internally from Parse.
 func (p *QBEParser) Value() (r []int32) {
-		accept, errorSet := false, 0
-		r = append(p.get(), -int32(QBEValue), 0)
-// state0:
-accept, errorSet = false, 49
-switch QBESymbol(p.tok.Ch) {
-	case  QBElocal:
-r = append(r, p.shift())
-goto state1
-	case  QBE_thread, QBE_002d, QBEglobal, QBEnumber, QBEreal:
-r = p.add(r, p.DynConst())
-goto state1
-}
-return p.stop(r, accept, errorSet)
+	accept, errorSet := false, 0
+	r = append(p.get(), -int32(QBEValue), 0)
+	// state0:
+	accept, errorSet = false, 49
+	switch QBESymbol(p.tok.Ch) {
+	case QBElocal:
+		r = append(r, p.shift())
+		goto state1
+	case QBE_thread, QBE_002d, QBEglobal, QBEnumber, QBEreal:
+		r = p.add(r, p.DynConst())
+		goto state1
+	}
+	return p.stop(r, accept, errorSet)
 state1:
-accept, errorSet = true, 0
-return p.stop(r, accept, errorSet)
+	accept, errorSet = true, 0
+	return p.stop(r, accept, errorSet)
 }
-
 
 func (p *QBEParser) shift() (r int32) {
 	r = p.tokIndex
@@ -3398,4 +4209,3 @@ func (p *QBEParser) err(pos token.Position, s string, args ...any) {
 		panic(p.sc.Err())
 	}
 }
-

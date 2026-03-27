@@ -380,14 +380,14 @@ func (t *Task) link() {
 
 		// Run WPO if we have LTO inputs
 		var ltoAsmFile string
-		if len(wpoInputs) > 0 && false {
+		if len(wpoInputs) > 0 && false /*TODO- */ {
 			optimizedSSA, err := RunWPO(wpoInputs)
 			if err != nil {
-				for i, v := range wpoInputs { //TODO-
-					for j, w := range v.IR { //TODO-
-						trc("==== [%v][%v]\n%s", i, j, w) //TODO-
-					} //TODO-
-				} //TODO-
+				//TODO- for i, v := range wpoInputs { //TODO-
+				//TODO- 	for j, w := range v.IR { //TODO-
+				//TODO- 		trc("==== [%v][%v]\n%s", i, j, w) //TODO-
+				//TODO- 	} //TODO-
+				//TODO- } //TODO-
 				t.err(nil, "WPO err=%v", err)
 				return
 			}
